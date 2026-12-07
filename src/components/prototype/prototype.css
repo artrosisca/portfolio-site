@@ -1,0 +1,45 @@
+/* PROTOTYPE: neutral tokens for /prototipo only. Light/dark follow the system; the switcher can force one. */
+@import "../../styles/global.css";
+
+@theme inline {
+  --color-pbg: var(--p-bg);
+  --color-psurface: var(--p-surface);
+  --color-pfg: var(--p-fg);
+  --color-pmuted: var(--p-muted);
+  --color-pline: var(--p-line);
+  --color-paccent: var(--p-accent);
+  --color-plink: var(--p-link);
+}
+
+:root {
+  --p-bg: #fafaf9;
+  --p-surface: #ffffff;
+  --p-fg: #18181b;
+  --p-muted: #57575f;
+  --p-line: #e4e4e7;
+  --p-accent: #ff5c34; /* persimmon fill: dark text on it */
+  --p-link: #c03a14;   /* persimmon dark enough for text on white */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --p-bg: #0c0c0e;
+    --p-surface: #151518;
+    --p-fg: #f4f4f5;
+    --p-muted: #a1a1aa;
+    --p-line: #27272b;
+    --p-link: #ff7f5e;
+  }
+}
+:root[data-theme="dark"] {
+  --p-bg: #0c0c0e;
+  --p-surface: #151518;
+  --p-fg: #f4f4f5;
+  --p-muted: #a1a1aa;
+  --p-line: #27272b;
+  --p-link: #ff7f5e;
+}
+
+html { background: var(--p-bg); color: var(--p-fg); scrollbar-width: auto; }
+html::-webkit-scrollbar { display: initial; }
+body { font-family: var(--font-sans); }
+[data-variant]:not(.is-on) { display: none; }

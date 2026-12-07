@@ -1,0 +1,31 @@
+---
+// PROTOTYPE (throwaway, branch prototype/clean-portfolio): three variants of the calm, recruiter-first PT home,
+// switchable via ?variant=A|B|C and the floating bar. Question: are the look and the hierarchy right?
+import '@/components/prototype/prototype.css';
+import VariantA from '@/components/prototype/VariantA.astro';
+import VariantB from '@/components/prototype/VariantB.astro';
+import VariantC from '@/components/prototype/VariantC.astro';
+import PrototypeSwitcher from '@/components/prototype/PrototypeSwitcher.astro';
+
+const VARIANTS = [
+  { key: 'A', name: 'Clássico' },
+  { key: 'B', name: 'Coluna fixa' },
+  { key: 'C', name: 'Trabalho primeiro' },
+];
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Protótipo · Arthur Rosisca</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="antialiased">
+    <VariantA />
+    <VariantB />
+    <VariantC />
+    {import.meta.env.DEV && <PrototypeSwitcher variants={VARIANTS} />}
+  </body>
+</html>
