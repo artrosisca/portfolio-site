@@ -2,7 +2,10 @@ import { memo } from 'react';
 import { Reveal } from './Reveal';
 
 const LINKS = [
+  ['sobre', '#sobre'],
   ['projetos', '#projetos'],
+  ['experiência', '#experiencia'],
+  ['stack', '#stack'],
   ['contato', '#contato'],
 ] as const;
 
@@ -16,7 +19,8 @@ function SiteHero() {
     <section className="relative flex h-svh flex-col bg-deep px-6 text-bone md:px-12">
       <nav className="flex h-16 shrink-0 items-center justify-between font-mono text-[13px] md:h-20 md:text-sm">
         <span className="tracking-[0.2em] uppercase">arthur rosisca</span>
-        <div className="hidden gap-8 text-bone/65 md:flex">
+        {/* five links only fit beside the name and the CV button from lg up */}
+        <div className="hidden gap-8 text-bone/65 lg:flex">
           {LINKS.map(([l, href]) => (
             <a key={l} href={href} className="transition-colors hover:text-accent">{l}</a>
           ))}
