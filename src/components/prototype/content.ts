@@ -91,6 +91,17 @@ export const TCC = {
   tags: ['React', 'Deck.gl', 'FastAPI', 'Python', 'PM4Py', 'Pytest'],
   repo: 'https://github.com/artrosisca/tcc-urbs',
   replayStill: '/projetos/tcc/replay.webp',
+  platform: {
+    src: '/projetos/tcc/plataforma.webm',
+    poster: '/projetos/tcc/plataforma-poster.webp',
+    chapters: [
+      { at: 0, label: 'Auditoria diária' },
+      { at: 6.1, label: 'Conformidade' },
+      { at: 11.1, label: 'Gargalos (DFG)' },
+      { at: 17.4, label: 'Mapa de replay' },
+      { at: 35.1, label: 'Rede de Petri' },
+    ],
+  },
 };
 
 export const LAB = {

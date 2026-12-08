@@ -6,6 +6,7 @@ import { PROFILE, NAV, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION, TCC, LAB, SOMA,
 import RouteCard from './RouteCard.astro';
 import ReplayPanel from './ReplayPanel.astro';
 import ScreenTour from './ScreenTour.astro';
+import ChapterVideo from './ChapterVideo.astro';
 interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' | 'replay'; projectReplay?: boolean }
 const { vkey, display, body, hero = 'facts', projectReplay = false } = Astro.props;
 // F splits the projects into work and university, ordered with flex order so the markup is not duplicated
@@ -195,6 +196,12 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
           <dl class="mt-8 grid grid-cols-2 gap-6 border-y border-pline py-6 md:grid-cols-4">
             {TCC.stats.map((s) => <div><dd class="text-2xl font-semibold">{s.value}</dd><dt class="mt-1 text-sm text-pmuted">{s.label}</dt></div>)}
           </dl>
+          {projectReplay && (
+            <div class="mt-8">
+              <p class="mb-3 text-sm font-medium">A plataforma, tela por tela</p>
+              <ChapterVideo src={TCC.platform.src} poster={TCC.platform.poster} chapters={TCC.platform.chapters} label="Gravação das cinco telas da plataforma de auditoria do TCC" />
+            </div>
+          )}
           <div class="mt-8 grid gap-8 md:grid-cols-3">
             <div><p class="text-sm font-medium">Problema</p><p class="mt-2 text-sm leading-relaxed text-pmuted">{TCC.problem}</p></div>
             <div><p class="text-sm font-medium">O que construí</p><ul class="mt-2 space-y-1.5 text-sm leading-relaxed text-pmuted">{TCC.built.map((b) => <li>{b}</li>)}</ul></div>

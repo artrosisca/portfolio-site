@@ -1,0 +1,47 @@
+---
+// PROTOTYPE: a muted recording that plays on its own while on screen, with chapter buttons that follow
+// the playback and seek on click. Reduced motion: no autoplay; the poster stays and chapters still seek.
+interface Chapter { at: number; label: string }
+const { src, poster, label, chapters } = Astro.props as { src: string; poster: string; label: string; chapters: Chapter[] };
+---
+<div data-chapters>
+  <div class="overflow-hidden rounded-xl bg-pbg ring-1 ring-pline">
+    <video data-cv class="aspect-[16/10] w-full" src={src} poster={poster} muted loop playsinline preload="metadata" aria-label={label}></video>
+  </div>
+  <ol class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    {chapters.map((c, i) => (
+      <li>
+        <button type="button" data-at={c.at} class="group flex items-baseline gap-2 text-pmuted transition-colors hover:text-pfg aria-[current=true]:text-pfg">
+          <span class="font-mono text-xs text-plink">0{i + 1}</span>
+          <span class="border-b border-transparent group-aria-[current=true]:border-paccent">{c.label}</span>
+        </button>
+      </li>
+    ))}
+  </ol>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-chapters]').forEach((root) => {
+    const video = root.querySelector<HTMLVideoElement>('[data-cv]')!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-at]')];
+    const marks = buttons.map((b) => Number(b.dataset.at));
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let visible = false;
+    const mark = () => {
+      let i = 0;
+      while (i < marks.length - 1 && video.currentTime >= marks[i + 1]) i++;
+      buttons.forEach((b, j) => b.setAttribute('aria-current', String(j === i)));
+    };
+    video.addEventListener('timeupdate', mark);
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      video.currentTime = Number(b.dataset.at);
+      mark();
+      if (!still) video.play().catch(() => {});
+    }));
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (!visible) video.pause();
+      else if (!still) video.play().catch(() => {});
+    }, { threshold: 0.35 }).observe(video);
+    mark();
+  });
+</script>
