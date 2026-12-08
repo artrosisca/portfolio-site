@@ -10,12 +10,12 @@ const { inProject = false } = Astro.props as { inProject?: boolean };
     <span><span class="font-medium text-pfg">Linha 541 · Curitiba</span> · terça, 6 de outubro de 2026</span>
     <span class="flex items-center gap-3">
       <span class="font-mono text-base tabular-nums text-pfg" data-clock>06:00:00</span>
-      <button data-toggle class="rounded-md px-2 py-1 font-mono ring-1 ring-pline hover:text-pfg" aria-label="Pausar">❚❚</button>
+      <button data-toggle class="min-h-8 min-w-10 rounded-md px-2 py-1 font-mono ring-1 ring-pline hover:text-pfg" aria-label="Pausar">❚❚</button>
       <span class="font-mono">60×</span>
     </span>
   </div>
-  <div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-    <svg viewBox={data.viewBox} class="w-full p-3" role="img" aria-label="Ônibus da linha 541 se movendo nos horários reais de uma manhã">
+  <div class:list={["grid grid-cols-[minmax(0,1fr)]", { "md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]": !inProject }]}>
+    <svg viewBox={data.viewBox} class:list={["w-full p-3", { "mx-auto max-h-[30rem]": inProject }]} role="img" aria-label="Ônibus da linha 541 se movendo nos horários reais de uma manhã">
       {data.paths.map((d) => <path d={d} fill="none" stroke="var(--p-line)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />)}
       {data.paths.map((d, i) => <path data-path={i} d={d} fill="none" stroke="var(--p-muted)" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />)}
       {Object.entries(data.stops).map(([n, [x, y]]) => (
@@ -26,7 +26,7 @@ const { inProject = false } = Astro.props as { inProject?: boolean };
       ))}
       <g data-buses></g>
     </svg>
-    <div class="flex flex-col border-t border-pline md:border-l md:border-t-0">
+    <div class:list={["flex-col border-t border-pline md:border-l md:border-t-0", inProject ? "hidden" : "flex"]}>
       <p class="px-5 pt-4 text-xs font-medium text-pmuted">Log de eventos <span class="font-normal">· gerado a partir do GPS</span></p>
       <ol data-log class="flex-1 space-y-1.5 px-5 py-3 font-mono text-[11.5px] leading-snug">
         {Array.from({ length: LOG_LINES }, () => <li class="truncate opacity-0">&nbsp;</li>)}
@@ -39,7 +39,7 @@ const { inProject = false } = Astro.props as { inProject?: boolean };
     </div>
   </div>
   {inProject ? (
-  <p class="border-t border-pline px-5 py-3 text-xs text-pmuted">Uma manhã real da linha 541 (6h–8h) a partir do log de eventos do TCC. Laranja: ida · escuro: volta · “estimado”: passagem reconstruída por interpolação.</p>
+  <p class="border-t border-pline px-5 py-3 text-[13px] text-pmuted">Uma manhã real da linha 541, em Curitiba: cada ponto é um ônibus, laranja indo e escuro voltando.</p>
   ) : (
   <a href="#projetos" class="group flex items-center justify-between gap-4 border-t border-pline px-5 py-3 text-xs text-pmuted hover:text-pfg">
     <span>Dados reais do meu TCC: GPS bruto virando eventos auditáveis, parada por parada.</span>

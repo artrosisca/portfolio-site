@@ -3,9 +3,9 @@
 
 export const PROFILE = {
   name: 'Arthur Rosisca',
-  role: 'Desenvolvedor Full-Stack',
-  lede: 'Construo aplicações web de ponta a ponta, do banco de dados à interface.',
-  now: 'Hoje trabalho numa plataforma SaaS de CRM e onboarding com Laravel, Vue e PostgreSQL.',
+  role: 'Desenvolvedor Full-Stack & Dados',
+  lede: 'Crio sistemas web completos: a tela que a pessoa usa e os dados que ficam por trás.',
+  now: 'Hoje faço parte do time de uma plataforma que acompanha o cliente da venda até a implantação e calcula o repasse aos franqueados.',
   location: 'Pederneiras, SP',
   availability: 'remoto ou híbrido',
   email: 'arthur.rosisca@gmail.com',
@@ -19,18 +19,17 @@ export const NAV = [
   { href: '#sobre', label: 'Sobre' },
   { href: '#experiencia', label: 'Experiência' },
   { href: '#projetos', label: 'Projetos' },
-  { href: '/lab', label: 'Lab' },
   { href: '#contato', label: 'Contato' },
 ];
 
 export const ABOUT = [
-  'Sou desenvolvedor full-stack e me formo em Ciência da Computação na UTFPR em dezembro de 2026. No trabalho, crio módulos de uma plataforma SaaS em Laravel e Vue, modelo bancos PostgreSQL e MySQL e integro webhooks de gateways financeiros e de assinatura digital.',
-  'Gosto de resolver um problema de ponta a ponta: entender quem vai usar, modelar bem o dado, expor numa API limpa e entregar uma tela que responde à pergunta. No TCC fiz isso com 37 milhões de leituras de GPS de ônibus.',
+  'Sou desenvolvedor full-stack, formado em Ciência da Computação pela UTFPR. Estagio na Soma Tecnologia, onde construo partes de uma plataforma de vendas e implantação de clientes.',
+  'Gosto de resolver um problema de ponta a ponta: entender quem vai usar, organizar bem os dados e entregar uma tela que responda à pergunta da pessoa. No TCC fiz isso com 37 milhões de leituras de GPS de ônibus.',
 ];
 
 export const STACK = [
   { group: 'Front-end', items: ['TypeScript', 'JavaScript', 'React', 'Vue', 'Angular', 'Tailwind CSS'] },
-  { group: 'Back-end e APIs', items: ['PHP (Laravel)', 'Python (FastAPI)', 'APIs REST', 'Webhooks', 'Service-Repository'] },
+  { group: 'Back-end e APIs', items: ['PHP (Laravel)', 'Python (FastAPI)', 'APIs REST', 'Webhooks'] },
   { group: 'Bancos de dados', items: ['PostgreSQL', 'MySQL', 'SQL', 'Modelagem relacional'] },
   { group: 'Ferramentas', items: ['Git', 'Docker', 'Linux', 'Pytest', 'Jira', 'Postman'] },
 ];
@@ -43,10 +42,10 @@ export const JOBS = [
     company: 'Soma Tecnologia',
     when: 'jun 2026 — atual',
     bullets: [
-      'Módulos de CRM (pipeline e clientes) e esteiras de onboarding numa plataforma SaaS, com Laravel, Vue e arquitetura Service-Repository.',
-      'APIs REST e webhooks de serviços externos: gateways financeiros e assinatura digital.',
-      'Modelagem e otimização de consultas em PostgreSQL e MySQL, com conexões multi-database.',
-      'Correção de bugs em produção, pull requests com code review e documentação técnica.',
+      'Construí o funil de vendas e o fluxo de implantação de clientes da plataforma, em Laravel e Vue.',
+      'Automatizei a passagem do cliente entre as áreas: proposta e contrato gerados a partir da negociação, projeto aberto quando o contrato é assinado.',
+      'Integrei pagamentos (Asaas) e assinatura digital (ZapSign) por APIs e webhooks, e migrei os dados do CRM antigo (RD Station).',
+      'Trabalho com pull requests revisados, testes e documentação, e corrijo problemas do sistema já em uso.',
     ],
     tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL'],
   },
@@ -55,8 +54,8 @@ export const JOBS = [
     company: 'Onikode Solutions',
     when: 'mar — jul 2025',
     bullets: [
-      'Interfaces modulares e responsivas em Angular, integradas ao back-end via APIs REST.',
-      'Alinhamento de contratos de API e fluxos de dados ponta a ponta entre front e back.',
+      'Montei telas responsivas em Angular, ligadas ao back-end por APIs REST.',
+      'Combinei com o time de back-end o formato de cada API, para tela e dados baterem de ponta a ponta.',
       'Time ágil remoto com Jira, Git e Bitbucket.',
     ],
     tags: ['Angular', 'TypeScript', 'REST'],
@@ -70,9 +69,12 @@ export const EDUCATION = [
 
 export const TCC = {
   eyebrow: 'TCC · UTFPR · 2026',
-  title: 'Auditoria do transporte público com mineração de processos',
+  title: 'Auditoria do transporte público de Curitiba',
   oneLiner:
-    'Uma plataforma web que transforma o GPS bruto dos ônibus num log de eventos e mostra ao fiscal onde a operação fugiu do itinerário.',
+    'Plataforma que mostra ao fiscal onde um ônibus fugiu do trajeto.',
+  story:
+    'Acompanho os ônibus de Curitiba pelo GPS e transformo esses dados na história de cada viagem, para o fiscal ver rápido onde a linha saiu do itinerário. Analisei 37 milhões de leituras e vi que muitas paradas que parecem puladas são falha do dado, não do motorista.',
+  role: 'Autor · TCC, UTFPR · 2026',
   stats: [
     { value: '37,2 mi', label: 'leituras de GPS coletadas a cada 20 s' },
     { value: '5 telas', label: 'de auditoria em React + Deck.gl' },
@@ -88,7 +90,7 @@ export const TCC = {
   ],
   found:
     'Paradas que “somem” em até 98% das viagens são culpa do próprio dado, não do motorista. A plataforma separa essas omissões sistemáticas das isoladas, que são as que o fiscal deve conferir.',
-  tags: ['React', 'Deck.gl', 'FastAPI', 'Python', 'PM4Py', 'Pytest'],
+  tags: ['Python', 'FastAPI', 'React', 'Deck.gl', 'PM4Py', 'Pytest'],
   repo: 'https://github.com/artrosisca/tcc-urbs',
   replayStill: '/projetos/tcc/replay.webp',
   platform: {
@@ -97,9 +99,9 @@ export const TCC = {
     chapters: [
       { at: 0, label: 'Auditoria diária' },
       { at: 6.1, label: 'Conformidade' },
-      { at: 11.1, label: 'Gargalos (DFG)' },
+      { at: 11.1, label: 'Onde a linha demora' },
       { at: 17.4, label: 'Mapa de replay' },
-      { at: 35.1, label: 'Rede de Petri' },
+      { at: 35.1, label: 'Mapa do processo' },
     ],
   },
 };
@@ -113,9 +115,10 @@ export const LAB = {
 // round 5: the work at Soma as a case study without product screenshots (from the user's 512 commits, jun–dez 2026)
 export const SOMA = {
   eyebrow: 'Soma Tecnologia · estágio · 2026',
-  title: 'Três módulos de uma plataforma SaaS, do banco à tela',
+  title: 'Soma: vendas, implantação e repasse numa plataforma só',
+  role: 'Desenvolvedor Full-Stack (estágio) · 2026',
   oneLiner:
-    'No trabalho, construí e mantenho três áreas de uma plataforma usada no dia a dia da empresa: o funil comercial, a implantação de clientes e o repasse aos franqueados.',
+    'Sistema que acompanha o cliente da venda até a implantação e calcula o repasse aos franqueados. Construí e mantenho essas três áreas, usadas no dia a dia da empresa.',
   stats: [
     { value: '512', label: 'commits em 6 meses' },
     { value: '3', label: 'módulos de ponta a ponta' },
@@ -127,44 +130,66 @@ export const SOMA = {
       shot: '/projetos/soma/comercial.webp',
       video: '/projetos/soma/comercial.webm',
       poster: '/projetos/soma/comercial-poster.webp',
-      line: 'O funil de vendas: negociações, propostas e o contrato montado direto na ZapSign a partir do negócio.',
-      points: ['Integração com assinatura digital (ZapSign)', 'Notas e proposta seguem para a implantação'],
+      line: 'O time comercial acompanha cada negociação, monta a proposta e gera o contrato para assinatura digital sem sair do sistema.',
+      points: [],
     },
     {
       name: 'Implantação',
       shot: '/projetos/soma/implantacao.webp',
       video: '/projetos/soma/implantacao.webm',
       poster: '/projetos/soma/implantacao-poster.webp',
-      line: 'Cada cliente novo vira um projeto com etapas em Kanban, tarefas encadeadas e chamados.',
-      points: ['RBAC com papéis de acesso e gestor', 'Sincroniza o CRM respeitando o limite de 429 da API'],
+      line: 'Quando um cliente fecha, o sistema abre um projeto com as etapas da implantação, tarefas e chamados, num quadro que o time acompanha.',
+      points: [],
     },
     {
       name: 'Franquias',
       shot: '/projetos/soma/franquias.webp',
       video: '/projetos/soma/franquias.webm',
       poster: '/projetos/soma/franquias-poster.webp',
-      line: 'O repasse mensal aos franqueados, calculado a partir dos pagamentos recebidos no Asaas.',
-      points: ['Livro-razão por evento, com estornos', 'Painel só leitura do franqueado, cercado por allowlist'],
+      line: 'Calcula o repasse mensal de cada franqueado a partir dos pagamentos recebidos; o franqueado acompanha o próprio saldo numa tela só de consulta.',
+      points: [],
     },
   ],
-  flow: ['Pagamento no Asaas', 'Webhook', 'Livro-razão', 'Fechamento do mês (corte no dia 5)', 'Painel do franqueado'],
-  flowNote: 'Saldo negativo atravessa meses sem movimento, e mudar um mês recalcula os seguintes pela mesma cadeia.',
+  // the automation story: one client crossing the company without anyone retyping it (draft, to confirm)
+  journey: {
+    title: 'O caminho de um cliente, sem ninguém redigitar nada',
+    steps: [
+      { k: 'Negociação', v: 'O vendedor registra o negócio; os dados que vinham do CRM antigo já estão lá.' },
+      { k: 'Proposta e contrato', v: 'A proposta em PDF e o contrato para assinatura saem prontos da negociação.' },
+      { k: 'Implantação', v: 'Contrato assinado abre o projeto, com a proposta e os dados de cobrança já copiados.' },
+      { k: 'Repasse', v: 'Cada pagamento recebido entra sozinho e fecha o repasse do franqueado no mês.' },
+    ],
+  },
   tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'Webhooks', 'Sanctum', 'PHPUnit'],
-  private: 'Gravado no ambiente local, com todos os nomes de clientes trocados por fictícios. Código privado da empresa.',
+  tagsShown: 5,
+  private: 'Gravado no ambiente local, com nomes de clientes trocados por fictícios. Código privado da empresa.',
 };
 
-export const DCNT = {
-  eyebrow: 'Extensão · UTFPR × Unimed · 2025',
-  title: 'Predição de risco de doenças crônicas',
-  line: 'Modelos em Python para segmentar beneficiários e apontar risco de doenças crônicas, da limpeza dos dados brutos aos gráficos para a equipe clínica.',
-  tags: ['Python', 'scikit-learn', 'Random Forest', 'K-Means', 'pandas'],
-  repo: 'https://github.com/artrosisca/Predicao-Dcnt-Unimed',
-};
-
-export const WAREHOUSE = {
-  eyebrow: 'Projeto de estudo · SQL Server · 2026',
-  title: 'Data warehouse em camadas, do CSV ao star schema',
-  line: 'Seis tabelas de CRM e ERP carregadas em Bronze, limpas e integradas em Silver e modeladas em Gold como fato de vendas com dimensões de cliente e produto, com scripts de qualidade em cada camada.',
-  tags: ['SQL Server', 'T-SQL', 'Arquitetura Medallion', 'Star schema', 'ETL'],
-  repo: 'https://github.com/artrosisca/sql-data-warehouse',
-};
+// small projects: name, one line, role, up to 3 tags + "+N" (the friend's portfolio level of detail)
+export const SMALL = [
+  {
+    eyebrow: 'Desafio MEI-U · UTFPR × Unimed · 2026',
+    title: 'Monitor dos indicadores de qualidade da Unimed (IDSS)',
+    line: 'Confere guias e cadastro de beneficiários contra as regras da ANS antes do envio e mostra num painel como cada indicador pesa na nota, com um simulador de metas.',
+    role: 'Autor',
+    tags: ['Python', 'FastAPI', 'React', 'SQL Server', 'Recharts'],
+    repo: null,
+    note: 'Código privado (GitLab do desafio)',
+  },
+  {
+    eyebrow: 'Extensão · UTFPR × Unimed · 2025',
+    title: 'Predição de risco de doenças crônicas',
+    line: 'Modelos que agrupam os beneficiários e apontam quem tem maior risco de doença crônica, com gráficos para a equipe clínica.',
+    role: 'Autor',
+    tags: ['Python', 'scikit-learn', 'pandas', 'Random Forest', 'K-Means'],
+    repo: 'https://github.com/artrosisca/Predicao-Dcnt-Unimed',
+  },
+  {
+    eyebrow: 'Projeto de estudo · 2026',
+    title: 'Data warehouse de vendas',
+    line: 'Juntei dados soltos de vendas (CRM e ERP) e os organizei em etapas até virarem tabelas prontas para análise, com verificações de qualidade em cada etapa.',
+    role: 'Autor',
+    tags: ['SQL Server', 'T-SQL', 'ETL', 'Modelagem dimensional', 'Data warehouse'],
+    repo: 'https://github.com/artrosisca/sql-data-warehouse',
+  },
+];

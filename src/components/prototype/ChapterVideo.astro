@@ -11,7 +11,7 @@ const { src, poster, label, chapters } = Astro.props as { src: string; poster: s
   <ol class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
     {chapters.map((c, i) => (
       <li>
-        <button type="button" data-at={c.at} class="group flex items-baseline gap-2 text-pmuted transition-colors hover:text-pfg aria-[current=true]:text-pfg">
+        <button type="button" data-at={c.at} class="group flex min-h-10 items-center gap-2 text-pmuted transition-colors hover:text-pfg aria-[current=true]:text-pfg">
           <span class="font-mono text-xs text-plink">0{i + 1}</span>
           <span class="border-b border-transparent group-aria-[current=true]:border-paccent">{c.label}</span>
         </button>
