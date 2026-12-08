@@ -114,18 +114,24 @@ export const SOMA = {
     {
       name: 'Comercial',
       shot: '/projetos/soma/comercial.webp',
+      video: '/projetos/soma/comercial.webm',
+      poster: '/projetos/soma/comercial-poster.webp',
       line: 'O funil de vendas: negociações, propostas e o contrato montado direto na ZapSign a partir do negócio.',
       points: ['Integração com assinatura digital (ZapSign)', 'Notas e proposta seguem para a implantação'],
     },
     {
       name: 'Implantação',
       shot: '/projetos/soma/implantacao.webp',
+      video: '/projetos/soma/implantacao.webm',
+      poster: '/projetos/soma/implantacao-poster.webp',
       line: 'Cada cliente novo vira um projeto com etapas em Kanban, tarefas encadeadas e chamados.',
       points: ['RBAC com papéis de acesso e gestor', 'Sincroniza o CRM respeitando o limite de 429 da API'],
     },
     {
       name: 'Franquias',
       shot: '/projetos/soma/franquias.webp',
+      video: '/projetos/soma/franquias.webm',
+      poster: '/projetos/soma/franquias-poster.webp',
       line: 'O repasse mensal aos franqueados, calculado a partir dos pagamentos recebidos no Asaas.',
       points: ['Livro-razão por evento, com estornos', 'Painel só leitura do franqueado, cercado por allowlist'],
     },
@@ -133,7 +139,7 @@ export const SOMA = {
   flow: ['Pagamento no Asaas', 'Webhook', 'Livro-razão', 'Fechamento do mês (corte no dia 5)', 'Painel do franqueado'],
   flowNote: 'Saldo negativo atravessa meses sem movimento, e mudar um mês recalcula os seguintes pela mesma cadeia.',
   tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'Webhooks', 'Sanctum', 'PHPUnit'],
-  private: 'Prints do ambiente local, com nomes de clientes trocados por fictícios. Código privado da empresa.',
+  private: 'Gravado no ambiente local, com todos os nomes de clientes trocados por fictícios. Código privado da empresa.',
 };
 
 export const DCNT = {
