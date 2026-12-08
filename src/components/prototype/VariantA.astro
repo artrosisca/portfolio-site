@@ -1,6 +1,6 @@
 ---
 // PROTOTYPE · Variant A "Clássico": top nav, split hero (text + photo), numbered sections stacked.
-import { PROFILE, NAV, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION, TCC, LAB } from './content';
+import { PROFILE, NAV, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION, TCC, LAB, SOMA, DCNT } from './content';
 // round 2: same layout, one font pairing per variant; no photo (facts card instead); B's active-section nav
 // round 3: where does the personality live? hero = facts | linha | sala | tipo
 import RouteCard from './RouteCard.astro';
@@ -192,6 +192,54 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
           </div>
         </div>
       </article>
+      {projectReplay && (
+        <>
+          <article class="mt-6 rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
+            <p class="text-sm text-pmuted">{SOMA.eyebrow}</p>
+            <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{SOMA.title}</h3>
+            <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{SOMA.oneLiner}</p>
+            <dl class="mt-8 grid grid-cols-3 gap-6 border-y border-pline py-6">
+              {SOMA.stats.map((s) => <div><dd class="font-pdisplay text-xl font-semibold md:text-2xl">{s.value}</dd><dt class="mt-1 text-sm text-pmuted">{s.label}</dt></div>)}
+            </dl>
+            <div class="mt-8 grid gap-4 md:grid-cols-3">
+              {SOMA.modules.map((m, i) => (
+                <div class="rounded-xl p-5 ring-1 ring-pline">
+                  <p class="font-mono text-xs text-plink">0{i + 1}</p>
+                  <p class="mt-1 font-pdisplay text-lg font-semibold">{m.name}</p>
+                  <p class="mt-2 text-sm leading-relaxed text-pmuted">{m.line}</p>
+                  <ul class="mt-3 space-y-1 text-sm">{m.points.map((pt) => <li class="flex gap-2"><span class="text-plink">→</span>{pt}</li>)}</ul>
+                </div>
+              ))}
+            </div>
+            <div class="mt-8 rounded-xl bg-pbg p-5 ring-1 ring-pline">
+              <p class="text-sm font-medium">Como funciona o repasse</p>
+              <ol class="mt-4 flex flex-col gap-2 text-sm md:flex-row md:items-center">
+                {SOMA.flow.map((step, i) => (
+                  <>
+                    <li class="rounded-lg bg-psurface px-3 py-2 ring-1 ring-pline md:flex-1 md:text-center">{step}</li>
+                    {i < SOMA.flow.length - 1 && <li aria-hidden="true" class="pl-4 text-pmuted md:pl-0"><span class="md:hidden">↓</span><span class="hidden md:inline">→</span></li>}
+                  </>
+                ))}
+              </ol>
+              <p class="mt-4 text-xs leading-relaxed text-pmuted">{SOMA.flowNote}</p>
+            </div>
+            <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
+              <ul class="flex flex-wrap gap-2 text-xs">{SOMA.tags.map((t) => <li class="rounded-full px-2.5 py-1 ring-1 ring-pline">{t}</li>)}</ul>
+              <span class="text-xs text-pmuted">{SOMA.private}</span>
+            </div>
+          </article>
+
+          <article class="mt-6 grid gap-4 rounded-2xl p-6 ring-1 ring-pline md:grid-cols-[1fr_auto] md:items-center md:p-8">
+            <div>
+              <p class="text-sm text-pmuted">{DCNT.eyebrow}</p>
+              <h3 class="mt-1 font-pdisplay text-xl font-semibold">{DCNT.title}</h3>
+              <p class="mt-2 max-w-2xl text-sm leading-relaxed text-pmuted">{DCNT.line}</p>
+              <ul class="mt-4 flex flex-wrap gap-2 text-xs">{DCNT.tags.map((t) => <li class="rounded-full px-2.5 py-1 ring-1 ring-pline">{t}</li>)}</ul>
+            </div>
+            <a href={DCNT.repo} class="text-sm font-medium text-plink hover:underline">Ver código →</a>
+          </article>
+        </>
+      )}
       <a href={LAB.href} class="mt-6 flex items-center gap-5 rounded-2xl p-5 ring-1 ring-pline transition-colors hover:bg-psurface">
         <span class="grid size-20 shrink-0 place-items-center rounded-xl bg-[#0f0d16] font-mono text-[10px] text-[#ff7f5e]">render</span>
         <span><span class="block font-semibold">{LAB.title} →</span><span class="mt-1 block text-sm text-pmuted">{LAB.line}</span></span>

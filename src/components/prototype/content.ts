@@ -98,3 +98,45 @@ export const LAB = {
   line: 'Do lado criativo: modelei meu quarto no Blender, assei a luz em texturas e o navegador só desenha. Astro + React Three Fiber.',
   href: '/lab',
 };
+
+// round 5: the work at Soma as a case study without product screenshots (from the user's 512 commits, jun–dez 2026)
+export const SOMA = {
+  eyebrow: 'Soma Tecnologia · estágio · 2026',
+  title: 'Três módulos de uma plataforma SaaS, do banco à tela',
+  oneLiner:
+    'No trabalho, construí e mantenho três áreas de uma plataforma usada no dia a dia da empresa: o funil comercial, a implantação de clientes e o repasse aos franqueados.',
+  stats: [
+    { value: '512', label: 'commits em 6 meses' },
+    { value: '3', label: 'módulos de ponta a ponta' },
+    { value: 'Laravel', label: 'Vue, PostgreSQL e MySQL' },
+  ],
+  modules: [
+    {
+      name: 'Comercial',
+      line: 'O funil de vendas: negociações, propostas e o contrato montado direto na ZapSign a partir do negócio.',
+      points: ['Integração com assinatura digital (ZapSign)', 'Notas e proposta seguem para a implantação'],
+    },
+    {
+      name: 'Implantação',
+      line: 'Cada cliente novo vira um projeto com etapas em Kanban, tarefas encadeadas e chamados.',
+      points: ['RBAC com papéis de acesso e gestor', 'Sincroniza o CRM respeitando o limite de 429 da API'],
+    },
+    {
+      name: 'Franquias',
+      line: 'O repasse mensal aos franqueados, calculado a partir dos pagamentos recebidos no Asaas.',
+      points: ['Livro-razão por evento, com estornos', 'Painel só leitura do franqueado, cercado por allowlist'],
+    },
+  ],
+  flow: ['Pagamento no Asaas', 'Webhook', 'Livro-razão', 'Fechamento do mês (corte no dia 5)', 'Painel do franqueado'],
+  flowNote: 'Saldo negativo atravessa meses sem movimento, e mudar um mês recalcula os seguintes pela mesma cadeia.',
+  tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'Webhooks', 'Sanctum', 'PHPUnit'],
+  private: 'Código privado da empresa. Sem prints para não expor dados de clientes.',
+};
+
+export const DCNT = {
+  eyebrow: 'Extensão · UTFPR × Unimed · 2025',
+  title: 'Predição de risco de doenças crônicas',
+  line: 'Modelos em Python para segmentar beneficiários e apontar risco de doenças crônicas, da limpeza dos dados brutos aos gráficos para a equipe clínica.',
+  tags: ['Python', 'scikit-learn', 'Random Forest', 'K-Means', 'pandas'],
+  repo: 'https://github.com/artrosisca/Predicao-Dcnt-Unimed',
+};
