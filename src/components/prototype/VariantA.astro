@@ -2,8 +2,18 @@
 // PROTOTYPE · Variant A "Clássico": top nav, split hero (text + photo), numbered sections stacked.
 import { PROFILE, NAV, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION, TCC, LAB } from './content';
 // round 2: same layout, one font pairing per variant; no photo (facts card instead); B's active-section nav
-interface Props { vkey: string; display: string; body: string }
-const { vkey, display, body } = Astro.props;
+// round 3: where does the personality live? hero = facts | linha | sala | tipo
+import RouteCard from './RouteCard.astro';
+interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' }
+const { vkey, display, body, hero = 'facts' } = Astro.props;
+const personal = hero !== 'facts';
+const ROOM = hero === 'sala' ? ';--p-bg:#0f0d16;--p-surface:#17141f;--p-fg:#f4f1e8;--p-muted:#f4f1e8a6;--p-line:#2b2536;--p-link:#ff7f5e' : '';
+const OFFLINE = [
+  ['Cubo mágico', 'resolvo no tempo do café'],
+  ['Violão', 'nas pausas entre um deploy e outro'],
+  ['Teclado split', 'montei meu próprio Sofle'],
+  ['Fedora + fish', 'o setup que aparece no Lab'],
+];
 const FACTS = [
   ['Agora', 'Full-stack (estágio) numa plataforma SaaS'],
   ['Stack principal', 'Laravel · Vue · React · PostgreSQL'],
@@ -12,9 +22,10 @@ const FACTS = [
 ];
 const btn = 'inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-colors';
 const eyebrow = 'text-sm font-medium text-plink';
-const h2 = 'mt-2 font-pdisplay text-3xl font-semibold tracking-tight md:text-4xl';
+const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tight md:text-6xl' : 'mt-2 font-pdisplay text-3xl font-semibold tracking-tight md:text-4xl';
 ---
-<div data-variant={vkey} data-a-root class:list={["font-pbody", { "is-on": vkey === "A1" }]} style={`--p-display:${display};--p-body:${body}`}>
+<div data-variant={vkey} data-a-root class:list={["relative min-h-screen bg-pbg font-pbody text-pfg", { "is-on": vkey === "P1" }]} style={`--p-display:${display};--p-body:${body}${ROOM}`}>
+  {hero === 'sala' && <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-[42rem] bg-[radial-gradient(ellipse_at_78%_0%,#ff5c3433,transparent_60%)]"></div>}
   <header class="sticky top-0 z-40 border-b border-pline bg-pbg/85 backdrop-blur">
     <nav class="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 md:px-6">
       <a href="#" class="font-pdisplay font-semibold tracking-tight">{PROFILE.name}</a>
@@ -30,7 +41,27 @@ const h2 = 'mt-2 font-pdisplay text-3xl font-semibold tracking-tight md:text-4xl
 
   <main class="mx-auto max-w-5xl px-4 md:px-6">
     <!-- hero -->
-    <section class="grid items-center gap-10 py-16 md:grid-cols-[1.5fr_1fr] md:py-24">
+    {hero === 'tipo' ? (
+      <section class="py-16 md:py-24">
+        <p class="inline-flex items-center gap-2 rounded-full border border-pline px-3 py-1 text-xs text-pmuted">
+          <span class="size-1.5 rounded-full bg-emerald-500"></span>{PROFILE.location} · {PROFILE.availability}
+        </p>
+        <h1 class="mt-6 font-pdisplay text-[clamp(3.4rem,11vw,9.5rem)] font-bold leading-[0.88] tracking-[-0.045em]">Arthur<br />Rosisca<span class="text-paccent">.</span></h1>
+        <div class="mt-10 grid gap-8 border-t border-pline pt-8 md:grid-cols-[1fr_1.3fr]">
+          <p class="font-pdisplay text-2xl font-semibold text-plink md:text-3xl">{PROFILE.role}</p>
+          <div>
+            <p class="text-lg leading-relaxed">{PROFILE.lede}</p>
+            <p class="mt-2 leading-relaxed text-pmuted">{PROFILE.now}</p>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <a href={`mailto:${PROFILE.email}`} class={`${btn} bg-paccent text-[#1a0d08] hover:brightness-110`}>Entrar em contato</a>
+              <a href={PROFILE.cv} class={`${btn} border border-pline hover:bg-psurface`}>Currículo PDF</a>
+              <a href={PROFILE.github} class={`${btn} border border-pline hover:bg-psurface`}>GitHub</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    ) : (
+    <section class="relative grid items-center gap-10 py-16 md:grid-cols-[1.4fr_1fr] md:py-24">
       <div>
         <p class="inline-flex items-center gap-2 rounded-full border border-pline px-3 py-1 text-xs text-pmuted">
           <span class="size-1.5 rounded-full bg-emerald-500"></span>{PROFILE.location} · {PROFILE.availability}
@@ -45,6 +76,7 @@ const h2 = 'mt-2 font-pdisplay text-3xl font-semibold tracking-tight md:text-4xl
           <a href={PROFILE.github} class={`${btn} border border-pline hover:bg-psurface`}>GitHub</a>
         </div>
       </div>
+      {hero === 'facts' && (
       <dl class="rounded-2xl bg-psurface p-6 text-sm ring-1 ring-pline">
         {FACTS.map(([k, v]) => (
           <div class="border-b border-pline py-3 first:pt-0 last:border-0 last:pb-0">
@@ -52,8 +84,15 @@ const h2 = 'mt-2 font-pdisplay text-3xl font-semibold tracking-tight md:text-4xl
             <dd class="mt-0.5 font-medium">{v}</dd>
           </div>
         ))}
-      </dl>
+      </dl>)}
+      {hero === 'linha' && <RouteCard />}
+      {hero === 'sala' && (
+        <a href={LAB.href} class="group block overflow-hidden rounded-2xl ring-1 ring-pline transition hover:ring-paccent/60">
+          <div class="grid aspect-[4/3] place-items-center bg-[radial-gradient(circle_at_70%_30%,#ff5c3440,#0f0d16_65%)] font-mono text-xs text-[#ff7f5e]">[ render da sala ]</div>
+          <div class="bg-psurface p-4 text-sm"><span class="font-medium">Entre na minha sala →</span><span class="mt-1 block text-pmuted">Um quarto em 3D, feito em Blender + R3F.</span></div>
+        </a>)}
     </section>
+    )}
 
     <!-- 01 sobre -->
     <section data-reveal id="sobre" class="scroll-mt-20 border-t border-pline py-20">
@@ -71,6 +110,14 @@ const h2 = 'mt-2 font-pdisplay text-3xl font-semibold tracking-tight md:text-4xl
           <p class="border-t border-pline pt-4 text-sm text-pmuted">{LANGUAGES}</p>
         </div>
       </div>
+      {personal && (
+        <div class="mt-12">
+          <p class="text-sm font-medium">Fora do código</p>
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {OFFLINE.map(([k, v]) => <li class="rounded-xl bg-psurface p-4 ring-1 ring-pline"><span class="block font-pdisplay font-semibold">{k}</span><span class="mt-1 block text-sm text-pmuted">{v}</span></li>)}
+          </ul>
+        </div>
+      )}
     </section>
 
     <!-- 02 experiência -->

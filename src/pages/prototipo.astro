@@ -14,7 +14,15 @@ const FONTS = [
   { key: 'A3', name: 'Sora + Inter', display: '"Sora Variable"', body: '"Inter Variable"' },
   { key: 'A4', name: 'Bricolage + Geist', display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' },
 ];
+// round 3: A4's fonts, personality in different places
+const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
+const PERSONALITY = [
+  { key: 'P1', name: 'Linha 541 no topo', hero: 'linha' },
+  { key: 'P2', name: 'Sala acesa', hero: 'sala' },
+  { key: 'P3', name: 'Tipográfico', hero: 'tipo' },
+] as const;
 const VARIANTS = [
+  ...PERSONALITY.map(({ key, name }) => ({ key, name })),
   ...FONTS.map(({ key, name }) => ({ key, name: `Clássico · ${name}` })),
   { key: 'B', name: 'Coluna fixa' },
   { key: 'C', name: 'Trabalho primeiro' },
@@ -30,6 +38,7 @@ const VARIANTS = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="antialiased">
+    {PERSONALITY.map((v) => <VariantA vkey={v.key} hero={v.hero} {...A4} />)}
     {FONTS.map((f) => <VariantA vkey={f.key} display={f.display} body={f.body} />)}
     <VariantB />
     <VariantC />
