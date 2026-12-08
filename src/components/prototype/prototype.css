@@ -1,5 +1,8 @@
 /* PROTOTYPE: neutral tokens for /prototipo only. Light/dark follow the system; the switcher can force one. */
 @import "../../styles/global.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/sora";
 
 @theme inline {
   --color-pbg: var(--p-bg);
@@ -9,6 +12,8 @@
   --color-pline: var(--p-line);
   --color-paccent: var(--p-accent);
   --color-plink: var(--p-link);
+  --font-pdisplay: var(--p-display);
+  --font-pbody: var(--p-body);
 }
 
 :root {
@@ -43,3 +48,6 @@ html { background: var(--p-bg); color: var(--p-fg); scrollbar-width: auto; }
 html::-webkit-scrollbar { display: initial; }
 body { font-family: var(--font-sans); }
 [data-variant]:not(.is-on) { display: none; }
+
+section.pending { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.1,1); }
+section.pending.shown { opacity: 1; transform: none; }

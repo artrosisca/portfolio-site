@@ -7,8 +7,15 @@ import VariantB from '@/components/prototype/VariantB.astro';
 import VariantC from '@/components/prototype/VariantC.astro';
 import PrototypeSwitcher from '@/components/prototype/PrototypeSwitcher.astro';
 
+// round 2: A's layout in four font pairings (display / body); B and C stay for reference
+const FONTS = [
+  { key: 'A1', name: 'Geist', display: '"Geist Variable"', body: '"Geist Variable"' },
+  { key: 'A2', name: 'Space Grotesk + Inter', display: '"Space Grotesk Variable"', body: '"Inter Variable"' },
+  { key: 'A3', name: 'Sora + Inter', display: '"Sora Variable"', body: '"Inter Variable"' },
+  { key: 'A4', name: 'Bricolage + Geist', display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' },
+];
 const VARIANTS = [
-  { key: 'A', name: 'Clássico' },
+  ...FONTS.map(({ key, name }) => ({ key, name: `Clássico · ${name}` })),
   { key: 'B', name: 'Coluna fixa' },
   { key: 'C', name: 'Trabalho primeiro' },
 ];
@@ -23,7 +30,7 @@ const VARIANTS = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="antialiased">
-    <VariantA />
+    {FONTS.map((f) => <VariantA vkey={f.key} display={f.display} body={f.body} />)}
     <VariantB />
     <VariantC />
     {import.meta.env.DEV && <PrototypeSwitcher variants={VARIANTS} />}
