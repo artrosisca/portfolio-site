@@ -1,0 +1,45 @@
+---
+// PROTOTYPE: scrollytelling shell (the Pudding pattern). A sticky visual and short text steps that scroll
+// normally; the code only watches which step sits mid-screen and writes it to data-step. It never takes
+// over the scroll. The visual reacts through CSS ([data-step="n"] ...). Without JS the visual shows `initial`.
+// Reduced motion: same steps, no transitions.
+interface Step { k: string; v: string }
+const { steps, initial = 1 } = Astro.props as { steps: Step[]; initial?: number };
+---
+<div data-scrolly data-step={initial} class="relative mt-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8">
+  <div class="sticky top-[4.5rem] z-0 self-start md:order-2 md:top-[max(5rem,calc(50vh-15rem))]">
+    <slot />
+  </div>
+  <ol class="relative z-10 md:order-1">
+    {steps.map((s, i) => (
+      <li data-scrolly-step={i + 1} class="flex min-h-[75vh] items-center py-10 first:pt-[40vh] last:min-h-[60vh] md:min-h-[70vh] md:first:pt-0">
+        <div class="w-full rounded-xl bg-pbg/95 p-5 ring-1 ring-pline backdrop-blur transition-opacity duration-500 md:bg-transparent md:p-0 md:ring-0 md:backdrop-blur-0">
+          <span class="font-mono text-xs text-plink">0{i + 1}</span>
+          <p class="mt-1 font-pdisplay text-xl font-semibold">{s.k}</p>
+          <p class="mt-2 text-[17px] leading-relaxed text-pmuted">{s.v}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-scrolly]').forEach((root) => {
+    const steps = [...root.querySelectorAll<HTMLElement>('[data-scrolly-step]')];
+    root.dataset.step = '1';
+    // the step crossing the middle band of the screen is the active one
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) root.dataset.step = (e.target as HTMLElement).dataset.scrollyStep!;
+    }), { rootMargin: '-50% 0px -45% 0px' });
+    steps.forEach((s) => io.observe(s));
+  });
+</script>
+<style is:global>
+  [data-scrolly] [data-scrolly-step] > div { opacity: .35; }
+  [data-scrolly][data-step='1'] [data-scrolly-step='1'] > div,
+  [data-scrolly][data-step='2'] [data-scrolly-step='2'] > div,
+  [data-scrolly][data-step='3'] [data-scrolly-step='3'] > div,
+  [data-scrolly][data-step='4'] [data-scrolly-step='4'] > div { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    [data-scrolly] *, [data-scrolly] *::before { transition: none !important; }
+  }
+</style>

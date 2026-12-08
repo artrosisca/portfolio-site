@@ -7,8 +7,10 @@ import RouteCard from './RouteCard.astro';
 import ReplayPanel from './ReplayPanel.astro';
 import ScreenTour from './ScreenTour.astro';
 import ChapterVideo from './ChapterVideo.astro';
-interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' | 'replay'; projectReplay?: boolean }
-const { vkey, display, body, hero = 'facts', projectReplay = false } = Astro.props;
+import SomaStory from './SomaStory.astro';
+import TccStory from './TccStory.astro';
+interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' | 'replay'; projectReplay?: boolean; story?: boolean }
+const { vkey, display, body, hero = 'facts', projectReplay = false, story = false } = Astro.props;
 // F splits the projects into work and university, ordered with flex order so the markup is not duplicated
 const GROUPS = [
   { order: 'order-1', n: '03.1', title: 'No trabalho' },
@@ -35,7 +37,7 @@ const btn = 'inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm fon
 const eyebrow = 'text-sm font-medium text-plink';
 const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tight md:text-6xl' : 'mt-2 font-pdisplay text-3xl font-semibold tracking-tight md:text-4xl';
 ---
-<div data-variant={vkey} data-a-root class:list={["relative min-h-screen bg-pbg font-pbody text-pfg", { "is-on": vkey === "F" }]} style={`--p-display:${display};--p-body:${body}${ROOM}`}>
+<div data-variant={vkey} data-a-root class:list={["relative min-h-screen bg-pbg font-pbody text-pfg", { "is-on": vkey === "G" }]} style={`--p-display:${display};--p-body:${body}${ROOM}`}>
   {hero === 'sala' && <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-[42rem] bg-[radial-gradient(ellipse_at_78%_0%,#ff5c3433,transparent_60%)]"></div>}
   <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">Pular para o conteúdo</a>
   <header class="sticky top-0 z-40 border-b border-pline bg-pbg/85 backdrop-blur">
@@ -205,7 +207,12 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
           <h3 class="font-pdisplay text-xl font-semibold">{g.title}</h3>
         </div>
       ))}
-      {projectReplay ? (
+      {story ? (
+        <>
+          <div class="order-2 mt-6"><SomaStory /></div>
+          <div class="order-4 mt-6"><TccStory /></div>
+        </>
+      ) : projectReplay ? (
       <article class="order-4 mt-6 rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
         <p class="text-sm text-pmuted">{TCC.role}</p>
         <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{TCC.title}</h3>
@@ -248,7 +255,7 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
       )}
       {projectReplay && (
         <>
-          <article class="order-2 mt-6 rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
+          {!story && <article class="order-2 mt-6 rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
             <p class="text-sm text-pmuted">{SOMA.role}</p>
             <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{SOMA.title}</h3>
             <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{SOMA.oneLiner}</p>
@@ -269,7 +276,7 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
               <ul class="flex flex-wrap gap-2">{shownTags(SOMA.tags).shown.map((t) => <li class={tag}>{t}</li>)}{shownTags(SOMA.tags).rest.length > 0 && <li class={`${tag} text-pmuted`} title={shownTags(SOMA.tags).rest.join(', ')}>+{shownTags(SOMA.tags).rest.length}</li>}</ul>
               <span class="text-[13px] text-pmuted">{SOMA.private}</span>
             </div>
-          </article>
+          </article>}
 
           {SMALL.map((p, i) => (
             <article class={`order-5 ${i ? 'mt-4' : 'mt-6'} grid gap-4 rounded-2xl p-6 ring-1 ring-pline md:grid-cols-[1fr_auto] md:items-center md:p-8`}>

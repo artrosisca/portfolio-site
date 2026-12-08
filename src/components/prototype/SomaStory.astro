@@ -1,0 +1,52 @@
+---
+// PROTOTYPE: the Soma work told as one client's path through the platform (scrollytelling), with the
+// module videos behind a button: shown only when the visitor asks for them.
+import Scrolly from './Scrolly.astro';
+import ScreenTour from './ScreenTour.astro';
+import { SOMA } from './content';
+const SHOTS = ['/projetos/soma/story-1.webp', '/projetos/soma/story-2.webp', '/projetos/soma/story-3.webp', '/projetos/soma/story-4.webp'];
+const ALT = ['Quadro de negociações do funil comercial', 'Negócio aberto com o histórico das propostas geradas', 'Projeto de implantação com as etapas e tarefas', 'Painel do franqueado com o repasse do mês'];
+const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
+---
+<article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
+  <p class="text-sm text-pmuted">{SOMA.role}</p>
+  <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{SOMA.title}</h3>
+  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{SOMA.journey.lede}</p>
+
+  <Scrolly steps={SOMA.journey.steps} initial={1}>
+    <figure class="overflow-hidden rounded-xl bg-pbg shadow-sm ring-1 ring-pline">
+      <div class="relative aspect-[4/3] md:aspect-[16/10]">
+        {SHOTS.map((src, i) => (
+          <img src={src} alt={ALT[i]} width="1440" height="900" loading="lazy" data-shot={i + 1} class="soma-shot absolute inset-0 size-full object-cover object-left-top" />
+        ))}
+      </div>
+      <figcaption class="flex items-center justify-between gap-3 border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">
+        {SOMA.journey.steps.map((s, i) => <span data-cap={i + 1} class="soma-cap">{s.k}</span>)}
+        <span class="ml-auto shrink-0">dados fictícios</span>
+      </figcaption>
+    </figure>
+  </Scrolly>
+
+  <details class="group mt-6">
+    <summary class="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
+      <span class="group-open:hidden">Ver os três módulos em vídeo</span><span class="hidden group-open:inline">Esconder os vídeos</span>
+    </summary>
+    <div class="mt-6"><ScreenTour modules={SOMA.modules} label="Gravação das telas de Comercial, Implantação e Franquias, com dados fictícios" /></div>
+  </details>
+
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
+    <ul class="flex flex-wrap gap-2">
+      {tags.map((t) => <li class="rounded-full px-2.5 py-1 text-[13px] ring-1 ring-pline">{t}</li>)}
+      {more.length > 0 && <li class="rounded-full px-2.5 py-1 text-[13px] text-pmuted ring-1 ring-pline" title={more.join(', ')}>+{more.length}</li>}
+    </ul>
+    <span class="text-[13px] text-pmuted">{SOMA.private}</span>
+  </div>
+</article>
+<style is:global>
+  .soma-shot { opacity: 0; transform: scale(1.02); transition: opacity .5s ease, transform .7s ease; }
+  .soma-cap { display: none; color: var(--p-fg); font-weight: 500; }
+  [data-step='1'] .soma-shot[data-shot='1'], [data-step='2'] .soma-shot[data-shot='2'],
+  [data-step='3'] .soma-shot[data-shot='3'], [data-step='4'] .soma-shot[data-shot='4'] { opacity: 1; transform: none; }
+  [data-step='1'] .soma-cap[data-cap='1'], [data-step='2'] .soma-cap[data-cap='2'],
+  [data-step='3'] .soma-cap[data-cap='3'], [data-step='4'] .soma-cap[data-cap='4'] { display: inline; }
+</style>

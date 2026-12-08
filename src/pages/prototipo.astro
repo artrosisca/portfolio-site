@@ -17,7 +17,9 @@ const FONTS = [
 // round 3: A4's fonts, personality in different places
 const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
 // round 4 (converged): typographic hero, replay as the TCC centrepiece
-const FINAL = { key: 'F', name: 'Final · nome grande + replay no TCC' };
+const FINAL = { key: 'F', name: 'F · fase 1 da crítica (estático)' };
+// round 6: the projects told by scroll (scrollytelling), details only on demand
+const STORY = { key: 'G', name: 'G · scrollytelling nos projetos' };
 const PERSONALITY = [
   { key: 'P4', name: 'Linha 541 ao vivo', hero: 'replay' },
   { key: 'P1', name: 'Linha 541 no topo', hero: 'linha' },
@@ -25,6 +27,7 @@ const PERSONALITY = [
   { key: 'P3', name: 'Tipográfico', hero: 'tipo' },
 ] as const;
 const VARIANTS = [
+  STORY,
   FINAL,
   ...PERSONALITY.map(({ key, name }) => ({ key, name })),
   ...FONTS.map(({ key, name }) => ({ key, name: `Clássico · ${name}` })),
@@ -42,6 +45,7 @@ const VARIANTS = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="antialiased">
+    <VariantA vkey="G" hero="tipo" projectReplay story {...A4} />
     <VariantA vkey="F" hero="tipo" projectReplay {...A4} />
     {PERSONALITY.map((v) => <VariantA vkey={v.key} hero={v.hero} {...A4} />)}
     {FONTS.map((f) => <VariantA vkey={f.key} display={f.display} body={f.body} />)}

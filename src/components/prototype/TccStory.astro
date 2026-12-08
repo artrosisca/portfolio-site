@@ -1,0 +1,98 @@
+---
+// PROTOTYPE: "a viagem do dado", the TCC told in four scroll steps over line 541. Everything drawn is real:
+// raw GPS pings of 06/10/2026 6h–8h (tcc-urbs/data, projected onto the replay's map), their position on the
+// route, the passages the pipeline reconstructed that morning, and each stop's omission rate over the week of
+// 3–9/10/2026 (event log). The replay and the platform video stay behind buttons.
+import Scrolly from './Scrolly.astro';
+import ReplayPanel from './ReplayPanel.astro';
+import ChapterVideo from './ChapterVideo.astro';
+import { TCC } from './content';
+import data from './story541.json';
+const [zx, zy, zw] = data.zoom;
+const k = 608 / zw;
+// only the pings inside the zoomed window (plus a margin) are drawn; the rest never shows
+const dots = data.raw
+  .map(([x, y], i) => ({ x, y, dx: +(data.snap[i][0] - x).toFixed(2), dy: +(data.snap[i][1] - y).toFixed(2) }))
+  .filter((d) => d.x > zx - 6 && d.x < zx + zw + 6 && d.y > zy - 6 && d.y < zy + data.zoom[3] + 6);
+const stops = Object.entries(data.stops).map(([n, [x, y, rate, kind]]) => ({ n, x: x as number, y: y as number, rate: rate as number, kind: kind as string, est: (data.est as Record<string, number>)[n] ?? 0 }));
+const tags = TCC.tags.slice(0, 5), more = TCC.tags.slice(5);
+---
+<article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
+  <p class="text-sm text-pmuted">{TCC.role}</p>
+  <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{TCC.title}</h3>
+  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{TCC.oneLiner} Analisei 37 milhões de leituras de GPS para chegar nisso.</p>
+
+  <Scrolly steps={TCC.steps} initial={4}>
+    <figure class="overflow-hidden rounded-xl bg-pbg ring-1 ring-pline">
+      <svg viewBox={data.viewBox} class="tcc-map block w-full" role="img" aria-label="Linha 541 em Curitiba: pontos de GPS, a rota, as passagens reconstruídas e as paradas por taxa de omissão">
+        <g class="tcc-zoom" style={`--z:scale(${k}) translate(${-zx}px,${-zy}px)`}>
+          <g class="tcc-route">
+            {data.paths.map((d) => <path d={d} fill="none" stroke="var(--p-line)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />)}
+            {data.paths.map((d) => <path d={d} fill="none" stroke="var(--p-muted)" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />)}
+          </g>
+          <g class="tcc-dots">
+            {dots.map((d) => <circle cx={d.x} cy={d.y} r="0.42" fill="var(--p-accent)" style={`--dx:${d.dx}px;--dy:${d.dy}px`} />)}
+          </g>
+          <g class="tcc-stops">
+            {stops.map((s) => (
+              <g class={`tcc-stop k-${s.kind}`} style={`--rate:${s.rate}`}>
+                {s.est > 0 && <circle class="tcc-est" cx={s.x} cy={s.y} r={5 + s.est * 0.9} fill="none" stroke="var(--p-accent)" stroke-width="1.6" stroke-dasharray="3 2.5" />}
+                <circle class="tcc-dot" cx={s.x} cy={s.y} r="5" />
+              </g>
+            ))}
+          </g>
+        </g>
+      </svg>
+      <figcaption class="border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">
+        <span class="tcc-cap" data-cap="1">Trecho de ~300 m: cada ponto é uma posição real enviada por um ônibus, 6h–8h de 06/10/2026.</span>
+        <span class="tcc-cap" data-cap="2">Os mesmos pontos, encaixados na rota da linha.</span>
+        <span class="tcc-cap" data-cap="3">Linha 541 inteira. Círculo tracejado: parada com passagens reconstruídas nessa manhã.</span>
+        <span class="tcc-cap" data-cap="4"><span class="text-pfg">●</span> sempre aparece · <span class="text-plink">●</span> some às vezes, o fiscal confere · <span>◌</span> some quase sempre, falha do dado. Semana de 3 a 9/10/2026.</span>
+      </figcaption>
+    </figure>
+  </Scrolly>
+
+  <div class="mt-6 flex flex-wrap gap-3">
+    <details class="group w-full">
+      <summary class="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
+        <span class="group-open:hidden">Ver a plataforma em vídeo</span><span class="hidden group-open:inline">Esconder o vídeo</span>
+      </summary>
+      <div class="mt-6"><ChapterVideo src={TCC.platform.src} poster={TCC.platform.poster} chapters={TCC.platform.chapters} label="Gravação das cinco telas da plataforma de auditoria do TCC" /></div>
+    </details>
+    <details class="group w-full">
+      <summary class="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
+        <span class="group-open:hidden">Ver uma manhã da linha em movimento</span><span class="hidden group-open:inline">Esconder</span>
+      </summary>
+      <div class="mt-6"><ReplayPanel inProject /></div>
+    </details>
+  </div>
+
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
+    <ul class="flex flex-wrap gap-2">
+      {tags.map((t) => <li class="rounded-full px-2.5 py-1 text-[13px] ring-1 ring-pline">{t}</li>)}
+      {more.length > 0 && <li class="rounded-full px-2.5 py-1 text-[13px] text-pmuted ring-1 ring-pline" title={more.join(', ')}>+{more.length}</li>}
+    </ul>
+    <a href={TCC.repo} class="inline-flex min-h-10 items-center font-medium text-plink hover:underline">Ver código →</a>
+  </div>
+</article>
+<style is:global>
+  .tcc-zoom { transform-origin: 0 0; transition: transform .9s cubic-bezier(.4, 0, .2, 1); }
+  [data-step='1'] .tcc-zoom, [data-step='2'] .tcc-zoom { transform: var(--z); }
+  .tcc-route { transition: opacity .6s; }
+  [data-step='1'] .tcc-route { opacity: 0; }
+  .tcc-dots circle { transition: transform .8s cubic-bezier(.4, 0, .2, 1); }
+  [data-step='2'] .tcc-dots circle { transform: translate(var(--dx), var(--dy)); }
+  .tcc-dots { transition: opacity .4s; opacity: 0; }
+  [data-step='1'] .tcc-dots, [data-step='2'] .tcc-dots { opacity: 1; }
+  .tcc-stops { transition: opacity .5s .2s; opacity: 0; }
+  [data-step='3'] .tcc-stops, [data-step='4'] .tcc-stops { opacity: 1; }
+  .tcc-stop .tcc-dot { fill: var(--p-surface); stroke: var(--p-muted); stroke-width: 1.4px; transition: fill .5s, stroke .5s, opacity .5s; }
+  .tcc-est { transition: opacity .5s; opacity: 0; }
+  [data-step='3'] .tcc-est { opacity: 1; }
+  [data-step='4'] .k-ok .tcc-dot { fill: var(--p-fg); stroke: var(--p-surface); }
+  [data-step='4'] .k-check .tcc-dot { fill: var(--p-accent); stroke: var(--p-surface); }
+  [data-step='4'] .k-sys .tcc-dot { fill: none; stroke: var(--p-muted); stroke-dasharray: 2.4 1.8; stroke-width: 1.8px; }
+  .tcc-cap { display: none; }
+  [data-step='1'] .tcc-cap[data-cap='1'], [data-step='2'] .tcc-cap[data-cap='2'],
+  [data-step='3'] .tcc-cap[data-cap='3'], [data-step='4'] .tcc-cap[data-cap='4'] { display: inline; }
+</style>

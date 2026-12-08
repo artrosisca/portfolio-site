@@ -75,6 +75,13 @@ export const TCC = {
   story:
     'Acompanho os ônibus de Curitiba pelo GPS e transformo esses dados na história de cada viagem, para o fiscal ver rápido onde a linha saiu do itinerário. Analisei 37 milhões de leituras e vi que muitas paradas que parecem puladas são falha do dado, não do motorista.',
   role: 'Autor · TCC, UTFPR · 2026',
+  // scrollytelling of the TCC ("a viagem do dado"): real GPS of line 541 (06/10/2026, 6h–8h) and the week's event log
+  steps: [
+    { k: 'O GPS chega torto', v: 'A cada 20 segundos, cada ônibus manda sua posição. De perto, os pontos saem da rua e deixam buracos.' },
+    { k: 'Encaixo na rua', v: 'Primeiro, encaixo cada ponto na rua por onde o ônibus realmente passou.' },
+    { k: 'Reconstruo o que faltou', v: 'Onde o sinal falhou, reconstruo a passagem mais provável pela parada. Nessa manhã, foram 12% das passagens.' },
+    { k: 'Separo o que importa', v: 'Paradas que somem em quase toda viagem são falha do dado, não do motorista. As que somem de vez em quando são as que o fiscal deve conferir.' },
+  ],
   stats: [
     { value: '37,2 mi', label: 'leituras de GPS coletadas a cada 20 s' },
     { value: '5 telas', label: 'de auditoria em React + Deck.gl' },
@@ -153,6 +160,7 @@ export const SOMA = {
   // the automation story: one client crossing the company without anyone retyping it (draft, to confirm)
   journey: {
     title: 'O caminho de um cliente, sem ninguém redigitar nada',
+    lede: 'Sistema que acompanha o cliente da venda até a implantação e calcula o repasse aos franqueados. Construí essas três áreas e o caminho automático entre elas.',
     steps: [
       { k: 'Negociação', v: 'O vendedor registra o negócio; os dados que vinham do CRM antigo já estão lá.' },
       { k: 'Proposta e contrato', v: 'A proposta em PDF e o contrato para assinatura saem prontos da negociação.' },
