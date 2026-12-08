@@ -5,8 +5,8 @@ import { PROFILE, NAV, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION, TCC, LAB } from
 // round 3: where does the personality live? hero = facts | linha | sala | tipo
 import RouteCard from './RouteCard.astro';
 import ReplayPanel from './ReplayPanel.astro';
-interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' | 'replay' }
-const { vkey, display, body, hero = 'facts' } = Astro.props;
+interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' | 'replay'; projectReplay?: boolean }
+const { vkey, display, body, hero = 'facts', projectReplay = false } = Astro.props;
 const personal = hero !== 'facts';
 const ROOM = hero === 'sala' ? ';--p-bg:#0f0d16;--p-surface:#17141f;--p-fg:#f4f1e8;--p-muted:#f4f1e8a6;--p-line:#2b2536;--p-link:#ff7f5e' : '';
 const OFFLINE = [
@@ -25,7 +25,7 @@ const btn = 'inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm fon
 const eyebrow = 'text-sm font-medium text-plink';
 const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tight md:text-6xl' : 'mt-2 font-pdisplay text-3xl font-semibold tracking-tight md:text-4xl';
 ---
-<div data-variant={vkey} data-a-root class:list={["relative min-h-screen bg-pbg font-pbody text-pfg", { "is-on": vkey === "P4" }]} style={`--p-display:${display};--p-body:${body}${ROOM}`}>
+<div data-variant={vkey} data-a-root class:list={["relative min-h-screen bg-pbg font-pbody text-pfg", { "is-on": vkey === "F" }]} style={`--p-display:${display};--p-body:${body}${ROOM}`}>
   {hero === 'sala' && <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-[42rem] bg-[radial-gradient(ellipse_at_78%_0%,#ff5c3433,transparent_60%)]"></div>}
   <header class="sticky top-0 z-40 border-b border-pline bg-pbg/85 backdrop-blur">
     <nav class="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 md:px-6">
@@ -169,10 +169,11 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
       <p class={eyebrow}>03 · Projetos</p>
       <h2 class={h2}>O que construí</h2>
       <article class="mt-10 overflow-hidden rounded-2xl bg-psurface ring-1 ring-pline">
+        {projectReplay ? <div class="p-2 md:p-3"><ReplayPanel inProject /></div> : (
         <div class="relative">
           <img src={TCC.replayStill} alt="Replay da linha 541 no mapa" class="aspect-[16/9] w-full object-cover" />
           <span class="absolute left-3 top-3 rounded-full bg-black/70 px-3 py-1 font-mono text-[11px] text-white">PROTÓTIPO · aqui entra o replay interativo</span>
-        </div>
+        </div>)}
         <div class="p-6 md:p-10">
           <p class="text-sm text-pmuted">{TCC.eyebrow}</p>
           <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{TCC.title}</h3>

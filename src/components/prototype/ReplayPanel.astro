@@ -3,6 +3,7 @@
 // Buses move between their real stop passages; each passage writes a line to the event log, like the TCC pipeline.
 import data from './replay541.json';
 const LOG_LINES = 7;
+const { inProject = false } = Astro.props as { inProject?: boolean };
 ---
 <div data-replay class="overflow-hidden rounded-2xl bg-psurface ring-1 ring-pline">
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pline px-5 py-3 text-xs text-pmuted">
@@ -37,10 +38,14 @@ const LOG_LINES = 7;
       </dl>
     </div>
   </div>
+  {inProject ? (
+  <p class="border-t border-pline px-5 py-3 text-xs text-pmuted">Uma manhã real da linha 541 (6h–8h) a partir do log de eventos do TCC. Laranja: ida · escuro: volta · “estimado”: passagem reconstruída por interpolação.</p>
+  ) : (
   <a href="#projetos" class="group flex items-center justify-between gap-4 border-t border-pline px-5 py-3 text-xs text-pmuted hover:text-pfg">
     <span>Dados reais do meu TCC: GPS bruto virando eventos auditáveis, parada por parada.</span>
     <span class="shrink-0 text-plink group-hover:underline">Ver o projeto ↓</span>
   </a>
+  )}
 </div>
 <script define:vars={{ data, LOG_LINES }}>
   // define:vars inlines this per instance; scope to the panel that precedes this script
