@@ -160,3 +160,11 @@ export const DCNT = {
   tags: ['Python', 'scikit-learn', 'Random Forest', 'K-Means', 'pandas'],
   repo: 'https://github.com/artrosisca/Predicao-Dcnt-Unimed',
 };
+
+export const WAREHOUSE = {
+  eyebrow: 'Projeto de estudo · SQL Server · 2026',
+  title: 'Data warehouse em camadas, do CSV ao star schema',
+  line: 'Seis tabelas de CRM e ERP carregadas em Bronze, limpas e integradas em Silver e modeladas em Gold como fato de vendas com dimensões de cliente e produto, com scripts de qualidade em cada camada.',
+  tags: ['SQL Server', 'T-SQL', 'Arquitetura Medallion', 'Star schema', 'ETL'],
+  repo: 'https://github.com/artrosisca/sql-data-warehouse',
+};

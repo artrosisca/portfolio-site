@@ -1,6 +1,6 @@
 ---
 // PROTOTYPE · Variant A "Clássico": top nav, split hero (text + photo), numbered sections stacked.
-import { PROFILE, NAV, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION, TCC, LAB, SOMA, DCNT } from './content';
+import { PROFILE, NAV, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION, TCC, LAB, SOMA, DCNT, WAREHOUSE } from './content';
 // round 2: same layout, one font pairing per variant; no photo (facts card instead); B's active-section nav
 // round 3: where does the personality live? hero = facts | linha | sala | tipo
 import RouteCard from './RouteCard.astro';
@@ -241,15 +241,17 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
             </div>
           </article>
 
-          <article class="order-5 mt-6 grid gap-4 rounded-2xl p-6 ring-1 ring-pline md:grid-cols-[1fr_auto] md:items-center md:p-8">
-            <div>
-              <p class="text-sm text-pmuted">{DCNT.eyebrow}</p>
-              <h3 class="mt-1 font-pdisplay text-xl font-semibold">{DCNT.title}</h3>
-              <p class="mt-2 max-w-2xl text-sm leading-relaxed text-pmuted">{DCNT.line}</p>
-              <ul class="mt-4 flex flex-wrap gap-2 text-xs">{DCNT.tags.map((t) => <li class="rounded-full px-2.5 py-1 ring-1 ring-pline">{t}</li>)}</ul>
-            </div>
-            <a href={DCNT.repo} class="text-sm font-medium text-plink hover:underline">Ver código →</a>
-          </article>
+          {[DCNT, WAREHOUSE].map((p, i) => (
+            <article class={`${i ? 'order-6 mt-4' : 'order-5 mt-6'} grid gap-4 rounded-2xl p-6 ring-1 ring-pline md:grid-cols-[1fr_auto] md:items-center md:p-8`}>
+              <div>
+                <p class="text-sm text-pmuted">{p.eyebrow}</p>
+                <h3 class="mt-1 font-pdisplay text-xl font-semibold">{p.title}</h3>
+                <p class="mt-2 max-w-2xl text-sm leading-relaxed text-pmuted">{p.line}</p>
+                <ul class="mt-4 flex flex-wrap gap-2 text-xs">{p.tags.map((t) => <li class="rounded-full px-2.5 py-1 ring-1 ring-pline">{t}</li>)}</ul>
+              </div>
+              <a href={p.repo} class="text-sm font-medium text-plink hover:underline">Ver código →</a>
+            </article>
+          ))}
         </>
       )}
       {!projectReplay && <a href={LAB.href} class="mt-6 flex items-center gap-5 rounded-2xl p-5 ring-1 ring-pline transition-colors hover:bg-psurface">
