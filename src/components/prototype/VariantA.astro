@@ -7,6 +7,11 @@ import RouteCard from './RouteCard.astro';
 import ReplayPanel from './ReplayPanel.astro';
 interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' | 'replay'; projectReplay?: boolean }
 const { vkey, display, body, hero = 'facts', projectReplay = false } = Astro.props;
+// F splits the projects into work and university, ordered with flex order so the markup is not duplicated
+const GROUPS = [
+  { order: 'order-1', n: '03.1', title: 'No trabalho' },
+  { order: 'order-3', n: '03.2', title: 'Na faculdade' },
+];
 const personal = hero !== 'facts' && !projectReplay; // F drops the off-code cards: the user wants it cleaner
 const ROOM = hero === 'sala' ? ';--p-bg:#0f0d16;--p-surface:#17141f;--p-fg:#f4f1e8;--p-muted:#f4f1e8a6;--p-line:#2b2536;--p-link:#ff7f5e' : '';
 const OFFLINE = [
@@ -165,10 +170,18 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
     </section>
 
     <!-- 03 projetos -->
-    <section data-reveal id="projetos" class="scroll-mt-20 border-t border-pline py-20">
-      <p class={eyebrow}>03 · Projetos</p>
-      <h2 class={h2}>O que construí</h2>
-      <article class="mt-10 overflow-hidden rounded-2xl bg-psurface ring-1 ring-pline">
+    <section data-reveal id="projetos" class:list={["scroll-mt-20 border-t border-pline py-20", { "flex flex-col": projectReplay }]}>
+      <div>
+        <p class={eyebrow}>03 · Projetos</p>
+        <h2 class={h2}>O que construí</h2>
+      </div>
+      {projectReplay && GROUPS.map((g) => (
+        <div class:list={["mt-14 flex items-baseline gap-3 border-b border-pline pb-3", g.order]}>
+          <span class="font-mono text-xs text-plink">{g.n}</span>
+          <h3 class="font-pdisplay text-xl font-semibold">{g.title}</h3>
+        </div>
+      ))}
+      <article class:list={["overflow-hidden rounded-2xl bg-psurface ring-1 ring-pline", projectReplay ? "order-4 mt-6" : "mt-10"]}>
         {projectReplay ? <div class="p-2 md:p-3"><ReplayPanel inProject /></div> : (
         <div class="relative">
           <img src={TCC.replayStill} alt="Replay da linha 541 no mapa" class="aspect-[16/9] w-full object-cover" />
@@ -194,7 +207,7 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
       </article>
       {projectReplay && (
         <>
-          <article class="mt-6 rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
+          <article class="order-2 mt-6 rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
             <p class="text-sm text-pmuted">{SOMA.eyebrow}</p>
             <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{SOMA.title}</h3>
             <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{SOMA.oneLiner}</p>
@@ -232,7 +245,7 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
             </div>
           </article>
 
-          <article class="mt-6 grid gap-4 rounded-2xl p-6 ring-1 ring-pline md:grid-cols-[1fr_auto] md:items-center md:p-8">
+          <article class="order-5 mt-6 grid gap-4 rounded-2xl p-6 ring-1 ring-pline md:grid-cols-[1fr_auto] md:items-center md:p-8">
             <div>
               <p class="text-sm text-pmuted">{DCNT.eyebrow}</p>
               <h3 class="mt-1 font-pdisplay text-xl font-semibold">{DCNT.title}</h3>
@@ -243,10 +256,10 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
           </article>
         </>
       )}
-      <a href={LAB.href} class="mt-6 flex items-center gap-5 rounded-2xl p-5 ring-1 ring-pline transition-colors hover:bg-psurface">
+      {!projectReplay && <a href={LAB.href} class="mt-6 flex items-center gap-5 rounded-2xl p-5 ring-1 ring-pline transition-colors hover:bg-psurface">
         <span class="grid size-20 shrink-0 place-items-center rounded-xl bg-[#0f0d16] font-mono text-[10px] text-[#ff7f5e]">render</span>
         <span><span class="block font-semibold">{LAB.title} →</span><span class="mt-1 block text-sm text-pmuted">{LAB.line}</span></span>
-      </a>
+      </a>}
     </section>
 
     <!-- 04 contato -->
