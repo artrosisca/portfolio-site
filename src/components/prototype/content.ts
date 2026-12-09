@@ -75,12 +75,15 @@ export const TCC = {
   story:
     'Acompanho os ônibus de Curitiba pelo GPS e transformo esses dados na história de cada viagem, para o fiscal ver rápido onde a linha saiu do itinerário. Analisei 37 milhões de leituras e vi que muitas paradas que parecem puladas são falha do dado, não do motorista.',
   role: 'Autor · TCC, UTFPR · 2026',
-  // scrollytelling of the TCC ("a viagem do dado"): real GPS of line 541 (06/10/2026, 6h–8h) and the week's event log
+  // scrollytelling of the TCC ("a viagem do dado"), 5 steps decided in the 2026-12-08 grill: collect, organize,
+  // snap to the street, give each stop a time, analyze. Real data: the poll of 06:00 of 06/10/2026 and trip
+  // GA213_541_5_2026-10-06_V4 (story541.json, built by the scratchpad prep script). No error/omission detail.
   steps: [
-    { k: 'O GPS chega torto', v: 'A cada 20 segundos, cada ônibus manda sua posição. De perto, os pontos saem da rua e deixam buracos.' },
-    { k: 'Encaixo na rua', v: 'Primeiro, encaixo cada ponto na rua por onde o ônibus realmente passou.' },
-    { k: 'Reconstruo o que faltou', v: 'Onde o sinal falhou, reconstruo a passagem mais provável pela parada. Nessa manhã, foram 12% das passagens.' },
-    { k: 'Separo o que importa', v: 'Paradas que somem em quase toda viagem são falha do dado, não do motorista. As que somem de vez em quando são as que o fiscal deve conferir.' },
+    { k: 'Coletei', v: 'Escrevi um coletor em Python que pergunta à URBS, a cada 20 segundos, onde está cada ônibus de Curitiba. Ele rodou dia e noite e juntou 37 milhões de leituras.' },
+    { k: 'Organizei', v: 'Guardei tudo em arquivos por dia e por hora e separei as leituras por ônibus e por viagem. Esta é uma viagem da linha 541, no Sítio Cercado.' },
+    { k: 'Encaixei na rua', v: 'Ligar os pontos em linha reta corta quarteirões. Encaixei cada leitura nas ruas por onde a linha passa e reconstruí o caminho entre elas.' },
+    { k: 'Dei horário a cada parada', v: 'Com o caminho pronto, calculei a que horas o ônibus passou em cada parada. Onde o GPS não mandou nenhuma posição por perto, a parada fica sem horário: prefiro não chutar.' },
+    { k: 'Analisei', v: 'Por fim, fiz a plataforma web onde o fiscal vê o resultado. Funciona para qualquer viagem, de qualquer linha: só na semana analisada, foram 3.265 viagens.' },
   ],
   stats: [
     { value: '37,2 mi', label: 'leituras de GPS coletadas a cada 20 s' },

@@ -38,7 +38,9 @@ const { steps, initial = 1 } = Astro.props as { steps: Step[]; initial?: number 
   [data-scrolly][data-step='1'] [data-scrolly-step='1'] > div,
   [data-scrolly][data-step='2'] [data-scrolly-step='2'] > div,
   [data-scrolly][data-step='3'] [data-scrolly-step='3'] > div,
-  [data-scrolly][data-step='4'] [data-scrolly-step='4'] > div { opacity: 1; }
+  [data-scrolly][data-step='4'] [data-scrolly-step='4'] > div,
+  [data-scrolly][data-step='5'] [data-scrolly-step='5'] > div,
+  [data-scrolly][data-step='6'] [data-scrolly-step='6'] > div { opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
     [data-scrolly] *, [data-scrolly] *::before { transition: none !important; }
   }
