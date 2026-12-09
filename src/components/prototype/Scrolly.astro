@@ -10,10 +10,11 @@ const { steps, initial = 1 } = Astro.props as { steps: Step[]; initial?: number 
   <div class="sticky top-[4.5rem] z-0 self-start md:order-2 md:top-[max(5rem,calc(50vh-15rem))]">
     <slot />
   </div>
-  <ol class="relative z-10 md:order-1">
+  <!-- on phones the steps scroll over the visual: only the cards take taps, so the visual stays clickable -->
+  <ol class="pointer-events-none relative z-10 md:order-1">
     {steps.map((s, i) => (
       <li data-scrolly-step={i + 1} class="flex min-h-[75vh] items-center py-10 first:pt-[40vh] last:min-h-[60vh] md:min-h-[70vh] md:first:pt-0">
-        <div class="w-full rounded-xl bg-pbg/95 p-5 ring-1 ring-pline backdrop-blur transition-opacity duration-500 md:bg-transparent md:p-0 md:ring-0 md:backdrop-blur-0">
+        <div class="pointer-events-auto w-full rounded-xl bg-pbg/95 p-5 ring-1 ring-pline backdrop-blur transition-opacity duration-500 md:bg-transparent md:p-0 md:ring-0 md:backdrop-blur-0">
           <span class="font-mono text-xs text-plink">0{i + 1}</span>
           <p class="mt-1 font-pdisplay text-xl font-semibold">{s.k}</p>
           <p class="mt-2 text-[17px] leading-relaxed text-pmuted">{s.v}</p>

@@ -164,12 +164,16 @@ export const SOMA = {
   journey: {
     title: 'O caminho de um cliente, sem ninguém redigitar nada',
     lede: 'Sistema que acompanha o cliente da venda até a implantação e calcula o repasse aos franqueados. Construí essas três áreas e o caminho automático entre elas.',
+    // 5 steps decided in the 2026-12-08 grill: the story ends with the team tracking the implantação;
+    // the repasse is one line + a button (repasseLine) after the scroll
     steps: [
-      { k: 'Negociação', v: 'O vendedor registra o negócio; os dados que vinham do CRM antigo já estão lá.' },
-      { k: 'Proposta e contrato', v: 'A proposta em PDF e o contrato para assinatura saem prontos da negociação.' },
-      { k: 'Implantação', v: 'Contrato assinado abre o projeto, com a proposta e os dados de cobrança já copiados.' },
-      { k: 'Repasse', v: 'Cada pagamento recebido entra sozinho e fecha o repasse do franqueado no mês.' },
+      { k: 'Funil de vendas', v: 'O cliente entra no funil e o vendedor acompanha a negociação num quadro, etapa por etapa.' },
+      { k: 'Proposta', v: 'Com os produtos e valores da negociação, o sistema gera a proposta em PDF. Ninguém redigita nada.' },
+      { k: 'Contrato', v: 'O contrato é montado com os mesmos dados e vai para assinatura digital, direto do sistema.' },
+      { k: 'Assinou, abriu', v: 'Quando o cliente assina, o sistema abre sozinho o projeto de implantação, já com a proposta e a cobrança.' },
+      { k: 'Implantação', v: 'A equipe acompanha a implantação etapa por etapa, até o cliente estar usando o sistema.' },
     ],
+    repasseLine: 'E quando os pagamentos do cliente entram, o sistema calcula sozinho o repasse de cada franqueado.',
   },
   tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'Webhooks', 'Sanctum', 'PHPUnit'],
   tagsShown: 5,

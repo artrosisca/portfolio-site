@@ -1,11 +1,18 @@
 ---
-// PROTOTYPE: the Soma work told as one client's path through the platform (scrollytelling), with the
-// module videos behind a button: shown only when the visitor asks for them.
+// PROTOTYPE: the Soma work told as one fictional client's path through the real platform (scrollytelling), as
+// decided in the 2026-12-08 grill: funil → proposta → contrato → assinou, abriu → implantação. The screens are
+// the demo client's real pages on a local copy (names, catalog and prices made fictional at capture, tight
+// crops so the text stays legible). The repasse is one line + a button; the module videos stay behind a button.
 import Scrolly from './Scrolly.astro';
 import ScreenTour from './ScreenTour.astro';
 import { SOMA } from './content';
-const SHOTS = ['/projetos/soma/story-1.webp', '/projetos/soma/story-2.webp', '/projetos/soma/story-3.webp', '/projetos/soma/story-4.webp'];
-const ALT = ['Quadro de negociações do funil comercial', 'Negócio aberto com o histórico das propostas geradas', 'Projeto de implantação com as etapas e tarefas', 'Painel do franqueado com o repasse do mês'];
+const SHOTS = [
+  { src: '/projetos/soma/story-1.webp', w: 1984, h: 1240, alt: 'Quadro do funil de vendas com as negociações por etapa' },
+  { src: '/projetos/soma/story-2.webp', w: 1984, h: 1240, alt: 'Negociação ganha com os produtos e a proposta comercial em PDF gerada pelo sistema' },
+  { src: '/projetos/soma/story-3.webp', w: 1520, h: 1052, alt: 'Envio do contrato para assinatura digital, com as variáveis preenchidas a partir do comercial' },
+  { src: '/projetos/soma/story-4.webp', w: 1760, h: 1100, alt: 'Projeto de implantação aberto sozinho, com o contrato assinado e a proposta já anexados' },
+  { src: '/projetos/soma/story-5.webp', w: 2048, h: 1280, alt: 'Projeto de implantação com as etapas e o progresso de cada uma' },
+];
 const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
 ---
 <article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
@@ -15,19 +22,51 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
 
   <Scrolly steps={SOMA.journey.steps} initial={1}>
     <figure class="overflow-hidden rounded-xl bg-pbg shadow-sm ring-1 ring-pline">
-      <div class="relative aspect-[4/3] md:aspect-[16/10]">
-        {SHOTS.map((src, i) => (
-          <img src={src} alt={ALT[i]} width="1440" height="900" loading="lazy" data-shot={i + 1} class="soma-shot absolute inset-0 size-full object-cover object-left-top" />
+      <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden">
+        {SHOTS.map((s, i) => (
+          <img src={s.src} alt={s.alt} width={s.w} height={s.h} loading="lazy" decoding="async" data-shot={i + 1} class="soma-shot absolute inset-0 size-full object-cover object-left-top" />
         ))}
+        <!-- step 4: the signed contract (a generic demo document, never the company's template) -->
+        <img src="/projetos/soma/story-contrato.webp" alt="" width="620" height="876" loading="lazy" decoding="async" class="soma-doc absolute right-[2%] top-[4%] w-[22%] rounded-sm shadow-xl ring-1 ring-black/10" />
       </div>
-      <figcaption class="flex items-center justify-between gap-3 border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">
-        {SOMA.journey.steps.map((s, i) => <span data-cap={i + 1} class="soma-cap">{s.k}</span>)}
-        <span class="ml-auto shrink-0">dados fictícios</span>
+      <figcaption class="flex items-center gap-3 border-t border-pline py-1.5 pl-4 pr-1.5 text-[13px] text-pmuted">
+        {SOMA.journey.steps.map((s, i) => <span data-cap={i + 1} class="soma-cap truncate">{s.k}</span>)}
+        <span class="ml-auto hidden shrink-0 sm:inline">dados fictícios</span>
+        <button type="button" class="soma-zoom ml-auto inline-flex min-h-10 shrink-0 items-center sm:ml-0 gap-1.5 rounded-full px-3.5 font-medium text-pfg ring-1 ring-pline hover:bg-psurface" aria-haspopup="dialog">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5M7 4.5v5M4.5 7h5"/></svg>
+          Ampliar
+        </button>
       </figcaption>
     </figure>
   </Scrolly>
 
-  <details class="group mt-6">
+  <dialog class="soma-dialog m-auto max-h-[92vh] w-[min(96vw,1200px)] rounded-xl bg-psurface p-0 ring-1 ring-pline backdrop:bg-black/60">
+    <form method="dialog" class="flex items-center gap-3 border-b border-pline px-4 py-2 text-sm">
+      <span class="soma-dialog-title font-medium"></span>
+      <span class="text-pmuted">dados fictícios</span>
+      <button class="ml-auto inline-flex min-h-10 items-center rounded-full px-4 ring-1 ring-pline hover:bg-pbg">Fechar</button>
+    </form>
+    <!-- on phones the screen opens wider than the viewport so the text is readable; drag sideways to see it all -->
+    <div class="max-h-[calc(92vh-6rem)] overflow-auto overscroll-contain md:max-h-[calc(92vh-3.5rem)]">
+      <img class="soma-dialog-img block h-auto w-full min-w-[820px] md:min-w-0" alt="" />
+    </div>
+    <p class="border-t border-pline px-4 py-2 text-[13px] text-pmuted md:hidden">Arraste para os lados para ver a tela inteira.</p>
+  </dialog>
+
+  <div class="mt-8 max-w-2xl">
+    <p class="text-[17px] leading-relaxed text-pmuted">{SOMA.journey.repasseLine}</p>
+    <details class="group mt-4">
+      <summary class="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
+        <span class="group-open:hidden">Ver o repasse do franqueado</span><span class="hidden group-open:inline">Esconder o repasse</span>
+      </summary>
+      <figure class="mt-4 overflow-hidden rounded-xl ring-1 ring-pline">
+        <img src="/projetos/soma/story-repasse.webp" alt="Painel do franqueado: repasse do mês pago, calculado a partir dos pagamentos de cada cliente" width="1984" height="1504" loading="lazy" decoding="async" class="block h-auto w-full" />
+        <figcaption class="border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">Painel do franqueado no mês: cada pagamento recebido vira repasse, inclusive a comissão da implantação. Dados fictícios.</figcaption>
+      </figure>
+    </details>
+  </div>
+
+  <details class="group mt-4">
     <summary class="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
       <span class="group-open:hidden">Ver os três módulos em vídeo</span><span class="hidden group-open:inline">Esconder os vídeos</span>
     </summary>
@@ -42,11 +81,32 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
     <span class="text-[13px] text-pmuted">{SOMA.private}</span>
   </div>
 </article>
+<script>
+  // "Ampliar" (or a tap on the screen) opens the screen of the current step at full size
+  document.querySelectorAll<HTMLButtonElement>('.soma-zoom').forEach((btn) => {
+    const article = btn.closest('article')!;
+    const dlg = article.querySelector<HTMLDialogElement>('.soma-dialog')!;
+    const open = () => {
+      const step = btn.closest<HTMLElement>('[data-scrolly]')?.dataset.step ?? '1';
+      const img = article.querySelector<HTMLImageElement>(`.soma-shot[data-shot="${step}"]`)!;
+      const cap = article.querySelector<HTMLElement>(`.soma-cap[data-cap="${step}"]`);
+      dlg.querySelector<HTMLImageElement>('.soma-dialog-img')!.src = img.currentSrc || img.src;
+      dlg.querySelector<HTMLImageElement>('.soma-dialog-img')!.alt = img.alt;
+      dlg.querySelector<HTMLElement>('.soma-dialog-title')!.textContent = cap?.textContent ?? '';
+      dlg.showModal();
+    };
+    btn.addEventListener('click', open);
+    btn.closest('figure')!.querySelector('.soma-frame')!.addEventListener('click', open);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  });
+</script>
 <style is:global>
   .soma-shot { opacity: 0; transform: scale(1.02); transition: opacity .5s ease, transform .7s ease; }
   .soma-cap { display: none; color: var(--p-fg); font-weight: 500; }
-  [data-step='1'] .soma-shot[data-shot='1'], [data-step='2'] .soma-shot[data-shot='2'],
-  [data-step='3'] .soma-shot[data-shot='3'], [data-step='4'] .soma-shot[data-shot='4'] { opacity: 1; transform: none; }
-  [data-step='1'] .soma-cap[data-cap='1'], [data-step='2'] .soma-cap[data-cap='2'],
-  [data-step='3'] .soma-cap[data-cap='3'], [data-step='4'] .soma-cap[data-cap='4'] { display: inline; }
+  [data-step='1'] .soma-shot[data-shot='1'], [data-step='2'] .soma-shot[data-shot='2'], [data-step='3'] .soma-shot[data-shot='3'],
+  [data-step='4'] .soma-shot[data-shot='4'], [data-step='5'] .soma-shot[data-shot='5'] { opacity: 1; transform: none; }
+  [data-step='1'] .soma-cap[data-cap='1'], [data-step='2'] .soma-cap[data-cap='2'], [data-step='3'] .soma-cap[data-cap='3'],
+  [data-step='4'] .soma-cap[data-cap='4'], [data-step='5'] .soma-cap[data-cap='5'] { display: inline; }
+  .soma-doc { opacity: 0; transform: translateY(14px) rotate(4deg); transition: opacity .5s ease .25s, transform .6s ease .25s; }
+  [data-step='4'] .soma-doc { opacity: 1; transform: rotate(4deg); }
 </style>
