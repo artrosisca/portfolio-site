@@ -186,15 +186,15 @@ export const SOMA = {
     webm: '/projetos/soma/fluxo.webm',
     mp4: '/projetos/soma/fluxo.mp4',
     poster: '/projetos/soma/fluxo-poster.webp',
-    duration: 88.54,
-    chapters: [0.15, 15.34, 28.8, 43.0, 53.38, 79.79],
-    // the contract preview opens at ~72 s: from there on step 5 shows the generic contract page
-    docFrom: 0.7,
+    duration: 87.92,
+    chapters: [0, 16.63, 30.09, 44.29, 59.0, 79.25],
+    // the contract window opens at ~76 s: from there on step 5 shows the generic contract page
+    docFrom: 0.84,
     stills: [
       { src: '/projetos/soma/fluxo-1.webp', alt: 'Negociação arrastada para Fechamento: o sistema pede só a forma de pagamento da mensalidade' },
       { src: '/projetos/soma/fluxo-2.webp', alt: 'A negociação por dentro: valores, produtos e o histórico' },
       { src: '/projetos/soma/fluxo-3.webp', alt: 'A proposta comercial em PDF, gerada e anexada ao histórico da negociação' },
-      { src: '/projetos/soma/fluxo-4.webp', alt: 'A negociação marcada como ganha' },
+      { src: '/projetos/soma/fluxo-4.webp', alt: 'Venda marcada: a proposta vai para o novo projeto de implantação e o contrato segue para assinatura' },
       { src: '/projetos/soma/fluxo-5.webp', alt: 'O contrato montado com os dados da venda: razão social, CNPJ, e-mail e endereço do cliente' },
       { src: '/projetos/soma/fluxo-6.webp', alt: 'O projeto de implantação iniciado, com as etapas e as tarefas' },
     ],
