@@ -186,8 +186,8 @@ export const SOMA = {
     webm: '/projetos/soma/fluxo.webm',
     mp4: '/projetos/soma/fluxo.mp4',
     poster: '/projetos/soma/fluxo-poster.webp',
-    duration: 84.17,
-    chapters: [0, 16.63, 30.09, 44.29, 59.0, 73.29],
+    duration: 86.42,
+    chapters: [0, 18.88, 32.34, 46.54, 61.25, 75.54],
     stills: [
       { src: '/projetos/soma/fluxo-1.webp', alt: 'Negociação arrastada para Fechamento: o sistema pede só a forma de pagamento da mensalidade' },
       { src: '/projetos/soma/fluxo-2.webp', alt: 'A negociação por dentro: valores, produtos e o histórico' },
