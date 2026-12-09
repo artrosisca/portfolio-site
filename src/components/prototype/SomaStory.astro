@@ -1,9 +1,8 @@
 ---
 // PROTOTYPE: the Soma work as one demo client's path through the real platform (2026-12-09 roteiro): funil →
-// a negociação por dentro → proposta → venda → implantação e contrato → início. One recording of the flow
+// a negociação por dentro → proposta → venda → implantação → início. One recording of the flow
 // (SOMA.flow), scrubbed by the reader's scroll in both directions: step n plays chapter n while its card crosses
 // the reading line. The video only loads when the story gets near; reduced motion shows one still per step.
-// In step 5 a generic contract page (a blank sheet, never the company's template) lands over the preview.
 // The repasse is one line + a button after the scroll.
 import Scrolly from './Scrolly.astro';
 import { SOMA } from './content';
@@ -21,7 +20,6 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
       data-soma
       data-marks={JSON.stringify(F.chapters)}
       data-duration={F.duration}
-      data-doc-from={F.docFrom}
       data-stills={JSON.stringify(F.stills)}
       data-caps={JSON.stringify(steps.map((s) => s.k))}
       class="overflow-hidden rounded-xl bg-pbg shadow-sm ring-1 ring-pline"
@@ -32,10 +30,6 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
           <source data-src={F.webm} type="video/webm" />
           <source data-src={F.mp4} type="video/mp4" />
         </video>
-        <!-- step 5: the contract the sale produced, as a generic page (never the company's template) -->
-        <div class="soma-doc pointer-events-none absolute bottom-[5%] right-[1.5%] aspect-[210/297] w-[16%] rounded-[2px] bg-white shadow-xl ring-1 ring-black/10" aria-hidden="true">
-          <span class="absolute inset-0 grid place-items-center overflow-hidden"><span class="soma-doc-word">CONTRATO</span></span>
-        </div>
       </div>
       <figcaption class="flex items-center gap-3 border-t border-pline py-1.5 pl-4 pr-1.5 text-[13px] text-pmuted">
         <span data-soma-cap class="truncate font-medium text-pfg">{steps[0].k}</span>
@@ -91,7 +85,6 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
     const cap = fig.querySelector<HTMLElement>('[data-soma-cap]')!;
     const ch: number[] = JSON.parse(fig.dataset.marks!);
     const end = Number(fig.dataset.duration) - 0.05;
-    const docFrom = Number(fig.dataset.docFrom);
     const stills: { src: string; alt: string }[] = JSON.parse(fig.dataset.stills!);
     const caps: string[] = JSON.parse(fig.dataset.caps!);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -115,8 +108,6 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
     };
     const render = () => {
       const motion = !reduce.matches;
-      const local = motion ? P - (step - 1) : 1;
-      fig.classList.toggle('doc-on', step === 5 && local >= docFrom);
       cap.textContent = caps[step - 1];
       const s = stills[step - 1];
       if (still.dataset.step !== String(step)) { still.dataset.step = String(step); still.src = s.src; still.alt = s.alt; }
@@ -172,7 +163,4 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
 <style is:global>
   .soma-video { opacity: 0; transition: opacity .4s ease; }
   [data-soma].video-on .soma-video { opacity: 1; }
-  .soma-doc { container-type: inline-size; opacity: 0; transform: translateY(14px) rotate(4deg); transition: opacity .45s ease, transform .55s ease; }
-  [data-soma].doc-on .soma-doc { opacity: 1; transform: rotate(4deg); }
-  .soma-doc-word { transform: rotate(-54.7deg); font: 600 15cqw/1 ui-serif, Georgia, serif; letter-spacing: .18em; color: #a1a1aa; white-space: nowrap; }
 </style>
