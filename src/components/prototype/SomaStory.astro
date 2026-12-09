@@ -3,8 +3,9 @@
 // a negociação por dentro → proposta → venda → implantação → início. One recording of the flow
 // (SOMA.flow), scrubbed by the reader's scroll in both directions: step n plays chapter n.
 // Wide screens: a big stage. It starts at 70% of the width and grows to the full width over the first part of
-// step 1; the step's text is a small card over the video, in the corner opposite the action. Phones: the video
-// on top and the step cards scrolling beneath it. Callouts (the style of step 4's handoff cards) appear while
+// step 1; the step's text is a small card over the video, in the corner opposite the action. Phones: one block
+// centred on the screen — the video, the rail and the step's card right under them, so text and video are read
+// together. Callouts (the style of step 4's handoff cards) appear while
 // the camera holds still. A rail under the video shows the six steps in two groups, then the repasse.
 // The video only loads when the story gets near; reduced motion shows one still per step, no growth.
 // The repasse is one line + a button after the scroll.
@@ -50,7 +51,7 @@ const nn = (n: number) => String(n).padStart(2, '0');
             </div>
           ))}
         </div>
-        <div data-soma-card data-corner={steps[0].corner} class="soma-card hidden rounded-xl bg-psurface/95 p-4 shadow-lg ring-1 ring-pline backdrop-blur md:block" aria-hidden="true">
+        <div data-soma-card data-corner={steps[0].corner} class="soma-card on hidden rounded-xl bg-psurface/95 p-4 shadow-lg ring-1 ring-pline backdrop-blur md:block" aria-hidden="true">
           <p data-card-n class="font-mono text-xs text-plink">01</p>
           <p data-card-k class="mt-1 font-pdisplay text-[17px] font-semibold leading-snug">{steps[0].k}</p>
           <p data-card-v class="mt-1.5 text-[14px] leading-snug text-pmuted">{steps[0].v}</p>
@@ -80,6 +81,11 @@ const nn = (n: number) => String(n).padStart(2, '0');
           Ampliar
         </button>
       </figcaption>
+      <div data-soma-card class="soma-mcard on mt-3 rounded-xl bg-pbg p-4 ring-1 ring-pline md:hidden" aria-hidden="true">
+        <p data-card-n class="font-mono text-xs text-plink">01</p>
+        <p data-card-k class="mt-1 font-pdisplay text-lg font-semibold leading-snug">{steps[0].k}</p>
+        <p data-card-v class="mt-1.5 text-[15px] leading-relaxed text-pmuted">{steps[0].v}</p>
+      </div>
     </figure>
   </Scrolly>
 
@@ -125,10 +131,14 @@ const nn = (n: number) => String(n).padStart(2, '0');
     const video = fig.querySelector<HTMLVideoElement>('[data-soma-video]')!;
     const still = fig.querySelector<HTMLImageElement>('[data-soma-still]')!;
     const foot = fig.querySelector<HTMLElement>('figcaption')!;
-    const card = fig.querySelector<HTMLElement>('[data-soma-card]')!;
-    const cardN = card.querySelector<HTMLElement>('[data-card-n]')!;
-    const cardK = card.querySelector<HTMLElement>('[data-card-k]')!;
-    const cardV = card.querySelector<HTMLElement>('[data-card-v]')!;
+    // the step's text: a card over the video (wide) and one under the rail (phones), filled together
+    const cards = [...fig.querySelectorAll<HTMLElement>('[data-soma-card]')];
+    const card = cards[0], mcard = cards[1];
+    const fillText = (el: HTMLElement, n: number) => {
+      el.querySelector('[data-card-n]')!.textContent = String(n).padStart(2, '0');
+      el.querySelector('[data-card-k]')!.textContent = caps[n - 1];
+      el.querySelector('[data-card-v]')!.textContent = texts[n - 1];
+    };
     const frame = fig.querySelector<HTMLElement>('.soma-frame')!;
     const callouts = [...fig.querySelectorAll<HTMLElement>('.soma-callout')].map((el) => ({ el, t0: Number(el.dataset.t0), t1: Number(el.dataset.t1) }));
     const segs = [...fig.querySelectorAll<HTMLButtonElement>('[data-go]')];
@@ -148,12 +158,21 @@ const nn = (n: number) => String(n).padStart(2, '0');
     const lead = () => (wide.matches && !reduce.matches ? LEAD : 0);
 
     // the stage's full size: the whole width, unless the screen is too short for it; it sticks centred under the nav
+    // phones: the block (video, rail, card) sticks centred in the screen; the card keeps the height of the longest
+    // step's text, so the block never changes size between steps
     const layout = () => {
       if (!wide.matches) {
         fig.style.removeProperty('--stage-w');
         scrolly.style.removeProperty('--stage-top'); scrolly.style.removeProperty('--stage-hfull');
+        mcard.style.minHeight = '';
+        let tallest = 0;
+        for (let n = 1; n <= caps.length; n++) { fillText(mcard, n); tallest = Math.max(tallest, mcard.offsetHeight); }
+        fillText(mcard, shownN);
+        mcard.style.minHeight = `${tallest}px`;
+        scrolly.style.setProperty('--stage-mtop', `calc(4rem + max(0px, (100svh - 4rem - ${visual.offsetHeight}px) / 2))`);
         return;
       }
+      scrolly.style.removeProperty('--stage-mtop');
       const fh = foot.offsetHeight + 10;
       const w = Math.min(visual.clientWidth, (innerHeight - NAV - 32 - fh) * 1.6);
       const h = w / 1.6 + fh;
@@ -171,12 +190,13 @@ const nn = (n: number) => String(n).padStart(2, '0');
       const a = ch[s], b = s + 1 < ch.length ? ch[s + 1] : end;
       return a + (b - a) * k;
     };
-    // a callout that would cross the frame's right edge slides back inside it
+    // a callout that would cross the frame's right or bottom edge slides back inside it
     const fitCallouts = () => {
-      const fw = frame.clientWidth;
+      const fw = frame.clientWidth, fh = frame.clientHeight;
       for (const { el } of callouts) {
-        const over = el.offsetLeft + el.offsetWidth - (fw - 6);
-        el.style.translate = over > 0 ? `${-over}px 0` : '';
+        const ox = Math.max(0, el.offsetLeft + el.offsetWidth - (fw - 6));
+        const oy = Math.max(0, el.offsetTop + el.offsetHeight - (fh - 6));
+        el.style.translate = ox || oy ? `${-ox}px ${-oy}px` : '';
       }
     };
     new ResizeObserver(fitCallouts).observe(frame);
@@ -208,13 +228,16 @@ const nn = (n: number) => String(n).padStart(2, '0');
     const fillCard = () => {
       swapping = false;
       shownN = step; shownC = cornerAt(step);
-      cardN.textContent = String(shownN).padStart(2, '0'); cardK.textContent = caps[shownN - 1]; cardV.textContent = texts[shownN - 1];
-      card.dataset.corner = shownC; card.classList.remove('swap');
+      for (const c of cards) { fillText(c, shownN); c.classList.remove('swap'); }
+      card.dataset.corner = shownC;
     };
     const syncCard = () => {
       if (swapping || (step === shownN && cornerAt(step) === shownC)) return;
       if (reduce.matches) { fillCard(); return; }
-      swapping = true; card.classList.add('swap'); window.setTimeout(fillCard, 160);
+      swapping = true;
+      // a corner change only moves the card over the video; the card under the rail stays put
+      for (const c of step === shownN ? [card] : cards) c.classList.add('swap');
+      window.setTimeout(fillCard, 160);
     };
     const render = () => {
       const motion = !reduce.matches, L = lead();
@@ -225,6 +248,7 @@ const nn = (n: number) => String(n).padStart(2, '0');
       fig.classList.toggle('video-on', motion && ready);
       syncCard();
       card.classList.toggle('on', !L || P >= L * 0.85);
+      mcard.classList.add('on');
       for (const b of segs) {
         const n = Number(b.dataset.go);
         b.style.setProperty('--f', String(clamp(P - (n - 1))));
@@ -242,6 +266,7 @@ const nn = (n: number) => String(n).padStart(2, '0');
     addEventListener('resize', relayout);
     wide.addEventListener('change', relayout);
     layout();
+    document.fonts?.ready.then(relayout);
 
     // the rail: a step's mark scrolls the page to where that step begins (step 1: once the stage has grown)
     segs.forEach((b) => b.addEventListener('click', () => {
@@ -300,10 +325,10 @@ const nn = (n: number) => String(n).padStart(2, '0');
   }
 
   /* the step's text card over the video, in the corner opposite the action */
-  .soma-card { position: absolute; z-index: 6; width: min(34%, 19rem); pointer-events: none;
-    opacity: 0; transform: translateY(.5rem); transition: opacity .25s ease, transform .25s ease; }
-  .soma-card.on { opacity: 1; transform: none; }
-  .soma-card.on.swap { opacity: 0; transform: translateY(.35rem); transition-duration: .15s; }
+  .soma-card { position: absolute; z-index: 6; width: min(34%, 19rem); pointer-events: none; }
+  .soma-card, .soma-mcard { opacity: 0; transform: translateY(.5rem); transition: opacity .25s ease, transform .25s ease; }
+  .soma-card.on, .soma-mcard.on { opacity: 1; transform: none; }
+  .soma-card.on.swap, .soma-mcard.on.swap { opacity: 0; transform: translateY(.35rem); transition-duration: .15s; }
   .soma-card[data-corner="bl"] { left: 2.5%; bottom: 3.5%; }
   .soma-card[data-corner="br"] { right: 2.5%; bottom: 3.5%; }
   .soma-card[data-corner="tl"] { left: 2.5%; top: 3.5%; }
@@ -317,7 +342,8 @@ const nn = (n: number) => String(n).padStart(2, '0');
     opacity: 0; transform: translateY(.4em) scale(.97); transform-origin: top left;
     transition: opacity .25s ease, transform .25s ease; }
   .soma-callout.on { opacity: 1; transform: none; }
-  @container (max-width: 560px) { .soma-callout { max-width: 54%; } }
+  /* phones: a readable floor for the text (the callouts never overlap: one at a time) */
+  @container (max-width: 560px) { .soma-callout { max-width: 60%; font-size: 12px; padding: .45em .7em .5em; } }
   .soma-callout-t { font-weight: 700; }
   .soma-callout-dot { display: inline-block; width: .55em; height: .55em; margin-right: .45em; border-radius: 999px; background: #f59e0b; vertical-align: .08em; }
   .soma-callout-c { margin-top: .2em; display: flex; align-items: center; gap: .35em; color: #15803d; font-weight: 600; }

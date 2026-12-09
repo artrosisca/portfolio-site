@@ -3,31 +3,32 @@
 // normally; the code never takes over the scroll. It writes the active step to data-step (CSS reacts to it)
 // and publishes a continuous progress p in [0, steps] as the `scrolly` event on the root, so a visual can
 // scrub with the reader in both directions (step n runs while p goes from n-1 to n).
-// Layouts: `columns` (text column beside the visual) or `stage` (wide screens: the visual takes the whole width
-// and the steps become invisible scroll room under it, the visual shows the step's text itself; phones: as
-// `columns`, the visual on top and the step cards scrolling beneath it). The stage reads --stage-top (where
-// the visual sticks) and --stage-hfull (its full height) from the visual's own script.
+// Layouts: `columns` (text column beside the visual; phones: the visual on top and the step cards scrolling
+// beneath it) or `stage` (the visual takes the whole width at every size, the steps become invisible scroll
+// room under it — still read by screen readers — and the visual shows the step's text itself). The stage reads
+// --stage-top / --stage-hfull (wide) and --stage-mtop (phones: where the visual sticks) from the visual's own
+// script; its reading line is mid-screen at every size.
 // Without JS the visual shows `initial`. Reduced motion: same steps, no transitions.
 interface Step { k: string; v?: string; part?: string; tags?: string[] }
 const { steps, initial = 1, layout = 'columns' } = Astro.props as { steps: Step[]; initial?: number; layout?: 'columns' | 'stage' };
 const stage = layout === 'stage';
 ---
-<div data-scrolly data-layout={layout} data-step={initial} class:list={['relative mt-8', stage ? 'md:grid md:grid-cols-1' : 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8']}>
+<div data-scrolly data-layout={layout} data-step={initial} class:list={['relative mt-8', stage ? 'grid grid-cols-1' : 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8']}>
   <!-- on phones the visual sits on top (opaque strip under the nav) and the steps slide beneath it, so the text
-       never covers the drawing while it moves; the step animates while its card crosses the free area below -->
+       never covers the drawing while it moves; the step animates while its card crosses the free area below.
+       The stage keeps the visual and the step's text together in the sticky block instead -->
   <div data-scrolly-visual class:list={[
-    'sticky top-16 z-20 -mx-6 self-start bg-psurface px-6 pb-3 pt-2 md:z-0 md:mx-0 md:bg-transparent md:p-0',
-    stage ? 'md:col-start-1 md:row-start-1 md:top-[var(--stage-top,5rem)] md:flex md:min-h-[var(--stage-hfull,auto)] md:flex-col md:justify-center' : 'md:order-2 md:top-[max(5rem,calc(50vh-15rem))]',
+    'sticky z-20 -mx-6 self-start bg-psurface px-6 pb-3 pt-2 md:z-0 md:mx-0 md:bg-transparent md:p-0',
+    stage ? 'col-start-1 row-start-1 top-[var(--stage-mtop,4rem)] md:top-[var(--stage-top,5rem)] md:flex md:min-h-[var(--stage-hfull,auto)] md:flex-col md:justify-center' : 'top-16 md:order-2 md:top-[max(5rem,calc(50vh-15rem))]',
   ]}>
     <slot />
   </div>
-  <ol class:list={['pointer-events-none relative z-10', stage ? 'md:col-start-1 md:row-start-1 md:pb-[50vh] md:pt-[calc(50vh_-_var(--stage-top,5rem))]' : 'md:order-1']}>
+  <ol class:list={['pointer-events-none relative z-10', stage ? 'col-start-1 row-start-1 pb-[50vh] pt-[calc(50vh_-_var(--stage-mtop,4rem))] md:pt-[calc(50vh_-_var(--stage-top,5rem))]' : 'md:order-1']}>
     {steps.map((s, i) => (
       <li data-scrolly-step={i + 1} class:list={[
-        'flex min-h-[62vh] items-center py-10 first:pt-[30vh] last:min-h-[55vh]',
-        stage ? 'md:min-h-[80vh] md:py-0 md:first:min-h-[105vh] md:first:pt-0 md:last:min-h-[80vh]' : 'md:min-h-[70vh] md:first:pt-0 md:last:min-h-[60vh]',
+        stage ? 'min-h-[70vh] md:min-h-[80vh] md:first:min-h-[105vh]' : 'flex min-h-[62vh] items-center py-10 first:pt-[30vh] last:min-h-[55vh] md:min-h-[70vh] md:first:pt-0 md:last:min-h-[60vh]',
       ]}>
-        <div class:list={['pointer-events-auto w-full rounded-xl bg-pbg/95 p-5 ring-1 ring-pline backdrop-blur transition-opacity duration-500', stage ? 'md:sr-only' : 'md:bg-transparent md:p-0 md:ring-0 md:backdrop-blur-0']}>
+        <div class:list={stage ? 'sr-only' : 'pointer-events-auto w-full rounded-xl bg-pbg/95 p-5 ring-1 ring-pline backdrop-blur transition-opacity duration-500 md:bg-transparent md:p-0 md:ring-0 md:backdrop-blur-0'}>
           {s.part && <p class="mb-3 text-[13px] font-semibold uppercase tracking-wider text-plink">{s.part}</p>}
           <span class="font-mono text-xs text-plink">{String(i + 1).padStart(2, '0')}</span>
           <p class="mt-1 font-pdisplay text-xl font-semibold">{s.k}</p>
@@ -49,15 +50,20 @@ const stage = layout === 'stage';
     // p = how much of each step's block has crossed the middle of the screen, summed
     const visual = root.querySelector<HTMLElement>('[data-scrolly-visual]')!;
     const wide = matchMedia('(min-width: 768px)');
+    // the reading line: mid-screen beside/under the visual (wide, and the stage at every size), the middle of the
+    // free area under the visual (phones, columns)
+    const mid = () => {
+      if (wide.matches || root.dataset.layout === 'stage') return innerHeight / 2;
+      const vb = Math.max(0, visual.getBoundingClientRect().bottom);
+      return vb + (innerHeight - vb) / 2;
+    };
     const measure = () => {
       queued = false;
-      // the reading line: mid-screen beside/under the visual (wide), mid free area under the visual (phones)
-      const vb = wide.matches ? 0 : Math.max(0, visual.getBoundingClientRect().bottom);
-      const mid = wide.matches ? innerHeight / 2 : vb + (innerHeight - vb) / 2;
+      const m = mid();
       let p = 0;
       for (const s of steps) {
         const r = s.getBoundingClientRect();
-        p += Math.min(1, Math.max(0, (mid - r.top) / r.height));
+        p += Math.min(1, Math.max(0, (m - r.top) / r.height));
       }
       const step = Math.min(steps.length, Math.floor(p) + 1);
       if (step !== lastStep) {
@@ -77,12 +83,10 @@ const stage = layout === 'stage';
     root.addEventListener('scrolly:go', ((e: CustomEvent<{ step: number; at?: number }>) => {
       const s = steps[e.detail.step - 1];
       if (!s) return;
-      const vb = wide.matches ? 0 : Math.max(0, visual.getBoundingClientRect().bottom);
-      const mid = wide.matches ? innerHeight / 2 : vb + (innerHeight - vb) / 2;
       const r = s.getBoundingClientRect();
       const into = e.detail.at != null ? e.detail.at * r.height : Math.min(24, r.height * 0.04);
       const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scrollTo({ top: scrollY + r.top - mid + into, behavior: smooth ? 'smooth' : 'auto' });
+      scrollTo({ top: scrollY + r.top - mid() + into, behavior: smooth ? 'smooth' : 'auto' });
     }) as EventListener);
     measure();
   });
