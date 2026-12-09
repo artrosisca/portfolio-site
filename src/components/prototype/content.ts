@@ -126,6 +126,9 @@ export const LAB = {
   href: '/lab',
 };
 
+// where a step's text card sits over the Soma video
+type Corner = 'bl' | 'br' | 'tl' | 'tr';
+
 // round 5: the work at Soma as a case study without product screenshots (from the user's 512 commits, jun–dez 2026)
 export const SOMA = {
   eyebrow: 'Soma Tecnologia · estágio · 2026',
@@ -169,25 +172,49 @@ export const SOMA = {
     title: 'O caminho de um cliente, sem ninguém redigitar nada',
     lede: 'Sistema que acompanha o cliente da venda até a implantação e calcula o repasse aos franqueados. Construí essas três áreas e o caminho automático entre elas.',
     // 6 steps of the 2026-12-09 roteiro, one per chapter of the flow video (the scroll scrubs it); the
-    // repasse is one line + a button (repasseLine) after the scroll
+    // repasse is one line + a button (repasseLine) after the scroll. corner = where the step's text card sits
+    // over the video (wide screens), opposite the action: bl | br | tl | tr; moves = [time in the recording (s),
+    // corner] when the action crosses to the card's side mid-step (each at a fade in the video). Reduced motion
+    // shows the step's still, which is its last frame, so the card takes the last corner there.
     steps: [
-      { k: 'Funil de vendas', v: 'Cada etapa pede o que precisa para avançar. Para fechar, só faltava a forma de pagamento.' },
-      { k: 'A negociação por dentro', v: 'Produtos, valores e o histórico de tudo o que aconteceu ficam num lugar só.' },
-      { k: 'Proposta', v: 'A proposta em PDF sai dos mesmos dados. Ninguém redigita nada.' },
-      { k: 'Venda', v: 'Venda marcada: o sistema abre sozinho o projeto de implantação e manda o contrato para assinatura.' },
-      { k: 'Implantação', v: 'O projeto já nasce com as etapas, as tarefas e a proposta anexada. O contrato já foi enviado na venda.' },
-      { k: 'Início', v: 'A equipe dá o início e acompanha a implantação etapa por etapa.' },
+      { k: 'Funil de vendas', v: 'Cada etapa pede o que precisa para avançar. Para fechar, só faltava a forma de pagamento.', corner: 'bl' },
+      { k: 'A negociação por dentro', v: 'Produtos, valores e o histórico de tudo o que aconteceu ficam num lugar só.', corner: 'tr' },
+      { k: 'Proposta', v: 'A proposta em PDF sai dos mesmos dados. Ninguém redigita nada.', corner: 'bl', moves: [[43.4, 'tr']] },
+      { k: 'Venda', v: 'Venda marcada: o sistema abre sozinho o projeto de implantação e manda o contrato para assinatura.', corner: 'br', moves: [[57.0, 'bl']] },
+      { k: 'Implantação', v: 'O projeto já nasce com as etapas, as tarefas e a proposta anexada. O contrato já foi enviado na venda.', corner: 'br', moves: [[72.4, 'tr']] },
+      { k: 'Início', v: 'A equipe dá o início e acompanha a implantação etapa por etapa.', corner: 'bl' },
+    ] as { k: string; v: string; corner: Corner; moves?: [number, Corner][] }[],
+    // the progress rail: the six steps in two groups, then the repasse (the block after the scroll)
+    groups: [
+      { label: 'Vender', steps: [1, 2, 3] },
+      { label: 'Implantar', steps: [4, 5, 6] },
     ],
+    repasseLabel: 'Repassar',
     repasseLine: 'E quando os pagamentos do cliente entram, o sistema calcula sozinho o repasse de cada franqueado.',
   },
   // one continuous recording of the demo client through the real flow (local copy, names, catalog and prices made
   // fictional at capture), cut with a camera that follows the action. chapters[i] = where step i+1 starts (s).
+  // The only hard cut (funil -> the deal's page) is the start of step 2; inside a step, windows fade in and out.
   flow: {
     webm: '/projetos/soma/fluxo.webm',
     mp4: '/projetos/soma/fluxo.mp4',
     poster: '/projetos/soma/fluxo-poster.webp',
     duration: 86.42,
-    chapters: [0, 18.88, 32.34, 46.54, 61.25, 75.54],
+    chapters: [0, 20.46, 32.34, 46.54, 61.25, 75.58],
+    // cards drawn over the video in the style of step 4's handoff cards, each while the camera holds still:
+    // t = [from, to] in the recording (s); x, y = top-left corner in % of the frame; todo = a missing item
+    callouts: [
+      { t: [9.4, 14.6], x: 58, y: 71, title: 'Só falta: forma de pagamento', todo: true },
+      { t: [16.6, 20.3], x: 66, y: 70, title: 'Em Fechamento', check: 'forma de pagamento: boleto' },
+      { t: [24.0, 25.8], x: 40, y: 29, title: 'Valores e produtos', check: 'o que vai para a proposta' },
+      { t: [27.0, 30.6], x: 36, y: 3, title: 'Histórico da negociação', check: 'etapas, notas e tarefas' },
+      { t: [36.5, 38.6], x: 24, y: 52, title: 'Proposta já preenchida', check: 'com os dados da negociação' },
+      { t: [43.5, 46.4], x: 28, y: 21, title: 'PDF anexado', check: 'no histórico da negociação' },
+      { t: [61.9, 63.8], x: 27, y: 12, title: 'Projeto novo', check: 'aberto pela venda' },
+      { t: [67.2, 72.2], x: 62, y: 44, title: 'Tarefas criadas', check: 'do modelo Implantação Padrão' },
+      { t: [72.9, 75.2], x: 73, y: 52, title: 'Proposta nos anexos', check: 'veio da venda' },
+      { t: [84.9, 86.42], x: 66, y: 29, title: 'T01 em andamento', check: 'prazo e datas preenchidos' },
+    ] as { t: [number, number]; x: number; y: number; title: string; check?: string; todo?: boolean }[],
     stills: [
       { src: '/projetos/soma/fluxo-1.webp', alt: 'Negociação arrastada para Fechamento: o sistema pede só a forma de pagamento da mensalidade' },
       { src: '/projetos/soma/fluxo-2.webp', alt: 'A negociação por dentro: valores, produtos e o histórico' },
