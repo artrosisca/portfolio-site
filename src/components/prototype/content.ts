@@ -186,9 +186,9 @@ export const SOMA = {
     webm: '/projetos/soma/fluxo.webm',
     mp4: '/projetos/soma/fluxo.mp4',
     poster: '/projetos/soma/fluxo-poster.webp',
-    duration: 87.92,
-    chapters: [0, 16.63, 30.09, 44.29, 59.0, 79.25],
-    // the contract window opens at ~76 s: from there on step 5 shows the generic contract page
+    duration: 88.5,
+    chapters: [0, 16.63, 30.09, 44.29, 59.0, 77.62],
+    // the contract window opens at ~74.5 s: from there on step 5 shows the generic contract page
     docFrom: 0.84,
     stills: [
       { src: '/projetos/soma/fluxo-1.webp', alt: 'Negociação arrastada para Fechamento: o sistema pede só a forma de pagamento da mensalidade' },
@@ -196,7 +196,7 @@ export const SOMA = {
       { src: '/projetos/soma/fluxo-3.webp', alt: 'A proposta comercial em PDF, gerada e anexada ao histórico da negociação' },
       { src: '/projetos/soma/fluxo-4.webp', alt: 'Venda marcada: a proposta vai para o novo projeto de implantação e o contrato segue para assinatura' },
       { src: '/projetos/soma/fluxo-5.webp', alt: 'O contrato montado com os dados da venda: razão social, CNPJ, e-mail e endereço do cliente' },
-      { src: '/projetos/soma/fluxo-6.webp', alt: 'O projeto de implantação iniciado, com as etapas e as tarefas' },
+      { src: '/projetos/soma/fluxo-6.webp', alt: 'O projeto de implantação iniciado: a primeira tarefa começa e mostra o nome, o prazo e as datas' },
     ],
   },
   tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'Webhooks', 'Sanctum', 'PHPUnit'],
