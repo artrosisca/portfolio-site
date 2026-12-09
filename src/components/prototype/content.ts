@@ -168,16 +168,36 @@ export const SOMA = {
   journey: {
     title: 'O caminho de um cliente, sem ninguém redigitar nada',
     lede: 'Sistema que acompanha o cliente da venda até a implantação e calcula o repasse aos franqueados. Construí essas três áreas e o caminho automático entre elas.',
-    // 5 steps decided in the 2026-12-08 grill: the story ends with the team tracking the implantação;
-    // the repasse is one line + a button (repasseLine) after the scroll
+    // 6 steps of the 2026-12-09 roteiro, one per chapter of the flow video (the scroll scrubs it); the
+    // repasse is one line + a button (repasseLine) after the scroll
     steps: [
-      { k: 'Funil de vendas', v: 'O cliente entra no funil e o vendedor acompanha a negociação num quadro, etapa por etapa.' },
-      { k: 'Proposta', v: 'Com os produtos e valores da negociação, o sistema gera a proposta em PDF. Ninguém redigita nada.' },
-      { k: 'Contrato', v: 'O contrato é montado com os mesmos dados e vai para assinatura digital, direto do sistema.' },
-      { k: 'Assinou, abriu', v: 'Quando o cliente assina, o sistema abre sozinho o projeto de implantação, já com a proposta e a cobrança.' },
-      { k: 'Implantação', v: 'A equipe acompanha a implantação etapa por etapa, até o cliente estar usando o sistema.' },
+      { k: 'Funil de vendas', v: 'Cada etapa pede o que precisa para avançar. Para fechar, só faltava a forma de pagamento.' },
+      { k: 'A negociação por dentro', v: 'Produtos, valores e o histórico de tudo o que aconteceu ficam num lugar só.' },
+      { k: 'Proposta', v: 'A proposta em PDF sai dos mesmos dados. Ninguém redigita nada.' },
+      { k: 'Venda', v: 'Venda marcada: o sistema abre sozinho o projeto de implantação e manda o contrato para assinatura.' },
+      { k: 'Implantação e contrato', v: 'O projeto já nasce com as etapas e a proposta anexada. O contrato sai montado com os dados da venda.' },
+      { k: 'Início', v: 'A equipe dá o início e acompanha a implantação etapa por etapa.' },
     ],
     repasseLine: 'E quando os pagamentos do cliente entram, o sistema calcula sozinho o repasse de cada franqueado.',
+  },
+  // one continuous recording of the demo client through the real flow (local copy, names, catalog and prices made
+  // fictional at capture), cut with a camera that follows the action. chapters[i] = where step i+1 starts (s).
+  flow: {
+    webm: '/projetos/soma/fluxo.webm',
+    mp4: '/projetos/soma/fluxo.mp4',
+    poster: '/projetos/soma/fluxo-poster.webp',
+    duration: 88.54,
+    chapters: [0.15, 15.34, 28.8, 43.0, 53.38, 79.79],
+    // the contract preview opens at ~72 s: from there on step 5 shows the generic contract page
+    docFrom: 0.7,
+    stills: [
+      { src: '/projetos/soma/fluxo-1.webp', alt: 'Negociação arrastada para Fechamento: o sistema pede só a forma de pagamento da mensalidade' },
+      { src: '/projetos/soma/fluxo-2.webp', alt: 'A negociação por dentro: valores, produtos e o histórico' },
+      { src: '/projetos/soma/fluxo-3.webp', alt: 'A proposta comercial em PDF, gerada e anexada ao histórico da negociação' },
+      { src: '/projetos/soma/fluxo-4.webp', alt: 'A negociação marcada como ganha' },
+      { src: '/projetos/soma/fluxo-5.webp', alt: 'O contrato montado com os dados da venda: razão social, CNPJ, e-mail e endereço do cliente' },
+      { src: '/projetos/soma/fluxo-6.webp', alt: 'O projeto de implantação iniciado, com as etapas e as tarefas' },
+    ],
   },
   tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'Webhooks', 'Sanctum', 'PHPUnit'],
   tagsShown: 5,

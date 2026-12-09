@@ -1,18 +1,14 @@
 ---
-// PROTOTYPE: the Soma work told as one fictional client's path through the real platform (scrollytelling), as
-// decided in the 2026-12-08 grill: funil → proposta → contrato → assinou, abriu → implantação. The screens are
-// the demo client's real pages on a local copy (names, catalog and prices made fictional at capture, tight
-// crops so the text stays legible). The repasse is one line + a button; the module videos stay behind a button.
+// PROTOTYPE: the Soma work as one demo client's path through the real platform (2026-12-09 roteiro): funil →
+// a negociação por dentro → proposta → venda → implantação e contrato → início. One recording of the flow
+// (SOMA.flow), scrubbed by the reader's scroll in both directions: step n plays chapter n while its card crosses
+// the reading line. The video only loads when the story gets near; reduced motion shows one still per step.
+// In step 5 a generic contract page (a blank sheet, never the company's template) lands over the preview.
+// The repasse is one line + a button after the scroll.
 import Scrolly from './Scrolly.astro';
-import ScreenTour from './ScreenTour.astro';
 import { SOMA } from './content';
-const SHOTS = [
-  { src: '/projetos/soma/story-1.webp', w: 1984, h: 1240, alt: 'Quadro do funil de vendas com as negociações por etapa' },
-  { src: '/projetos/soma/story-2.webp', w: 1984, h: 1240, alt: 'Negociação ganha com os produtos e a proposta comercial em PDF gerada pelo sistema' },
-  { src: '/projetos/soma/story-3.webp', w: 1520, h: 1052, alt: 'Envio do contrato para assinatura digital, com as variáveis preenchidas a partir do comercial' },
-  { src: '/projetos/soma/story-4.webp', w: 1760, h: 1100, alt: 'Projeto de implantação aberto sozinho, com o contrato assinado e a proposta já anexados' },
-  { src: '/projetos/soma/story-5.webp', w: 2048, h: 1280, alt: 'Projeto de implantação com as etapas e o progresso de cada uma' },
-];
+const F = SOMA.flow;
+const steps = SOMA.journey.steps;
 const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
 ---
 <article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
@@ -20,19 +16,31 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
   <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{SOMA.title}</h3>
   <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{SOMA.journey.lede}</p>
 
-  <Scrolly steps={SOMA.journey.steps} initial={1}>
-    <figure class="overflow-hidden rounded-xl bg-pbg shadow-sm ring-1 ring-pline">
-      <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden">
-        {SHOTS.map((s, i) => (
-          <img src={s.src} alt={s.alt} width={s.w} height={s.h} loading="lazy" decoding="async" data-shot={i + 1} class="soma-shot absolute inset-0 size-full object-cover object-left-top" />
-        ))}
-        <!-- step 4: the signed contract (a generic demo document, never the company's template) -->
-        <img src="/projetos/soma/story-contrato.webp" alt="" width="620" height="876" loading="lazy" decoding="async" class="soma-doc absolute right-[2%] top-[4%] w-[22%] rounded-sm shadow-xl ring-1 ring-black/10" />
+  <Scrolly steps={steps} initial={1}>
+    <figure
+      data-soma
+      data-marks={JSON.stringify(F.chapters)}
+      data-duration={F.duration}
+      data-doc-from={F.docFrom}
+      data-stills={JSON.stringify(F.stills)}
+      data-caps={JSON.stringify(steps.map((s) => s.k))}
+      class="overflow-hidden rounded-xl bg-pbg shadow-sm ring-1 ring-pline"
+    >
+      <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden bg-white">
+        <img data-soma-still src={F.stills[0].src} alt={F.stills[0].alt} width="1280" height="800" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />
+        <video data-soma-video muted playsinline disablepictureinpicture preload="none" poster={F.poster} aria-hidden="true" tabindex="-1" class="soma-video absolute inset-0 size-full object-cover">
+          <source data-src={F.webm} type="video/webm" />
+          <source data-src={F.mp4} type="video/mp4" />
+        </video>
+        <!-- step 5: the contract the sale produced, as a generic page (never the company's template) -->
+        <div class="soma-doc pointer-events-none absolute bottom-[6%] right-[3%] aspect-[210/297] w-[19%] rounded-[2px] bg-white shadow-xl ring-1 ring-black/10" aria-hidden="true">
+          <span class="absolute inset-0 grid place-items-center overflow-hidden"><span class="soma-doc-word">CONTRATO</span></span>
+        </div>
       </div>
       <figcaption class="flex items-center gap-3 border-t border-pline py-1.5 pl-4 pr-1.5 text-[13px] text-pmuted">
-        {SOMA.journey.steps.map((s, i) => <span data-cap={i + 1} class="soma-cap truncate">{s.k}</span>)}
+        <span data-soma-cap class="truncate font-medium text-pfg">{steps[0].k}</span>
         <span class="ml-auto hidden shrink-0 sm:inline">dados fictícios</span>
-        <button type="button" class="soma-zoom ml-auto inline-flex min-h-10 shrink-0 items-center sm:ml-0 gap-1.5 rounded-full px-3.5 font-medium text-pfg ring-1 ring-pline hover:bg-psurface" aria-haspopup="dialog">
+        <button type="button" class="soma-zoom ml-auto inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-medium text-pfg ring-1 ring-pline hover:bg-psurface sm:ml-0" aria-haspopup="dialog">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5M7 4.5v5M4.5 7h5"/></svg>
           Ampliar
         </button>
@@ -40,15 +48,15 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
     </figure>
   </Scrolly>
 
-  <dialog class="soma-dialog m-auto max-h-[92vh] w-[min(96vw,1200px)] rounded-xl bg-psurface p-0 ring-1 ring-pline backdrop:bg-black/60">
+  <dialog class="soma-dialog m-auto max-h-[92vh] w-[min(96vw,1280px)] rounded-xl bg-psurface p-0 ring-1 ring-pline backdrop:bg-black/60">
     <form method="dialog" class="flex items-center gap-3 border-b border-pline px-4 py-2 text-sm">
       <span class="soma-dialog-title font-medium"></span>
       <span class="text-pmuted">dados fictícios</span>
       <button class="ml-auto inline-flex min-h-10 items-center rounded-full px-4 ring-1 ring-pline hover:bg-pbg">Fechar</button>
     </form>
-    <!-- on phones the screen opens wider than the viewport so the text is readable; drag sideways to see it all -->
+    <!-- on phones the frame opens wider than the viewport so the text is readable; drag sideways to see it all -->
     <div class="max-h-[calc(92vh-6rem)] overflow-auto overscroll-contain md:max-h-[calc(92vh-3.5rem)]">
-      <img class="soma-dialog-img block h-auto w-full min-w-[820px] md:min-w-0" alt="" />
+      <img class="soma-dialog-img block h-auto w-full min-w-[820px] md:min-w-0" alt="" width="1280" height="800" />
     </div>
     <p class="border-t border-pline px-4 py-2 text-[13px] text-pmuted md:hidden">Arraste para os lados para ver a tela inteira.</p>
   </dialog>
@@ -66,13 +74,6 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
     </details>
   </div>
 
-  <details class="group mt-4">
-    <summary class="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
-      <span class="group-open:hidden">Ver os três módulos em vídeo</span><span class="hidden group-open:inline">Esconder os vídeos</span>
-    </summary>
-    <div class="mt-6"><ScreenTour modules={SOMA.modules} label="Gravação das telas de Comercial, Implantação e Franquias, com dados fictícios" /></div>
-  </details>
-
   <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
     <ul class="flex flex-wrap gap-2">
       {tags.map((t) => <li class="rounded-full px-2.5 py-1 text-[13px] ring-1 ring-pline">{t}</li>)}
@@ -82,31 +83,96 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
   </div>
 </article>
 <script>
-  // "Ampliar" (or a tap on the screen) opens the screen of the current step at full size
-  document.querySelectorAll<HTMLButtonElement>('.soma-zoom').forEach((btn) => {
-    const article = btn.closest('article')!;
+  document.querySelectorAll<HTMLElement>('[data-soma]').forEach((fig) => {
+    const scrolly = fig.closest<HTMLElement>('[data-scrolly]')!;
+    const article = fig.closest('article')!;
+    const video = fig.querySelector<HTMLVideoElement>('[data-soma-video]')!;
+    const still = fig.querySelector<HTMLImageElement>('[data-soma-still]')!;
+    const cap = fig.querySelector<HTMLElement>('[data-soma-cap]')!;
+    const ch: number[] = JSON.parse(fig.dataset.marks!);
+    const end = Number(fig.dataset.duration) - 0.05;
+    const docFrom = Number(fig.dataset.docFrom);
+    const stills: { src: string; alt: string }[] = JSON.parse(fig.dataset.stills!);
+    const caps: string[] = JSON.parse(fig.dataset.caps!);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+    // scroll progress p in [0, steps] -> a time in the recording: step n spans chapter n
+    let P = 0, step = 1, target = ch[0], cur = ch[0], ready = false, raf = 0;
+    const timeAt = (p: number) => {
+      const s = Math.min(ch.length - 1, Math.floor(p)), k = clamp(p - s);
+      const a = ch[s], b = s + 1 < ch.length ? ch[s + 1] : end;
+      return a + (b - a) * k;
+    };
+    // ease the shown frame towards the scroll's frame, one seek at a time
+    const tick = () => {
+      raf = 0;
+      if (!ready) return;
+      const d = target - cur;
+      cur = Math.abs(d) < 0.03 ? target : cur + d * 0.3;
+      if (!video.seeking && Math.abs(video.currentTime - cur) > 0.02) video.currentTime = cur;
+      if (cur !== target || video.seeking) raf = requestAnimationFrame(tick);
+    };
+    const render = () => {
+      const motion = !reduce.matches;
+      const local = motion ? P - (step - 1) : 1;
+      fig.classList.toggle('doc-on', step === 5 && local >= docFrom);
+      cap.textContent = caps[step - 1];
+      const s = stills[step - 1];
+      if (still.dataset.step !== String(step)) { still.dataset.step = String(step); still.src = s.src; still.alt = s.alt; }
+      fig.classList.toggle('video-on', motion && ready);
+      if (motion) { target = timeAt(P); if (!raf) raf = requestAnimationFrame(tick); }
+    };
+    scrolly.addEventListener('scrolly', ((e: CustomEvent<{ p: number; step: number }>) => {
+      P = e.detail.p; step = e.detail.step; render();
+    }) as EventListener);
+    reduce.addEventListener('change', render);
+
+    // load the recording only when the story gets near (and never with reduced motion)
+    const load = () => {
+      if (video.dataset.loaded) return;
+      video.dataset.loaded = '1';
+      video.querySelectorAll<HTMLSourceElement>('source').forEach((s) => { s.src = s.dataset.src!; });
+      video.preload = 'auto';
+      video.load();
+      video.addEventListener('loadeddata', () => {
+        // some mobile browsers only paint a seeked frame after the video has played once
+        video.play().then(() => video.pause()).catch(() => {}).finally(() => {
+          ready = true; cur = timeAt(P); video.currentTime = cur; render();
+        });
+      }, { once: true });
+    };
+    new IntersectionObserver((es, io) => {
+      if (es.some((e) => e.isIntersecting) && !reduce.matches) { load(); io.disconnect(); }
+    }, { rootMargin: '800px 0px' }).observe(fig);
+    scrolly.dispatchEvent(new Event('scrolly:ask'));
+
+    // "Ampliar" (or a tap on the frame) opens the current frame big: the video's frame, or the step's still
     const dlg = article.querySelector<HTMLDialogElement>('.soma-dialog')!;
-    const open = () => {
-      const step = btn.closest<HTMLElement>('[data-scrolly]')?.dataset.step ?? '1';
-      const img = article.querySelector<HTMLImageElement>(`.soma-shot[data-shot="${step}"]`)!;
-      const cap = article.querySelector<HTMLElement>(`.soma-cap[data-cap="${step}"]`);
-      dlg.querySelector<HTMLImageElement>('.soma-dialog-img')!.src = img.currentSrc || img.src;
-      dlg.querySelector<HTMLImageElement>('.soma-dialog-img')!.alt = img.alt;
-      dlg.querySelector<HTMLElement>('.soma-dialog-title')!.textContent = cap?.textContent ?? '';
+    const big = dlg.querySelector<HTMLImageElement>('.soma-dialog-img')!;
+    let url = '';
+    const open = async () => {
+      if (url) { URL.revokeObjectURL(url); url = ''; }
+      big.alt = stills[step - 1].alt;
+      if (fig.classList.contains('video-on') && video.videoWidth) {
+        const c = document.createElement('canvas');
+        c.width = video.videoWidth; c.height = video.videoHeight;
+        c.getContext('2d')!.drawImage(video, 0, 0);
+        const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+        if (blob) { url = URL.createObjectURL(blob); big.src = url; } else big.src = stills[step - 1].src;
+      } else big.src = stills[step - 1].src;
+      dlg.querySelector<HTMLElement>('.soma-dialog-title')!.textContent = caps[step - 1];
       dlg.showModal();
     };
-    btn.addEventListener('click', open);
-    btn.closest('figure')!.querySelector('.soma-frame')!.addEventListener('click', open);
+    article.querySelector('.soma-zoom')!.addEventListener('click', open);
+    fig.querySelector('.soma-frame')!.addEventListener('click', open);
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   });
 </script>
 <style is:global>
-  .soma-shot { opacity: 0; transform: scale(1.02); transition: opacity .5s ease, transform .7s ease; }
-  .soma-cap { display: none; color: var(--p-fg); font-weight: 500; }
-  [data-step='1'] .soma-shot[data-shot='1'], [data-step='2'] .soma-shot[data-shot='2'], [data-step='3'] .soma-shot[data-shot='3'],
-  [data-step='4'] .soma-shot[data-shot='4'], [data-step='5'] .soma-shot[data-shot='5'] { opacity: 1; transform: none; }
-  [data-step='1'] .soma-cap[data-cap='1'], [data-step='2'] .soma-cap[data-cap='2'], [data-step='3'] .soma-cap[data-cap='3'],
-  [data-step='4'] .soma-cap[data-cap='4'], [data-step='5'] .soma-cap[data-cap='5'] { display: inline; }
-  .soma-doc { opacity: 0; transform: translateY(14px) rotate(4deg); transition: opacity .5s ease .25s, transform .6s ease .25s; }
-  [data-step='4'] .soma-doc { opacity: 1; transform: rotate(4deg); }
+  .soma-video { opacity: 0; transition: opacity .4s ease; }
+  [data-soma].video-on .soma-video { opacity: 1; }
+  .soma-doc { container-type: inline-size; opacity: 0; transform: translateY(14px) rotate(4deg); transition: opacity .45s ease, transform .55s ease; }
+  [data-soma].doc-on .soma-doc { opacity: 1; transform: rotate(4deg); }
+  .soma-doc-word { transform: rotate(-54.7deg); font: 600 15cqw/1 ui-serif, Georgia, serif; letter-spacing: .18em; color: #a1a1aa; white-space: nowrap; }
 </style>
