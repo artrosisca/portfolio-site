@@ -75,16 +75,20 @@ export const TCC = {
   story:
     'Acompanho os ônibus de Curitiba pelo GPS e transformo esses dados na história de cada viagem, para o fiscal ver rápido onde a linha saiu do itinerário. Analisei 37 milhões de leituras e vi que muitas paradas que parecem puladas são falha do dado, não do motorista.',
   role: 'Autor · TCC, UTFPR · 2026',
-  // scrollytelling of the TCC ("a viagem do dado"), 5 steps decided in the 2026-12-08 grill: collect, organize,
-  // snap to the street, give each stop a time, analyze. Real data: the poll of 06:00 of 06/10/2026 and trip
-  // GA213_541_5_2026-10-06_V4 (story541.json, built by the scratchpad prep script). No error/omission detail.
+  // scrollytelling of the TCC, 7 steps in two parts (2026-12-09 grill). Part 1 is one day (07/10/2026), Part 2 the
+  // week of line 541 towards the terminal. Show the method, not findings: steps 5–7 are titles only, technique
+  // names as small tags. Data: tcc-story.json, built by scripts/prep-tcc-story.py.
   steps: [
-    { k: 'Coletei', v: 'Escrevi um coletor em Python que pergunta à URBS, a cada 20 segundos, onde está cada ônibus de Curitiba. Ele rodou dia e noite e juntou 37 milhões de leituras.' },
-    { k: 'Organizei', v: 'Guardei tudo em arquivos por dia e por hora e separei as leituras por ônibus e por viagem. Esta é uma viagem da linha 541, no Sítio Cercado.' },
-    { k: 'Encaixei na rua', v: 'Ligar os pontos em linha reta corta quarteirões. Encaixei cada leitura nas ruas por onde a linha passa e reconstruí o caminho entre elas.' },
-    { k: 'Dei horário a cada parada', v: 'Com o caminho pronto, calculei a que horas o ônibus passou em cada parada. Onde o GPS não mandou nenhuma posição por perto, a parada fica sem horário: prefiro não chutar.' },
-    { k: 'Analisei', v: 'Por fim, fiz a plataforma web onde o fiscal vê o resultado. Funciona para qualquer viagem, de qualquer linha: só na semana analisada, foram 3.265 viagens.' },
+    { part: 'Do GPS ao log de eventos', k: 'Coletei', v: 'Escrevi um coletor em Python que consultava a API da URBS a cada 20 segundos. Rodou 6 dias sem parar e juntou 37 milhões de leituras de GPS.' },
+    { k: 'Limpei e separei por linha', v: 'Dois terços das leituras eram ruído, a maioria ônibus parado repetindo a posição. Tirei o ruído e separei por linha.' },
+    { k: 'Reconstruí cada viagem', v: 'Cada viagem vira um caminho pelas ruas, e cada parada ganha o horário em que o ônibus passou, mesmo entre duas leituras.', tags: ['map matching', 'interpolação temporal'] },
+    { k: 'Montei o log de eventos', v: 'Cada passagem por parada vira uma linha num log de eventos, o formato que a mineração de processos lê.', tags: ['event log'] },
+    { part: 'Mineração de processos', k: 'Descoberta: o caminho que a linha faz de verdade', tags: ['Inductive Miner · PM4Py'] },
+    { k: 'Conformidade: o planejado e o que aconteceu', tags: ['conformance checking'] },
+    { k: 'Desempenho: onde a linha demora', tags: ['DFG de desempenho'] },
   ],
+  closing: 'Usei três linhas como exemplo: 3.265 viagens em seis dias. O pipeline funciona para qualquer linha, é só rodar.',
+  platformLine: 'Para olhar os resultados, fiz uma plataforma web: uma API em FastAPI e uma interface em React com mapas.',
   stats: [
     { value: '37,2 mi', label: 'leituras de GPS coletadas a cada 20 s' },
     { value: '5 telas', label: 'de auditoria em React + Deck.gl' },

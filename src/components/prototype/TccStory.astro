@@ -1,77 +1,74 @@
 ---
-// PROTOTYPE: "a viagem do dado", the TCC told in five scroll steps (decided in the 2026-12-08 grill):
-// 1 coletei: every bus in service at the 06:00 poll of 06/10/2026, over a faint map drawn by the day's own pings;
-// 2 organizei: zoom into one trip (GA213, line 541, IDA, 05:58–06:13), its 20 readings;
-// 3 encaixei na rua: straight chords between readings (wrong) vs the path along the streets (right);
-// 4 dei horário: the pipeline's time at each stop; grey = no reading nearby, no time;
-// 5 analisei: the platform's audit screen. Everything drawn is real data (story541.json, story-*.webp).
-// Labels are HTML over the SVG so they keep a readable size on phones.
+// PROTOTYPE: the TCC told in seven scroll steps, two parts (2026-12-09 grill). One canvas, driven by the reader's
+// scroll in both directions (Scrolly's `scrolly` event); everything drawn is real data (tcc-story.json, built by
+// scripts/prep-tcc-story.py from ~/GIT/tcc-urbs):
+//  1 the city waking up: every bus trail of Wed 07/10/2026 from 4h to 8h, the clock follows the scroll;
+//  2 cleaning: line 541's readings that day, the noise leaves (11.845 -> 4.027) and the line lights up;
+//  3 one trip (06h03, towards the terminal): readings, the same readings on the streets, a time at each stop;
+//  4 the event log those times become, and the week's totals;
+//  5-7 process mining on the week's trips towards the terminal: the route stretches into a process diagram
+//      (edge width = trips), then the share of trips that passed each stop, then the median time of each stretch.
 import Scrolly from './Scrolly.astro';
 import ReplayPanel from './ReplayPanel.astro';
 import ChapterVideo from './ChapterVideo.astro';
 import { TCC } from './content';
-import data from './story541.json';
+import data from './tcc-story.json';
 
-const { W, H } = data;
-const [zx, zy, zw] = data.zoom;
-const k = +(W / zw).toFixed(3);
-const hm = (t: string) => t.slice(0, 5).replace(':', 'h').replace(/^0/, '');
-const pct = (x: number, y: number) => `left:${((x / W) * 100).toFixed(2)}%;top:${((y / H) * 100).toFixed(2)}%`;
-// labels sit above their point, or below when the point is near the top edge
-const place = (y: number) => (y < 80 ? 'tc-below' : '');
-const chords = 'M' + data.readings.map((r) => `${r[0]},${r[1]}`).join(' L');
-const first = data.readings[0], last = data.readings[data.readings.length - 1];
-type Stop = [number, number, number, string, string | null, string];
-const stops = data.stops as Stop[];
-const byseq = (n: number) => stops.find((s) => s[2] === n)!;
-// three times written on the map, and one grey stop explained in place
-const timed = [3, 9, 15].map(byseq);
-const grey = byseq(13);
-const withTime = data.counts.obs + data.counts.est;
+const n = (v: number) => v.toLocaleString('pt-BR');
+const c = data.clean.counts;
+const L = data.log;
 const tags = TCC.tags.slice(0, 5), more = TCC.tags.slice(5);
+const rows = [...L.rows, ...L.more];
 ---
 <article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
   <p class="text-sm text-pmuted">{TCC.role}</p>
   <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{TCC.title}</h3>
   <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{TCC.oneLiner} Fiz o caminho inteiro do dado: coletei, guardei, tratei e analisei.</p>
 
-  <Scrolly steps={TCC.steps} initial={4}>
-    <figure class="overflow-hidden rounded-xl bg-pbg ring-1 ring-pline">
-      <div class="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} class="tc-map block w-full" role="img" aria-label={`Ônibus de Curitiba às 6h de 06/10/2026 e uma viagem da linha 541: ${data.readings.length} leituras de GPS, o caminho pelas ruas e o horário em cada parada`}>
-          <g class="tc-city" style={`--z:scale(${k}) translate(${-zx}px,${-zy}px)`}>
-            <image href="/projetos/tcc/story-city.webp" width={W} height={H} class="tc-bg" />
-            <g class="tc-buses">
-              {data.inst.map(([x, y, ours]) => <circle cx={x} cy={y} r={ours ? 3 : 1.6} class={ours ? 'tc-ours' : undefined} />)}
-            </g>
-          </g>
-          <g class="tc-trip">
-            <image href="/projetos/tcc/story-trip.webp" width={W} height={H} class="tc-bg" />
-            <path class="tc-chords" d={chords} fill="none" />
-            <path class="tc-route" d={data.path} pathLength="1" fill="none" />
-            <g class="tc-reads">
-              {data.readings.map(([x, y, dx, dy]) => <circle cx={x} cy={y} r="4" style={`--dx:${dx}px;--dy:${dy}px`} />)}
-            </g>
-            <g class="tc-stops">
-              {stops.map(([x, y, , kind]) => <circle cx={x} cy={y} r="6.5" class={`k-${kind}`} />)}
-            </g>
-          </g>
-        </svg>
-        <span class:list={['tc-label', place(first[1])]} data-on="2" style={pct(first[0], first[1])}>{hm(first[4])} saída</span>
-        <span class:list={['tc-label', place(last[1])]} data-on="2" style={pct(last[0], last[1])}>{hm(last[4])} terminal</span>
-        {timed.map(([x, y, , , t]) => <span class:list={['tc-label', place(y)]} data-on="4" style={pct(x, y)}>{hm(t!)}</span>)}
-        <span class="tc-label tc-label-grey tc-right" data-on="4" style={pct(grey[0], grey[1])}>sem leitura por perto</span>
-        <img src="/projetos/tcc/story-platform.webp" alt="Tela de auditoria diária da plataforma: 3 linhas monitoradas e 3.265 viagens auditadas na semana" class="tc-shot absolute inset-0 h-full w-full object-cover object-left-top" loading="lazy" decoding="async" />
+  <Scrolly steps={TCC.steps}>
+    <figure data-tcc class="overflow-hidden rounded-xl bg-pbg ring-1 ring-pline">
+      <div class="relative aspect-[16/10]">
+        <canvas class="absolute inset-0 size-full" role="img" aria-label={`Ônibus de Curitiba em ${data.day}: os rastros de GPS das 4h às 8h, as leituras da linha 541 antes e depois da limpeza, uma viagem reconstruída parada por parada, o log de eventos e o diagrama do processo das ${n(data.diagram.trips)} viagens da semana rumo ao terminal`}></canvas>
+
+        <div class="tc-ov tc-on-1 left-3 top-3 md:left-4 md:top-4">
+          <span data-clock class="block font-mono text-2xl font-semibold tabular-nums md:text-3xl">4h00</span>
+          <span class="text-[13px] text-pmuted">quarta, 07/10</span>
+        </div>
+
+        <div class="tc-ov tc-on-2 bottom-2 left-3 md:bottom-auto md:left-4 md:top-4">
+          <span data-count class="block font-mono text-xl font-semibold tabular-nums md:text-3xl">{n(c.raw)}</span>
+          <span class="text-[13px] text-pmuted">leituras da linha 541 no dia</span>
+          <ul class="mt-1.5 hidden space-y-0.5 font-mono text-[12px] sm:block">
+            <li data-drop="0" class="tc-drop">− {n(c.null)} sem status</li>
+            <li data-drop="1" class="tc-drop">− {n(c.stationary)} ônibus parado</li>
+            <li data-drop="2" class="tc-drop">− {n(c.outlier)} longe da rota</li>
+          </ul>
+        </div>
+
+        <div class="tc-ov tc-on-4 tc-log inset-2 flex flex-col rounded-lg bg-psurface/95 p-2.5 ring-1 ring-pline md:inset-4 md:p-4">
+          <div class="tc-row border-b border-pline pb-1 text-[12px] font-semibold text-pmuted"><span>viagem</span><span>parada</span><span>horário</span></div>
+          <div class="flex min-h-0 flex-1 flex-col justify-end overflow-hidden">
+            {rows.map(([trip, stop, time, , ours]) => (
+              <div class:list={['tc-row tc-logrow', ours ? 'tc-ours' : 'text-pmuted']}><span>{trip}</span><span class="truncate">{stop}</span><span class="tabular-nums">{time}</span></div>
+            ))}
+          </div>
+          <p data-logsum class="mt-2 self-start rounded-full bg-paccent px-3 py-1 text-[13px] font-semibold text-[#18181b]">{n(L.trips)} viagens · {n(L.events)} eventos na semana</p>
+        </div>
       </div>
       <figcaption class="border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">
-        <span class="tc-cap" data-cap="1">Às 6h00 de 06/10/2026. Cada ponto laranja é um ônibus em circulação ({data.inst.length}). O desenho cinza são as próprias leituras do dia.</span>
-        <span class="tc-cap" data-cap="2">Ônibus GA213, linha 541. Cada ponto é uma leitura: {data.readings.length} em 15 minutos.</span>
-        <span class="tc-cap" data-cap="3"><span class="tc-key tc-key-chord"></span> linha reta entre leituras · <span class="tc-key tc-key-route"></span> o caminho pelas ruas</span>
-        <span class="tc-cap" data-cap="4">{withTime} de {stops.length} paradas com horário. <span class="tc-key tc-key-obs"></span> leitura perto · <span class="tc-key tc-key-est"></span> estimado entre leituras · <span class="tc-key tc-key-omit"></span> sem horário</span>
-        <span class="tc-cap" data-cap="5">A plataforma: auditoria diária de todas as viagens da semana.</span>
+        <span class="tc-cap" data-cap="1">Cada traço é o caminho de um ônibus. Em laranja, a última meia hora.</span>
+        <span class="tc-cap" data-cap="2">Cada ponto é uma leitura da 541. Os pontos grandes são o mesmo ônibus parado, repetindo a posição.</span>
+        <span class="tc-cap" data-cap="3">Ônibus {data.trip.vehicle}, {data.trip.start.replace(':', 'h')} às {data.trip.end.replace(':', 'h')}. <span class="tc-key tc-key-chord"></span> reta entre leituras · <span class="tc-key tc-key-route"></span> pelas ruas · <span class="tc-key tc-key-obs"></span> horário medido · <span class="tc-key tc-key-est"></span> estimado</span>
+        <span class="tc-cap" data-cap="4">Uma linha por passagem do ônibus numa parada.</span>
+        <span class="tc-cap" data-cap="5">{n(data.diagram.trips)} viagens rumo ao terminal, de 03 a 09/10. Quanto mais grossa a ligação, mais viagens passaram por ela.</span>
+        <span class="tc-cap" data-cap="6">A barra é a parte das viagens que passou por cada parada.</span>
+        <span class="tc-cap" data-cap="7">A cor é o tempo mediano de cada trecho: <span class="tc-key tc-key-fast"></span> rápido · <span class="tc-key tc-key-slow"></span> demorado.</span>
       </figcaption>
     </figure>
   </Scrolly>
+
+  <p class="mt-6 max-w-2xl text-lg leading-relaxed">{TCC.closing}</p>
+  <p class="mt-2 max-w-2xl text-[17px] leading-relaxed text-pmuted">{TCC.platformLine}</p>
 
   <div class="mt-6 flex flex-wrap gap-3">
     <details class="group w-full">
@@ -82,7 +79,7 @@ const tags = TCC.tags.slice(0, 5), more = TCC.tags.slice(5);
     </details>
     <details class="group w-full">
       <summary class="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
-        <span class="group-open:hidden">Ver uma manhã da linha em movimento</span><span class="hidden group-open:inline">Esconder</span>
+        <span class="group-open:hidden">Replay ao vivo da 541</span><span class="hidden group-open:inline">Esconder o replay</span>
       </summary>
       <div class="mt-6"><ReplayPanel inProject /></div>
     </details>
@@ -96,49 +93,345 @@ const tags = TCC.tags.slice(0, 5), more = TCC.tags.slice(5);
     <a href={TCC.repo} class="inline-flex min-h-10 items-center font-medium text-plink hover:underline">Ver código →</a>
   </div>
 </article>
+
+<script>
+  type Frame = [number, number, number];
+  type Data = any; // tcc-story.json, loaded lazily
+  const fig = document.querySelector<HTMLElement>('[data-tcc]');
+  const root = fig?.closest<HTMLElement>('[data-scrolly]');
+  if (fig && root) {
+    const canvas = fig.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const clockEl = fig.querySelector<HTMLElement>('[data-clock]')!;
+    const countEl = fig.querySelector<HTMLElement>('[data-count]')!;
+    const drops = [...fig.querySelectorAll<HTMLElement>('[data-drop]')];
+    const logRows = [...fig.querySelectorAll<HTMLElement>('.tc-logrow')];
+    const logSum = fig.querySelector<HTMLElement>('[data-logsum]')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let D: Data | null = null;
+    let P = 0, cssW = 0, cssH = 0, dpr = 1, queued = false;
+
+    // ---------- helpers ----------
+    const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    type RGB = [number, number, number];
+    const C: Record<string, RGB> = {};
+    const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const readColors = () => {
+      const cs = getComputedStyle(fig);
+      for (const k of ['bg', 'surface', 'fg', 'muted', 'line', 'accent']) {
+        probe.clearRect(0, 0, 1, 1); probe.fillStyle = cs.getPropertyValue(`--p-${k}`).trim() || '#888'; probe.fillRect(0, 0, 1, 1);
+        const d = probe.getImageData(0, 0, 1, 1).data; C[k] = [d[0], d[1], d[2]];
+      }
+      cityKey = -1;
+    };
+    const col = (c: RGB, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+    const mix = (a: RGB, b: RGB, t: number): RGB => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+    // a view = frame [x0, y0, metres per unit] of the 640x400 canvas; two views blend by centre and log-scale
+    let view: Frame = [0, 0, 1];
+    const blend = (a: Frame, b: Frame, t: number): Frame => {
+      const W = D!.W, H = D!.H;
+      const m = Math.exp(lerp(Math.log(a[2]), Math.log(b[2]), t));
+      const cx = lerp(a[0] + (W / 2) * a[2], b[0] + (W / 2) * b[2], t), cy = lerp(a[1] + (H / 2) * a[2], b[1] + (H / 2) * b[2], t);
+      return [cx - (W / 2) * m, cy - (H / 2) * m, m];
+    };
+    const k = () => cssW / D!.W; // css px per unit
+    const sx = (x: number) => ((x - view[0]) / view[2]) * k();
+    const sy = (y: number) => ((y - view[1]) / view[2]) * k();
+
+    // ---------- the city layer: pixels light up when the scroll clock passes the time they were first reached ----------
+    const cityCv = document.createElement('canvas'), cityCtx = cityCv.getContext('2d')!;
+    let lit: Uint32Array, litT: Uint8Array, litI: Float32Array, cityOut: ImageData, cityKey = -1;
+    const bgImg = new Image();
+    async function loadCity() {
+      const img = new Image(); img.src = D!.city.img; await img.decode();
+      cityCv.width = img.width; cityCv.height = img.height;
+      cityCtx.drawImage(img, 0, 0);
+      const px = cityCtx.getImageData(0, 0, img.width, img.height).data;
+      let count = 0; for (let i = 0; i < px.length; i += 4) if (px[i]) count++;
+      lit = new Uint32Array(count); litT = new Uint8Array(count); litI = new Float32Array(count);
+      for (let i = 0, j = 0; i < px.length; i += 4) if (px[i]) { lit[j] = i; litT[j] = px[i]; litI[j] = px[i + 1] / 255; j++; }
+      cityOut = cityCtx.createImageData(img.width, img.height);
+      bgImg.src = D!.bg.img; await bgImg.decode().catch(() => {});
+    }
+    function paintCity(clock: number) {
+      const key = Math.round(clock);
+      if (key === cityKey) return;
+      cityKey = key;
+      const o = cityOut.data; o.fill(0);
+      const a = C.accent, g = C.muted;
+      for (let n = 0; n < lit.length; n++) {
+        const t = litT[n]; if (t > key) continue;
+        const age = Math.min(1, (key - t) / 34), j = lit[n];
+        o[j] = a[0] + (g[0] - a[0]) * age; o[j + 1] = a[1] + (g[1] - a[1]) * age; o[j + 2] = a[2] + (g[2] - a[2]) * age;
+        o[j + 3] = 255 * Math.min(1, litI[n] * 1.25) * (0.55 + 0.45 * (1 - age));
+      }
+      cityCtx.putImageData(cityOut, 0, 0);
+    }
+    // draws a raster that covers frame f at `scale` pixels per unit
+    const drawRaster = (src: CanvasImageSource, f: Frame, alpha: number) => {
+      if (alpha <= 0.01) return;
+      const W = D!.W, H = D!.H;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(src, sx(f[0]), sy(f[1]), (W * f[2] / view[2]) * k(), (H * f[2] / view[2]) * k());
+      ctx.globalAlpha = 1;
+    };
+
+    // ---------- text pills drawn on the canvas, at a fixed css size ----------
+    let font = 'sans-serif';
+    function pill(text: string, x: number, y: number, a: number, align: 'center' | 'left' | 'right' = 'center', strong = true) {
+      if (a <= 0.01) return;
+      ctx.font = `${strong ? 600 : 500} 12px ${font}`;
+      const w = ctx.measureText(text).width + 14, h = 20;
+      const x0 = align === 'center' ? x - w / 2 : align === 'left' ? x : x - w;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = col(C.surface); ctx.strokeStyle = col(C.line); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(x0, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col(strong ? C.fg : C.muted); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      ctx.fillText(text, x0 + 7, y + 0.5);
+      ctx.globalAlpha = 1;
+    }
+    function polyline(pts: number[][], frac: number) {
+      // draws the first `frac` of a polyline given in world metres
+      if (frac <= 0) return;
+      let total = 0; const L: number[] = [0];
+      for (let i = 1; i < pts.length; i++) { total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(total); }
+      const stop = total * frac;
+      ctx.beginPath(); ctx.moveTo(sx(pts[0][0]), sy(pts[0][1]));
+      for (let i = 1; i < pts.length; i++) {
+        if (L[i] <= stop) { ctx.lineTo(sx(pts[i][0]), sy(pts[i][1])); continue; }
+        const r = (stop - L[i - 1]) / (L[i] - L[i - 1]);
+        ctx.lineTo(sx(lerp(pts[i - 1][0], pts[i][0], r)), sy(lerp(pts[i - 1][1], pts[i][1], r))); break;
+      }
+      ctx.stroke();
+    }
+
+    // ---------- the diagram: stops in a row, units of the 640x400 canvas ----------
+    const DY = 224;
+    const nodeX = (i: number, nNodes: number) => 46 + (i * (640 - 92)) / (nNodes - 1);
+
+    // ---------- one frame ----------
+    function draw() {
+      queued = false;
+      if (!D || !cssW) return;
+      const d = D;
+      const p = clamp(reduce ? Math.ceil(P - 1e-6) : P, 0, 7);
+      const s = Math.min(6, Math.floor(p)), t = p - s; // step index 0..6 and its local progress
+      const at = (i: number) => (s > i ? 1 : s < i ? 0 : t); // local progress of step i, 0 before it, 1 after it
+      const t1 = at(0), t2 = at(1), t3 = at(2), t4 = at(3), t5 = at(4), t6 = at(5), t7 = at(6);
+      const F = d.frames as Record<string, Frame>;
+      const K = k();
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      // views: city -> line (step 2) -> trip (step 3)
+      view = s <= 1 ? blend(F.city, F.line, ease(seg(t2, 0, 0.3))) : blend(F.line, F.trip, ease(seg(t3, 0, 0.25)));
+      // map layers dim behind the log (step 4) and go away for the diagram (step 5)
+      const mapA = (1 - 0.8 * seg(t4, 0, 0.2)) * (1 - seg(t5, 0, 0.25));
+
+      // 1) city trails
+      paintCity(1 + (reduce ? 254 : 254 * t1));
+      clockEl.textContent = (() => { const m = Math.round(240 * t1); return `${4 + Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; })();
+      drawRaster(cityCv, F.city, 1 - seg(t2, 0.05, 0.3));
+      // street texture around the line
+      drawRaster(bgImg, F.line, (0.9 * seg(t2, 0.1, 0.3)) * mapA);
+
+      // 2) cleaning: every reading of 541 that day; the noise fades in three moves
+      const fade = [seg(t2, 0.36, 0.44), seg(t2, 0.46, 0.66), seg(t2, 0.68, 0.8)];
+      const pts = d.clean.pts as number[][];
+      const appear = seg(t2, 0.12, 0.28) * (1 - seg(t3, 0, 0.2));
+      if (appear > 0) {
+        const tint = seg(t2, 0.84, 1);
+        for (const order of [1, 2, 0, 3]) {
+          const a = appear * (order === 3 ? 1 : 1 - fade[order]);
+          if (a <= 0.01) continue;
+          ctx.fillStyle = order === 3 ? col(mix(C.muted, C.accent, tint), 0.85 * a) : col(C.muted, 0.55 * a);
+          for (const [x, y, cat, n] of pts) {
+            if (cat !== order) continue;
+            const r = Math.min(9, 1.3 + Math.sqrt(n) * 0.45);
+            ctx.beginPath(); ctx.arc(sx(x), sy(y), r, 0, 7); ctx.fill();
+          }
+        }
+      }
+      const cc = d.clean.counts;
+      countEl.textContent = Math.round(cc.raw - cc.null * fade[0] - cc.stationary * fade[1] - cc.outlier * fade[2]).toLocaleString('pt-BR');
+      drops.forEach((el, i) => { el.dataset.state = fade[i] >= 1 ? 'done' : fade[i] > 0 ? 'now' : ''; });
+      // the line lights up: both directions of the route
+      const lineA = seg(t2, 0.82, 1) * mapA;
+      if (lineA > 0) {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = col(mix(C.accent, C.muted, seg(t3, 0.1, 0.35)), (1 - 0.55 * seg(t3, 0.1, 0.35)) * mapA);
+        ctx.lineWidth = 2.2;
+        for (const sh of d.shapes) polyline(sh, s === 1 ? lineA : 1);
+      }
+
+      // 3) one trip: readings, chords between them, the same readings on the route, then a time at each stop
+      const tr = d.trip;
+      const readA = seg(t3, 0.15, 0.3) * mapA, snapT = ease(seg(t3, 0.4, 0.6));
+      if (readA > 0) {
+        const chordA = readA * (1 - seg(t3, 0.4, 0.55));
+        if (chordA > 0) {
+          ctx.setLineDash([4, 4]); ctx.strokeStyle = col(C.muted, 0.9 * chordA); ctx.lineWidth = 1.4;
+          ctx.beginPath(); tr.reads.forEach(([x, y], i) => (i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y)))); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.strokeStyle = col(C.accent, mapA); ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+        polyline(tr.route, seg(t3, 0.42, 0.68));
+        const dotA = readA * (1 - seg(t3, 0.66, 0.78));
+        ctx.fillStyle = col(C.accent, dotA); ctx.strokeStyle = col(C.bg, dotA); ctx.lineWidth = 1.5;
+        for (const [x, y, px, py] of tr.reads) {
+          ctx.beginPath(); ctx.arc(sx(lerp(x, px, snapT)), sy(lerp(y, py, snapT)), 4, 0, 7); ctx.fill(); ctx.stroke();
+        }
+      }
+      const timed = tr.stops.filter((st) => st[3]);
+      if (s >= 2 && s <= 4) {
+        timed.forEach((st, i) => {
+          const a = seg(t3, 0.66 + (i / timed.length) * 0.22, 0.7 + (i / timed.length) * 0.22) * mapA;
+          if (a <= 0) return;
+          ctx.fillStyle = col(st[3] === 'obs' ? C.accent : C.muted, a); ctx.strokeStyle = col(C.bg, a); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sx(st[0]), sy(st[1]), 5.5, 0, 7); ctx.fill(); ctx.stroke();
+        });
+        // three times written on the map: the first stop with a time, one in the middle, the terminal
+        const show = [timed[0], timed[Math.floor(timed.length / 2)], timed[timed.length - 1]];
+        show.forEach((st, i) => {
+          const a = seg(t3, 0.86 + i * 0.04, 0.92 + i * 0.04) * mapA * (1 - seg(t4, 0, 0.12));
+          const hm = String(st[4]).slice(0, 5).replace(':', 'h').replace(/^0/, '');
+          pill(i === 2 ? `${hm} terminal` : hm, sx(st[0]), sy(st[1]) - 18, a);
+        });
+      }
+
+      // 4) the event log (HTML over the canvas): rows arrive with the scroll, then the week's totals
+      const ours = d.log.rows.length, others = d.log.more.length;
+      logRows.forEach((el, i) => {
+        const on = i < ours ? t4 > 0.12 + (i / ours) * 0.42 : t4 > 0.58 + ((i - ours) / others) * 0.24;
+        el.classList.toggle('is-on', on);
+      });
+      logSum.classList.toggle('is-on', t4 > 0.86);
+
+      // 5-7) the process diagram
+      if (s >= 3) {
+        const G = d.diagram, NT = G.trips, nodes = G.nodes, N = nodes.length;
+        const morph = ease(seg(t5, 0.1, 0.55));
+        const tripView = F.trip;
+        const pos = nodes.map((nd, i) => {
+          const st = tr.stops.find((q) => q[2] === nd.seq)!;
+          const mx = ((st[0] - tripView[0]) / tripView[2]) * K, my = ((st[1] - tripView[1]) / tripView[2]) * K;
+          return [lerp(mx, nodeX(i, N) * K, morph), lerp(my, DY * K, morph)];
+        });
+        const nodeA = seg(t5, 0, 0.12);
+        const edges = G.edges as [number, number, number, number | null][];
+        const adj = edges.filter(([a, b]) => b === a + 1);
+        const meds = adj.map((e) => e[3]).filter((v): v is number => v != null);
+        const lo = Math.min(...meds), hi = Math.max(...meds);
+        const heat = seg(t7, 0, 0.5);
+        const idx = (seq: number) => nodes.findIndex((q) => q.seq === seq);
+        // skip arcs over the stops some trips did not record
+        const arcA = seg(t5, 0.7, 1) * (1 - 0.75 * heat);
+        if (arcA > 0) for (const [a, b, cnt] of edges) {
+          if (b === a + 1) continue;
+          const [x0, y0] = pos[idx(a)], [x1, y1] = pos[idx(b)];
+          const hgt = Math.min(150, 24 + 16 * (b - a - 1)) * K;
+          ctx.strokeStyle = col(C.muted, 0.75 * arcA); ctx.lineWidth = (0.8 + 9 * (cnt / NT)) * K;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 - hgt * 2, x1, y1); ctx.stroke();
+        }
+        // stop to stop: width = trips, colour = median time in step 7
+        const edgeA = seg(t5, 0.45, 0.75);
+        if (edgeA > 0) for (const [a, b, cnt, med] of adj) {
+          const [x0, y0] = pos[idx(a)], [x1, y1] = pos[idx(b)];
+          const slow = med == null ? 0 : (med - lo) / (hi - lo);
+          ctx.strokeStyle = col(mix(C.fg, mix(C.line, C.accent, 0.15 + 0.85 * slow), heat), (0.55 + 0.45 * heat) * edgeA);
+          ctx.lineWidth = (1.2 + 10 * (cnt / NT)) * K; ctx.lineCap = 'butt';
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        }
+        // step 6: under each stop, the share of trips that passed it
+        const bars = seg(t6, 0, 0.6) * (1 - 0.6 * heat);
+        if (bars > 0) nodes.forEach((nd, i) => {
+          const [x, y] = pos[i], bw = 9 * K, bh = 70 * K, top = y + 16 * K;
+          ctx.fillStyle = col(C.line, bars); ctx.fillRect(x - bw / 2, top, bw, bh);
+          ctx.fillStyle = col(C.accent, bars); const fh = bh * (nd.visits / NT) * ease(seg(t6, 0, 0.6));
+          ctx.fillRect(x - bw / 2, top + bh - fh, bw, fh);
+        });
+        // stops
+        const hollow = seg(t6, 0.45, 0.75);
+        if (nodeA > 0) nodes.forEach((nd, i) => {
+          const [x, y] = pos[i], r = 6 * Math.max(0.75, Math.min(1.2, K));
+          const empty = nd.visits / NT < 0.5 ? hollow : 0;
+          ctx.lineWidth = 2;
+          ctx.fillStyle = col(mix(C.accent, C.bg, empty), nodeA); ctx.strokeStyle = col(empty ? C.muted : C.bg, nodeA);
+          ctx.setLineDash(empty > 0.5 ? [2.5, 2.5] : []);
+          ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        });
+        // the two ends, named
+        const nameA = seg(t5, 0.55, 0.8);
+        const yName = DY * K + (16 + 70) * K + 18;
+        const narrow = cssW < 520;
+        pill(narrow ? nodes[0].name.split(',')[0] : nodes[0].name, pos[0][0] - 8, yName, nameA, 'left', false);
+        pill(narrow ? 'Terminal' : nodes[N - 1].name, pos[N - 1][0] + 8, yName, nameA, 'right', false);
+        // step 7: the slowest stretch gets its time
+        const worst = adj.filter((e) => e[3] != null).sort((p, q) => q[3]! - p[3]!)[0];
+        if (worst) {
+          const [x0, y0] = pos[idx(worst[0])], [x1] = pos[idx(worst[1])];
+          pill(`${worst[3]!.toFixed(1).replace('.', ',')} min`, (x0 + x1) / 2, y0 - 26 * K, seg(t7, 0.45, 0.7));
+        }
+      }
+    }
+    const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+
+    root.addEventListener('scrolly', (e) => { P = (e as CustomEvent).detail.p; schedule(); });
+    new ResizeObserver(() => {
+      const r = canvas.getBoundingClientRect();
+      cssW = r.width; cssH = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+      schedule();
+    }).observe(canvas);
+    const retheme = () => { readColors(); schedule(); };
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+    new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // the data (and the city raster) load when the story gets near the screen
+    const io = new IntersectionObserver(async (es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      D = (await import('./tcc-story.json')).default as Data;
+      font = getComputedStyle(fig).fontFamily;
+      readColors();
+      await loadCity();
+      root.dispatchEvent(new Event('scrolly:ask'));
+      schedule();
+    }, { rootMargin: '800px 0px' });
+    io.observe(fig);
+  }
+</script>
+
 <style is:global>
-  /* city -> trip: the city layer zooms onto the trip's rectangle and fades; the trip layer (same frame) fades in */
-  .tc-city { transform-origin: 0 0; transition: transform 1s cubic-bezier(.4, 0, .2, 1), opacity .5s .5s; }
-  [data-step]:not([data-step='1']) .tc-city { transform: var(--z); opacity: 0; }
-  .tc-bg { opacity: .55; }
-  .tc-buses circle { fill: var(--p-accent); opacity: .85; transition: opacity .3s; }
-  .tc-buses .tc-ours { stroke: var(--p-fg); stroke-width: 1.2; }
-  [data-step]:not([data-step='1']) .tc-buses circle:not(.tc-ours) { opacity: 0; }
-  .tc-trip { opacity: 0; transition: opacity .5s; }
-  [data-step]:not([data-step='1']) .tc-trip { opacity: 1; transition-delay: .7s; }
-
-  .tc-reads circle { fill: var(--p-accent); stroke: var(--p-bg); stroke-width: 1.5; transition: transform .8s cubic-bezier(.4, 0, .2, 1), opacity .4s; }
-  [data-step='3'] .tc-reads circle, [data-step='4'] .tc-reads circle, [data-step='5'] .tc-reads circle { transform: translate(var(--dx), var(--dy)); }
-  [data-step='4'] .tc-reads circle, [data-step='5'] .tc-reads circle { opacity: 0; }
-
-  .tc-chords { stroke: var(--p-muted); stroke-width: 1.4; stroke-dasharray: 4 4; opacity: 0; transition: opacity .4s; }
-  [data-step='3'] .tc-chords { opacity: .9; }
-  .tc-route { stroke: var(--p-accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s cubic-bezier(.4, 0, .2, 1) .2s; }
-  [data-step='3'] .tc-route, [data-step='4'] .tc-route, [data-step='5'] .tc-route { stroke-dashoffset: 0; }
-
-  .tc-stops circle { stroke-width: 2.2; opacity: 0; transition: opacity .4s; }
-  [data-step='4'] .tc-stops circle, [data-step='5'] .tc-stops circle { opacity: 1; }
-  .tc-stops .k-obs { fill: var(--p-accent); stroke: var(--p-bg); }
-  .tc-stops .k-est { fill: var(--p-bg); stroke: var(--p-accent); }
-  .tc-stops .k-omit { fill: var(--p-line); stroke: var(--p-muted); }
-
-  .tc-label { position: absolute; transform: translate(-50%, calc(-100% - 10px)); white-space: nowrap; border-radius: 999px; background: var(--p-surface); color: var(--p-fg); padding: 2px 8px; font-size: 12px; font-weight: 600; box-shadow: 0 0 0 1px var(--p-line); opacity: 0; transition: opacity .4s; pointer-events: none; }
-  .tc-label.tc-below { transform: translate(-50%, 10px); }
-  .tc-label.tc-right { transform: translate(12px, -50%); }
-  .tc-label-grey { color: var(--p-muted); font-weight: 500; }
-  [data-step='2'] .tc-label[data-on='2'], [data-step='4'] .tc-label[data-on='4'] { opacity: 1; transition-delay: .8s; }
-
-  .tc-shot { opacity: 0; transition: opacity .6s; }
-  [data-step='5'] .tc-shot { opacity: 1; }
-
+  .tc-ov { position: absolute; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  [data-step='1'] .tc-on-1, [data-step='2'] .tc-on-2, [data-step='4'] .tc-on-4 { opacity: 1; }
+  .tc-drop { color: var(--p-muted); opacity: .45; transition: opacity .3s, color .3s; }
+  .tc-drop[data-state='now'] { opacity: 1; color: var(--p-fg); }
+  .tc-drop[data-state='done'] { opacity: .8; text-decoration: line-through; }
+  .tc-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem; gap: .75rem; font-size: 12.5px; line-height: 1.75; }
+  @media (max-width: 639px) { .tc-row { grid-template-columns: 6.25rem minmax(0, 1fr) 4rem; gap: .5rem; font-size: 11.5px; line-height: 1.6; } }
+  .tc-logrow { display: none; }
+  .tc-logrow.is-on { display: grid; animation: tc-in .35s ease-out; }
+  .tc-logrow.tc-ours span:first-child { color: var(--p-link); font-weight: 600; }
+  [data-logsum] { opacity: 0; transition: opacity .3s; }
+  [data-logsum].is-on { opacity: 1; }
+  @keyframes tc-in { from { opacity: 0; transform: translateY(6px); } }
   .tc-cap { display: none; }
   [data-step='1'] .tc-cap[data-cap='1'], [data-step='2'] .tc-cap[data-cap='2'], [data-step='3'] .tc-cap[data-cap='3'],
-  [data-step='4'] .tc-cap[data-cap='4'], [data-step='5'] .tc-cap[data-cap='5'] { display: inline; }
+  [data-step='4'] .tc-cap[data-cap='4'], [data-step='5'] .tc-cap[data-cap='5'], [data-step='6'] .tc-cap[data-cap='6'],
+  [data-step='7'] .tc-cap[data-cap='7'] { display: inline; }
   .tc-key { display: inline-block; vertical-align: middle; }
   .tc-key-chord { width: 16px; border-top: 1.5px dashed var(--p-muted); }
   .tc-key-route { width: 16px; height: 3px; border-radius: 2px; background: var(--p-accent); }
-  .tc-key-obs, .tc-key-est, .tc-key-omit { width: 10px; height: 10px; border-radius: 50%; }
+  .tc-key-obs, .tc-key-est { width: 10px; height: 10px; border-radius: 50%; }
   .tc-key-obs { background: var(--p-accent); }
-  .tc-key-est { box-shadow: inset 0 0 0 2px var(--p-accent); }
-  .tc-key-omit { background: var(--p-line); box-shadow: inset 0 0 0 1.5px var(--p-muted); }
+  .tc-key-est { background: var(--p-muted); }
+  .tc-key-fast, .tc-key-slow { width: 16px; height: 4px; border-radius: 2px; }
+  .tc-key-fast { background: color-mix(in srgb, var(--p-line) 85%, var(--p-accent)); }
+  .tc-key-slow { background: var(--p-accent); }
+  @media (prefers-reduced-motion: reduce) { .tc-logrow.is-on { animation: none; } }
 </style>

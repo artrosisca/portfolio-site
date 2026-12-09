@@ -1,23 +1,31 @@
 ---
 // PROTOTYPE: scrollytelling shell (the Pudding pattern). A sticky visual and short text steps that scroll
-// normally; the code only watches which step sits mid-screen and writes it to data-step. It never takes
-// over the scroll. The visual reacts through CSS ([data-step="n"] ...). Without JS the visual shows `initial`.
-// Reduced motion: same steps, no transitions.
-interface Step { k: string; v: string }
+// normally; the code never takes over the scroll. It writes the active step to data-step (CSS reacts to it)
+// and publishes a continuous progress p in [0, steps] as the `scrolly` event on the root, so a visual can
+// scrub with the reader in both directions (step n runs while p goes from n-1 to n).
+// Without JS the visual shows `initial`. Reduced motion: same steps, no transitions.
+interface Step { k: string; v?: string; part?: string; tags?: string[] }
 const { steps, initial = 1 } = Astro.props as { steps: Step[]; initial?: number };
 ---
 <div data-scrolly data-step={initial} class="relative mt-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8">
-  <div class="sticky top-[4.5rem] z-0 self-start md:order-2 md:top-[max(5rem,calc(50vh-15rem))]">
+  <!-- on phones the visual sits on top (opaque strip under the nav) and the steps slide beneath it, so the text
+       never covers the drawing while it moves; the step animates while its card crosses the free area below -->
+  <div data-scrolly-visual class="sticky top-16 z-20 -mx-6 self-start bg-psurface px-6 pb-3 pt-2 md:order-2 md:top-[max(5rem,calc(50vh-15rem))] md:z-0 md:mx-0 md:bg-transparent md:p-0">
     <slot />
   </div>
-  <!-- on phones the steps scroll over the visual: only the cards take taps, so the visual stays clickable -->
   <ol class="pointer-events-none relative z-10 md:order-1">
     {steps.map((s, i) => (
-      <li data-scrolly-step={i + 1} class="flex min-h-[75vh] items-center py-10 first:pt-[40vh] last:min-h-[60vh] md:min-h-[70vh] md:first:pt-0">
+      <li data-scrolly-step={i + 1} class="flex min-h-[62vh] items-center py-10 first:pt-[30vh] last:min-h-[55vh] md:min-h-[70vh] md:first:pt-0 md:last:min-h-[60vh]">
         <div class="pointer-events-auto w-full rounded-xl bg-pbg/95 p-5 ring-1 ring-pline backdrop-blur transition-opacity duration-500 md:bg-transparent md:p-0 md:ring-0 md:backdrop-blur-0">
-          <span class="font-mono text-xs text-plink">0{i + 1}</span>
+          {s.part && <p class="mb-3 text-[13px] font-semibold uppercase tracking-wider text-plink">{s.part}</p>}
+          <span class="font-mono text-xs text-plink">{String(i + 1).padStart(2, '0')}</span>
           <p class="mt-1 font-pdisplay text-xl font-semibold">{s.k}</p>
-          <p class="mt-2 text-[17px] leading-relaxed text-pmuted">{s.v}</p>
+          {s.v && <p class="mt-2 text-[17px] leading-relaxed text-pmuted">{s.v}</p>}
+          {s.tags && (
+            <ul class="mt-3 flex flex-wrap gap-1.5">
+              {s.tags.map((t) => <li class="rounded-full px-2 py-0.5 font-mono text-[12px] text-pmuted ring-1 ring-pline">{t}</li>)}
+            </ul>
+          )}
         </div>
       </li>
     ))}
@@ -26,22 +34,39 @@ const { steps, initial = 1 } = Astro.props as { steps: Step[]; initial?: number 
 <script>
   document.querySelectorAll<HTMLElement>('[data-scrolly]').forEach((root) => {
     const steps = [...root.querySelectorAll<HTMLElement>('[data-scrolly-step]')];
-    root.dataset.step = '1';
-    // the step crossing the middle band of the screen is the active one
-    const io = new IntersectionObserver((es) => es.forEach((e) => {
-      if (e.isIntersecting) root.dataset.step = (e.target as HTMLElement).dataset.scrollyStep!;
-    }), { rootMargin: '-50% 0px -45% 0px' });
-    steps.forEach((s) => io.observe(s));
+    let last = -1, lastStep = 0, queued = false;
+    // p = how much of each step's block has crossed the middle of the screen, summed
+    const visual = root.querySelector<HTMLElement>('[data-scrolly-visual]')!;
+    const wide = matchMedia('(min-width: 768px)');
+    const measure = () => {
+      queued = false;
+      // the reading line: mid-screen beside the visual (wide), mid free area under the visual (phones)
+      const vb = wide.matches ? 0 : Math.max(0, visual.getBoundingClientRect().bottom);
+      const mid = wide.matches ? innerHeight / 2 : vb + (innerHeight - vb) / 2;
+      let p = 0;
+      for (const s of steps) {
+        const r = s.getBoundingClientRect();
+        p += Math.min(1, Math.max(0, (mid - r.top) / r.height));
+      }
+      const step = Math.min(steps.length, Math.floor(p) + 1);
+      if (step !== lastStep) {
+        lastStep = step;
+        root.dataset.step = String(step);
+        steps.forEach((s, i) => s.toggleAttribute('data-active', i + 1 === step));
+      }
+      if (p !== last) { last = p; root.dispatchEvent(new CustomEvent('scrolly', { detail: { p, step } })); }
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(measure); } };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    // visuals that load late ask for the current progress again
+    root.addEventListener('scrolly:ask', () => { last = -1; queue(); });
+    measure();
   });
 </script>
 <style is:global>
   [data-scrolly] [data-scrolly-step] > div { opacity: .35; }
-  [data-scrolly][data-step='1'] [data-scrolly-step='1'] > div,
-  [data-scrolly][data-step='2'] [data-scrolly-step='2'] > div,
-  [data-scrolly][data-step='3'] [data-scrolly-step='3'] > div,
-  [data-scrolly][data-step='4'] [data-scrolly-step='4'] > div,
-  [data-scrolly][data-step='5'] [data-scrolly-step='5'] > div,
-  [data-scrolly][data-step='6'] [data-scrolly-step='6'] > div { opacity: 1; }
+  [data-scrolly] [data-scrolly-step][data-active] > div { opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
     [data-scrolly] *, [data-scrolly] *::before { transition: none !important; }
   }
