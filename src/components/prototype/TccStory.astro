@@ -810,7 +810,7 @@ const H = page ? 'h1' : 'h3';
 
     // ---------- the scroll ----------
     // the map draws only while its frame is on screen: off screen the easing tail is dropped (Ps jumps to P), so this
-    // story never animates while something else on the page does (Contato's waves pause while [data-tcc] is in view)
+    // story never animates while something else on the page does (the hero's cubes pause while [data-tcc] is in view)
     let raf = 0, onScreen = false;
     const tick = () => {
       raf = 0;

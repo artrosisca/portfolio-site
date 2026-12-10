@@ -1,0 +1,74 @@
+---
+// PROTOTYPE (G): the home's projects. Round 15 (2026-12-10, Arthur: "Soma e TCC são os protagonistas, o resto pode ser
+// mais discreto"): two levels, from PROJECTS in content.ts (featured or not); a new project is one more entry there.
+// - The protagonists: one wide row each, picture and text side by side (alternating sides on wide screens, picture
+//   first on phones). Soma's picture carries the Dither/Halftone veil (SomaCoverFx, ?fx=), TCC's is the bus loop
+//   (BusLoop). Clicking the picture or the button opens the project's page, and the picture grows into the page's
+//   cover (view transition, shared name project-<slug>; the cover is ProjectCover.astro); back runs it the other
+//   way. Every picture is rendered once, at every width, so there is never a second element with the same name.
+// - The others: a quiet list of text under them (name, what it is, one line, the code link), no pictures.
+// - data-lens-off: the cursor's window (ThemeLens) steps aside over the pictures, which answer the mouse themselves.
+// Replaces round 14's list of big names with one preview that followed the mouse.
+import { PROJECTS } from './content';
+import SomaCoverFx from './SomaCoverFx';
+import BusLoop from './BusLoop.astro';
+const featured = PROJECTS.filter((p) => p.featured);
+const others = PROJECTS.filter((p) => !p.featured);
+const nn = (n: number) => String(n).padStart(2, '0');
+const btn = 'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors';
+const media = 'relative block aspect-[3/2] overflow-hidden rounded-2xl ring-1 ring-pline';
+const FX = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
+---
+<div data-plist class="mt-12 md:mt-16">
+  <ol class="space-y-20 md:space-y-28" aria-label="Projetos em destaque">
+    {featured.map((p, i) => (
+      <li data-feature={p.slug} class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-14">
+        <div class:list={['lg:col-span-7', { 'lg:order-2': i % 2 === 1 }]}>
+          {p.preview.kind === 'loop' ? (
+            <BusLoop name={`project-${p.slug}`} class={`${media} rounded-2xl`} href={p.href ?? undefined} />
+          ) : p.preview.kind === 'fx' || p.preview.kind === 'image' ? (
+            <a href={p.href ?? undefined} tabindex="-1" aria-hidden="true" data-lens-off class:list={[media, 'bg-pbg']}>
+              <img src={p.preview.src} alt="" width="1400" height="933" decoding="async" loading={i === 0 ? 'eager' : 'lazy'}
+                class="absolute inset-0 size-full rounded-2xl object-cover object-left-top"
+                transition:name={`project-${p.slug}`} transition:animate="initial" />
+              {p.preview.kind === 'fx' && <SomaCoverFx client:media={FX} src={p.preview.src} />}
+            </a>
+          ) : null}
+        </div>
+        <div class:list={['lg:col-span-5', { 'lg:order-1': i % 2 === 1 }]}>
+          <p class={mono}><span class="text-plink">{nn(i + 1)}</span><span aria-hidden="true"> — </span><span class="sr-only">: </span>{p.meta}</p>
+          <h3 class="mt-4 font-pdisplay text-5xl font-bold leading-[0.95] tracking-[-0.045em] md:text-6xl">{p.name}<span class="text-paccent" aria-hidden="true">.</span></h3>
+          <p class="mt-5 font-pdisplay text-xl font-semibold leading-snug md:text-2xl">{p.title}</p>
+          <p class="mt-3 max-w-[46ch] leading-relaxed text-pmuted">{p.line}</p>
+          {p.tags && <p class="mt-5 font-mono text-[12.5px] text-pmuted"><span class="sr-only">Stack: </span>{p.tags.join('  /  ')}</p>}
+          <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+            {p.page && <a href={p.href} class={`${btn} bg-pfg text-pbg hover:opacity-85`}>{p.cta}<span class="sr-only"> do {p.name}</span> <span aria-hidden="true">→</span></a>}
+            {p.repo && <a href={p.repo} class="inline-flex min-h-11 items-center text-sm font-medium text-plink hover:underline">Ver código<span class="sr-only"> do {p.name}</span></a>}
+            {p.slug === 'soma' && <span class="text-[13px] text-pmuted">Dados fictícios · código privado da empresa</span>}
+          </div>
+        </div>
+      </li>
+    ))}
+  </ol>
+  <span id="plist-ready" hidden></span>
+
+  {others.length > 0 && (
+    <div class="mt-24 grid gap-y-6 md:mt-32 lg:grid-cols-12 lg:gap-x-14">
+      <h3 class={`${mono} lg:col-span-3 lg:pt-6`}>Outros projetos</h3>
+      <ul class="grid gap-x-10 gap-y-10 md:grid-cols-3 lg:col-span-9">
+        {others.map((p) => (
+          <li class="border-t border-pline pt-5">
+            <p class={mono}>{p.meta}</p>
+            <h4 class="mt-3 font-pdisplay text-lg font-semibold">{p.name}</h4>
+            <p class="mt-1 text-[15px] leading-snug">{p.title}</p>
+            <p class="mt-2 text-sm leading-relaxed text-pmuted">{p.line}</p>
+            {p.repo
+              ? <a href={p.repo} class="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-plink hover:underline">Ver código<span class="sr-only"> de {p.name}</span><span aria-hidden="true">&nbsp;↗</span></a>
+              : p.note && <p class="mt-3 text-[13px] text-pmuted">{p.note}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</div>

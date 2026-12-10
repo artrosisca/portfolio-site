@@ -1,29 +1,20 @@
 ---
-import Base from '@/layouts/Base.astro';
-import Intro from '@/components/intro/Intro';
-import SiteHero from '@/components/site/SiteHero';
-import SoundToggle from '@/components/site/SoundToggle';
-import About from '@/components/site/About.astro';
-import Projects from '@/components/site/Projects.astro';
-import Experience from '@/components/site/Experience.astro';
-import Stack from '@/components/site/Stack.astro';
-import Contact from '@/components/site/Contact.astro';
-import Epilogue from '@/components/site/Epilogue.astro';
+// The home (2026-12-10, Arthur): the calm, recruiter-first page that was variant G of /prototipo. The projects open
+// on their own pages (/projetos/soma, /projetos/tcc). The old site (3D room and intro) stays in git history: branch
+// feat/v2-rebuild at 403d0f2, and main.
+import '@/components/prototype/prototype.css';
+import SiteHead from '@/components/prototype/SiteHead.astro';
+import Home from '@/components/prototype/Home.astro';
+import { PROFILE } from '@/components/prototype/content';
 ---
-<Base
-  title="Arthur Rosisca — Full-Stack & Dados"
-  description="Portfólio de Arthur Rosisca: desenvolvedor full-stack e engenharia de dados."
->
-  <Intro client:only="react" />
-  <SoundToggle client:only="react" />
-
-  <main>
-    <SiteHero />
-    <About />
-    <Projects />
-    <Experience />
-    <Stack />
-    <Contact />
-    <Epilogue />
-  </main>
-</Base>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <SiteHead title={`${PROFILE.name} · ${PROFILE.role}`} description={`Portfólio de ${PROFILE.name}: ${PROFILE.lede}`} />
+    <!-- the page transition back from a project needs the projects in the first paint (ProjectList) -->
+    <link rel="expect" href="#plist-ready" blocking="render" />
+  </head>
+  <body class="antialiased">
+    <Home />
+  </body>
+</html>

@@ -1,4 +1,6 @@
 ---
+// REPLACED 2026-12-10 by ProjectList.astro (the list with a preview); no longer rendered. Kept until Arthur decides on the
+// prototype cleanup (with /prototipo and the old site).
 // PROTOTYPE (G, 2026-12-09 critique, approved by Arthur): the home's projects. Two big cards that lead to the full
 // stories (/projetos/soma, /projetos/tcc), then the data projects as rows that open in place.
 // - Soma: its three screens pass inside the card (the only carousel on the page; it never moves between projects).
@@ -7,8 +9,11 @@
 //   the bus loop plays (when both cards are well in view, the one more in view moves).
 // - TCC: a short loop of the buses' trails, recorded from the story's first step (light and dark map). It plays only
 //   while the card is well in view, has a pause button, and shows a still with reduced motion. [data-bus-loop] marks
-//   it: the hero's cubes and Contato's waves hold still while it is on screen.
+//   it: the hero's cubes hold still while it is on screen.
+// - 2026-12-10 test: an effect over the Soma cover, the first screen only (SomaCoverFx: Dither Veil by default,
+//   ?fx=halftone for Halftone Reveal). It slides with its screen, so the carousel is untouched.
 import { SOMA, TCC, SMALL, CARDS } from './content';
+import SomaCoverFx from './SomaCoverFx';
 const S = CARDS.soma, B = CARDS.tcc;
 const btn = 'inline-flex min-h-10 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors';
 const card = 'grid gap-6 rounded-2xl bg-psurface p-4 ring-1 ring-pline md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] md:items-center md:gap-8 md:p-6';
@@ -20,8 +25,9 @@ const card = 'grid gap-6 rounded-2xl bg-psurface p-4 ring-1 ring-pline md:grid-c
       <div class="relative aspect-[3/2] overflow-hidden rounded-xl bg-pbg ring-1 ring-pline" role="region" aria-roledescription="carrossel" aria-label="Telas da Soma">
         <ul class="car-track flex h-full" aria-live="off">
           {S.shots.map((s, i) => (
-            <li id={`car-${i}`} class="h-full w-full shrink-0" role="tabpanel" aria-label={`${i + 1} de ${S.shots.length}: ${s.name}`} aria-hidden={i ? 'true' : undefined}>
+            <li id={`car-${i}`} class:list={["h-full w-full shrink-0", { relative: i === 0 }]} role="tabpanel" aria-label={`${i + 1} de ${S.shots.length}: ${s.name}`} aria-hidden={i ? 'true' : undefined}>
               <img src={s.src} alt={s.alt} width="1400" height="933" loading="lazy" decoding="async" class="block h-full w-full object-cover object-left-top" />
+              {i === 0 && <SomaCoverFx client:media="(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)" src={s.src} />}
             </li>
           ))}
         </ul>

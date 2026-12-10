@@ -1,8 +1,10 @@
 ---
 // PROTOTYPE (throwaway, branch prototype/clean-portfolio): three variants of the calm, recruiter-first PT home,
 // switchable via ?variant=A|B|C and the floating bar. Question: are the look and the hierarchy right?
+// 2026-12-10: G is now the real home at /; this page only keeps the variants for reference.
 import '@/components/prototype/prototype.css';
 import VariantA from '@/components/prototype/VariantA.astro';
+import Home from '@/components/prototype/Home.astro';
 import VariantB from '@/components/prototype/VariantB.astro';
 import VariantC from '@/components/prototype/VariantC.astro';
 import PrototypeSwitcher from '@/components/prototype/PrototypeSwitcher.astro';
@@ -45,7 +47,7 @@ const VARIANTS = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="antialiased">
-    <VariantA vkey="G" hero="tipo" projectReplay refined waves {...A4} />
+    <Home vkey="G" />
     <VariantA vkey="F" hero="tipo" projectReplay {...A4} />
     {PERSONALITY.map((v) => <VariantA vkey={v.key} hero={v.hero} {...A4} />)}
     {FONTS.map((f) => <VariantA vkey={f.key} display={f.display} body={f.body} />)}

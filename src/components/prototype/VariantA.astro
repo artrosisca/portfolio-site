@@ -9,15 +9,9 @@ import ScreenTour from './ScreenTour.astro';
 import ChapterVideo from './ChapterVideo.astro';
 import SomaStory from './SomaStory.astro';
 import TccStory from './TccStory.astro';
-import ContactWaves from './ContactWaves';
-import GHeader from './GHeader.astro';
-import HeroCubes from './HeroCubes';
-import HomeProjects from './HomeProjects.astro';
-// waves: soft Gradient Waves in a low band behind Contato's e-mail and buttons (2026-12-09 test)
-// refined (G, 2026-12-09 critique approved by Arthur): the staggered menu on phones, cubes beside the name, one
-// paragraph per role, and the projects as two big cards (full stories on their own pages) + data rows
-interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' | 'replay'; projectReplay?: boolean; story?: boolean; waves?: boolean; refined?: boolean }
-const { vkey, display, body, hero = 'facts', projectReplay = false, story = false, waves = false, refined = false } = Astro.props;
+// G (the home) left this component in round 15 (2026-12-10): it is Home.astro now, which /prototipo also shows as G.
+interface Props { vkey: string; display: string; body: string; hero?: 'facts' | 'linha' | 'sala' | 'tipo' | 'replay'; projectReplay?: boolean; story?: boolean }
+const { vkey, display, body, hero = 'facts', projectReplay = false, story = false } = Astro.props;
 // F splits the projects into work and university, ordered with flex order so the markup is not duplicated
 const GROUPS = [
   { order: 'order-1', n: '03.1', title: 'No trabalho' },
@@ -47,7 +41,6 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
 <div data-variant={vkey} data-a-root class:list={["relative min-h-screen bg-pbg font-pbody text-pfg", { "is-on": vkey === "G" }]} style={`--p-display:${display};--p-body:${body}${ROOM}`}>
   {hero === 'sala' && <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-[42rem] bg-[radial-gradient(ellipse_at_78%_0%,#ff5c3433,transparent_60%)]"></div>}
   <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">Pular para o conteúdo</a>
-  {refined ? <GHeader /> : (
   <header class="sticky top-0 z-40 border-b border-pline bg-pbg/85 backdrop-blur">
     <nav class="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 md:px-6">
       <a href="#" class="font-pdisplay font-semibold tracking-tight">{PROFILE.name}</a>
@@ -75,7 +68,6 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
       </div>
     </nav>
   </header>
-  )}
 
   <main id="conteudo" class="mx-auto max-w-5xl px-4 md:px-6">
     <!-- hero -->
@@ -103,11 +95,6 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
       </section>
     ) : hero === 'tipo' ? (
       <section class="relative py-16 md:py-24">
-        {refined && (
-          <div class="hero-cubes pointer-events-none absolute right-0 top-6 hidden aspect-square w-[min(27rem,42%)] md:block lg:-right-6" aria-hidden="true">
-            <HeroCubes client:media="(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)" />
-          </div>
-        )}
         <p class="relative inline-flex items-center gap-2 rounded-full border border-pline px-3 py-1 text-xs text-pmuted">
           <span class="size-1.5 rounded-full bg-emerald-500"></span>{PROFILE.location} · {PROFILE.availability}
         </p>
@@ -195,17 +182,8 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
             <p class="text-sm text-pmuted md:pt-1">{j.when}</p>
             <div>
               <h3 class="font-pdisplay text-lg font-semibold">{j.role} <span class="font-normal text-pmuted">· {j.company}</span></h3>
-              {refined ? (
-                <>
-                  <p class="mt-2 max-w-2xl leading-relaxed text-pmuted">{j.summary}</p>
-                  <p class="mt-3 font-mono text-[12.5px] text-pmuted"><span class="sr-only">Stack: </span>{j.stack.join(' · ')}</p>
-                </>
-              ) : (
-                <>
-                  <ul class="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed text-pmuted marker:text-pline">{j.bullets.map((b) => <li>{b}</li>)}</ul>
-                  <ul class="mt-4 flex flex-wrap gap-2">{j.tags.map((t) => <li class={`${tag} bg-psurface`}>{t}</li>)}</ul>
-                </>
-              )}
+              <ul class="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed text-pmuted marker:text-pline">{j.bullets.map((b) => <li>{b}</li>)}</ul>
+              <ul class="mt-4 flex flex-wrap gap-2">{j.tags.map((t) => <li class={`${tag} bg-psurface`}>{t}</li>)}</ul>
             </div>
           </li>
         ))}
@@ -224,14 +202,13 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
         <p class={eyebrow}>03 · Projetos</p>
         <h2 class={h2}>O que construí</h2>
       </div>
-      {refined && <HomeProjects />}
-      {projectReplay && !refined && GROUPS.map((g) => (
+      {projectReplay && GROUPS.map((g) => (
         <div class:list={["mt-14 flex items-baseline gap-3 border-b border-pline pb-3", g.order]}>
           <span class="font-mono text-xs text-plink">{g.n}</span>
           <h3 class="font-pdisplay text-xl font-semibold">{g.title}</h3>
         </div>
       ))}
-      {refined ? null : story ? (
+      {story ? (
         <>
           <div class="order-2 mt-6"><SomaStory /></div>
           <div class="order-4 mt-6"><TccStory /></div>
@@ -277,7 +254,7 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
         </div>
       </article>
       )}
-      {projectReplay && !refined && (
+      {projectReplay && (
         <>
           {!story && <article class="order-2 mt-6 rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
             <p class="text-sm text-pmuted">{SOMA.role}</p>
@@ -326,16 +303,11 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
       <p class={eyebrow}>04 · Contato</p>
       <h2 class={h2}>Vamos conversar</h2>
       <p class="mt-4 max-w-xl text-lg text-pmuted">Estou procurando uma vaga full-stack, remota ou híbrida. O jeito mais rápido de falar comigo é por e-mail.</p>
-      <div class="relative isolate mt-8">
-        {waves && (
-          <div class="contact-waves pointer-events-none absolute inset-x-0 -bottom-20 -top-4 -z-10" aria-hidden="true">
-            <ContactWaves client:visible />
-          </div>
-        )}
+      <div class="mt-8">
         <a href={`mailto:${PROFILE.email}`} class="inline-block text-2xl font-semibold text-plink underline-offset-4 hover:underline md:text-3xl">{PROFILE.email}</a>
         <div class="mt-6 flex flex-wrap gap-3">
-          <a href={PROFILE.linkedin} class={`${btn} min-h-10 border border-pline hover:bg-psurface ${waves ? 'bg-pbg' : ''}`}>LinkedIn</a>
-          <a href={PROFILE.github} class={`${btn} min-h-10 border border-pline hover:bg-psurface ${waves ? 'bg-pbg' : ''}`}>GitHub</a>
+          <a href={PROFILE.linkedin} class={`${btn} min-h-10 border border-pline hover:bg-psurface`}>LinkedIn</a>
+          <a href={PROFILE.github} class={`${btn} min-h-10 border border-pline hover:bg-psurface`}>GitHub</a>
         </div>
       </div>
     </section>
@@ -345,7 +317,7 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
 <script>
   // per variant instance: light the nav item of the section in view, fade sections in once
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll<HTMLElement>('[data-a-root]').forEach((root) => {
+  document.querySelectorAll<HTMLElement>('[data-a-root]:not([data-home])').forEach((root) => {
     const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-a-nav]')];
     // mobile menu: close after picking a link
     root.querySelectorAll('header details a').forEach((a) => a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')));
@@ -361,18 +333,3 @@ const h2 = hero === 'tipo' ? 'mt-2 font-pdisplay text-4xl font-bold tracking-tig
     });
   });
 </script>
-<style>
-  /* the waves' band: densest below the buttons, faint behind them (they have a solid fill, so no label sits on a wave),
-     gone by the e-mail's line and at both ends */
-  /* the hero's cubes fade out towards the name and the text */
-  .hero-cubes {
-    -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
-    mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
-  }
-  .contact-waves {
-    -webkit-mask-image: linear-gradient(to top, #000 20%, rgb(0 0 0 / 0.35) 45%, transparent 70%), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to top, #000 20%, rgb(0 0 0 / 0.35) 45%, transparent 70%), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-    mask-composite: intersect;
-  }
-</style>

@@ -1,5 +1,7 @@
 // PROTOTYPE: React Bits "Cubes" (https://reactbits.dev/animations/cubes), by David Haz, MIT + Commons Clause
 // (github.com/DavidHDev/react-bits). Copied as published (TS + Tailwind); used only by HeroCubes.
+// ONE local change (2026-12-10, the home's full-screen hero): `cell` (px). When set, the grid fills its box with square
+// cells of that size (as many columns and rows as fit, plus one) instead of a gridSize × gridSize square in the middle.
 
 import { useEffect, useRef, type HTMLAttributes } from 'react';
 
@@ -7,6 +9,7 @@ export type CubesEdgeStyle = 'solid' | 'dashed' | 'dotted' | 'none';
 
 export interface CubesProps extends HTMLAttributes<HTMLDivElement> {
   gridSize?: number;
+  cell?: number;
   gap?: number;
   faceColor?: string;
   edgeColor?: string;
@@ -31,6 +34,7 @@ export interface CubesProps extends HTMLAttributes<HTMLDivElement> {
 
 type Settings = {
   gridSize: number;
+  cell: number;
   gap: number;
   faceColor: string;
   edgeColor: string;
@@ -265,6 +269,7 @@ const projection = (width: number, height: number, scale: number, perspective: n
 
 export const Cubes = ({
   gridSize = 10,
+  cell = 0,
   gap = 0.18,
   faceColor = '#120F17',
   edgeColor = '#ffffff',
@@ -293,6 +298,7 @@ export const Cubes = ({
   const wakeRef = useRef<(() => void) | null>(null);
   const settings: Settings = {
     gridSize: Math.round(clamp(gridSize, 1, 40)),
+    cell: Math.max(0, cell),
     gap: clamp(gap, 0, 0.9),
     faceColor: String(faceColor),
     edgeColor: String(edgeColor),
@@ -380,7 +386,8 @@ export const Cubes = ({
     const view = { width: 1, height: 1, ratio: 1, scale: 1 };
     const pointer = { x: 0, y: 0, inside: false, moved: 0 };
     const cursor = { x: 0, y: 0, vx: 0, vy: 0, weight: 0, primed: false };
-    const grid = { size: 0, count: 0 };
+    const grid = { cols: 0, rows: 0, size: 0, count: 0 }; // size = the longer side, for reach and ripples
+    const want = { cols: 1, rows: 1 };
     let rx = new Float32Array(0);
     let ry = new Float32Array(0);
     let wx = new Float32Array(0);
@@ -395,10 +402,12 @@ export const Cubes = ({
     let last = 0;
     let visible = true;
 
-    const allocate = (size: number) => {
-      if (grid.size === size) return;
-      grid.size = size;
-      grid.count = size * size;
+    const allocate = (cols: number, rows: number) => {
+      if (grid.cols === cols && grid.rows === rows) return;
+      grid.cols = cols;
+      grid.rows = rows;
+      grid.size = Math.max(cols, rows);
+      grid.count = cols * rows;
       rx = new Float32Array(grid.count);
       ry = new Float32Array(grid.count);
       wx = new Float32Array(grid.count);
@@ -406,19 +415,16 @@ export const Cubes = ({
       glow = new Float32Array(grid.count);
       delays = new Float32Array(grid.count);
       instances = new Float32Array(grid.count * 8);
-      const center = (size - 1) / 2;
+      const midX = (cols - 1) / 2;
+      const midY = (rows - 1) / 2;
       for (let i = 0; i < grid.count; i++) {
-        const col = i % size;
-        const row = Math.floor(i / size);
-        delays[i] = Math.hypot(col - center, row - center) / Math.max(1, size / 2);
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        delays[i] = Math.hypot(col - midX, row - midY) / Math.max(1, grid.size / 2);
       }
     };
 
-    const cellOf = (i: number) => {
-      const size = grid.size;
-      const center = (size - 1) / 2;
-      return [(i % size) - center, center - Math.floor(i / size)];
-    };
+    const cellOf = (i: number) => [(i % grid.cols) - (grid.cols - 1) / 2, (grid.rows - 1) / 2 - Math.floor(i / grid.cols)];
 
     const toWorld = (x: number, y: number): [number, number] => [
       (x - view.width / 2) / view.scale,
@@ -484,7 +490,7 @@ export const Cubes = ({
 
     const step = (dt: number) => {
       const s = settingsRef.current;
-      allocate(s.gridSize);
+      allocate(want.cols, want.rows);
       clock += dt;
       if (introClock < 99) introClock += dt;
 
@@ -635,10 +641,17 @@ export const Cubes = ({
       view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
       view.width = width;
       view.height = height;
-      view.scale = Math.min(width, height) / (s.gridSize + 0.9);
+      if (s.cell > 0) {
+        view.scale = s.cell;
+        want.cols = Math.ceil(width / s.cell) + 1;
+        want.rows = Math.ceil(height / s.cell) + 1;
+      } else {
+        view.scale = Math.min(width, height) / (s.gridSize + 0.9);
+        want.cols = want.rows = s.gridSize;
+      }
       canvas.width = Math.max(1, Math.round(width * view.ratio));
       canvas.height = Math.max(1, Math.round(height * view.ratio));
-      allocate(s.gridSize);
+      allocate(want.cols, want.rows);
       step(0);
       render();
       wake();
@@ -685,11 +698,13 @@ export const Cubes = ({
     resize();
 
     let lastSize = settingsRef.current.gridSize;
+    let lastCell = settingsRef.current.cell;
     let lastDpr = settingsRef.current.dpr;
     wakeRef.current = () => {
       const s = settingsRef.current;
-      if (s.gridSize !== lastSize || s.dpr !== lastDpr) {
+      if (s.gridSize !== lastSize || s.cell !== lastCell || s.dpr !== lastDpr) {
         lastSize = s.gridSize;
+        lastCell = s.cell;
         lastDpr = s.dpr;
         resize();
         return;

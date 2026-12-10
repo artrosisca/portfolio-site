@@ -1,0 +1,58 @@
+---
+// PROTOTYPE (G, round 15, 2026-12-10): the career at a glance, above the home's Experiência. A ruler from 2022 to
+// the end of 2026 with the course and the certificate on one track and the two jobs on the other, placed by month
+// from content.ts (JOBS / EDUCATION from-to; to: null = until this build's month). Study is hatched, work is solid
+// persimmon, the certificate a ring. Decorative: the same facts are in
+// the text right under it, so it is aria-hidden. Each bar has data-bar = the row's data-job; the home's styles dim
+// the other bars while the mouse (or the focus) is on a row.
+import { JOBS, EDUCATION } from './content';
+const START = 2022, YEARS = 5, SPAN = YEARS * 12;
+const month = (ym: string) => { const [y, m] = ym.split('-').map(Number); return (y - START) * 12 + (m - 1); };
+const now = new Date();
+const nowYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const pct = (m: number) => `${Math.max(0, Math.min(100, (m / SPAN) * 100)).toFixed(3)}%`;
+type Bar = { key: string; label: string; from: number; to: number; open?: boolean; kind: 'study' | 'work' | 'point' };
+const bar = (key: string, label: string, from: string, to: string | null, kind: Bar['kind']): Bar =>
+  ({ key, label, from: month(from), to: month(to ?? nowYm) + 1, open: to === null, kind });
+const study = EDUCATION.map((e) => bar(e.short, e.from === e.to ? e.short : `${e.short} · Ciência da Computação`, e.from, e.to, e.from === e.to ? 'point' : 'study'));
+const work = [...JOBS].reverse().map((j) => bar(j.short, j.short, j.from, j.to, 'work'));
+const years = Array.from({ length: YEARS + 1 }, (_, i) => START + i);
+---
+<div class="career" aria-hidden="true">
+  <div class="career-grid">
+    {years.map((y, i) => (
+      <span class="career-tick" style={`left:${pct(i * 12)}`}>{i < YEARS && <span class="career-year">{y}</span>}</span>
+    ))}
+    {[study, work].map((track, t) => (
+      <div class="career-track" style={`top:${t === 0 ? 1.4 : 4.1}rem`}>
+        {track.map((b) => b.kind === 'point' ? (
+          <span data-bar={b.key} class="career-point" style={`left:${pct(b.from + 0.5)}`}><span class="career-label is-mid">{b.label}</span></span>
+        ) : (
+          <span data-bar={b.key} class:list={['career-bar', `is-${b.kind}`, { 'is-open': b.open }]} style={`left:${pct(b.from)};width:calc(${pct(b.to - b.from)})`}>
+            <span class:list={['career-label', { 'is-end': b.open }]}>{b.label}{b.open && <span class="career-now"> · agora</span>}</span>
+          </span>
+        ))}
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .career { position: relative; padding: 0 0 1.75rem; }
+  .career-grid { position: relative; height: 6.6rem; border-bottom: 1px solid var(--p-line); }
+  .career-tick { position: absolute; top: 0; bottom: -0.4rem; width: 1px; background: var(--p-line); }
+  .career-year { position: absolute; top: calc(100% + 0.45rem); left: 0.4rem; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; color: var(--p-muted); }
+  .career-track { position: absolute; left: 0; right: 0; height: 0.5rem; }
+  .career-bar { position: absolute; top: 0; height: 100%; min-width: 0.5rem; border-radius: 999px; transition: opacity 0.25s ease, transform 0.25s ease; }
+  .career-bar.is-study { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--p-fg) 22%, transparent) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-fg) 25%, transparent); }
+  .career-bar.is-work { background: var(--p-accent); }
+  .career-bar.is-open { border-top-right-radius: 2px; border-bottom-right-radius: 2px; }
+  .career-point { position: absolute; top: 50%; width: 0.7rem; height: 0.7rem; margin: -0.35rem 0 0 -0.35rem; border-radius: 999px; background: var(--p-bg); box-shadow: inset 0 0 0 2px var(--p-fg); transition: opacity 0.25s ease; }
+  .career-label { position: absolute; bottom: calc(100% + 0.45rem); left: 0; white-space: nowrap; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.06em; color: var(--p-fg); }
+  .career-label.is-end { left: auto; right: 0; }
+  .career-label.is-mid { left: 50%; transform: translateX(-50%); bottom: calc(100% + 0.3rem); }
+  .career-now { color: var(--p-link); }
+  @media (max-width: 639px) {
+    .career-label { font-size: 10px; letter-spacing: 0.02em; }
+  }
+</style>

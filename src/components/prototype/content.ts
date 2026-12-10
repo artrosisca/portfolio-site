@@ -48,9 +48,14 @@ export const JOBS = [
       'Trabalho com pull requests revisados, testes e documentação, e corrijo problemas do sistema já em uso.',
     ],
     tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL'],
-    // G (2026-12-09 critique): one short paragraph per role with a concrete result, the stack on a discreet line
-    summary: 'Construí o funil de vendas e a implantação de clientes da plataforma. A proposta e o contrato saem da própria negociação e, quando o cliente assina, o projeto de implantação já abre sozinho. Também integrei pagamentos e assinatura digital por webhooks e migrei os dados do CRM antigo.',
+    // the home (2026-12-10, round 15): the paragraph's first sentence as the role's headline (lead), the rest under it,
+    // the stack on a discreet line, and the months for the career ruler ('YYYY-MM'; to: null = until now)
+    short: 'Soma',
+    lead: 'Construí o funil de vendas e a implantação de clientes da plataforma.',
+    rest: 'A proposta e o contrato saem da própria negociação e, quando o cliente assina, o projeto de implantação já abre sozinho. Também integrei pagamentos e assinatura digital por webhooks e migrei os dados do CRM antigo.',
     stack: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'APIs REST e webhooks'],
+    from: '2026-06',
+    to: null as string | null,
   },
   {
     role: 'Desenvolvedor Front-End (estágio)',
@@ -62,14 +67,19 @@ export const JOBS = [
       'Time ágil remoto com Jira, Git e Bitbucket.',
     ],
     tags: ['Angular', 'TypeScript', 'REST'],
-    summary: 'Montei telas responsivas em Angular ligadas ao back-end por APIs REST. Combinava com o time de back-end o formato de cada API, para a tela e os dados baterem de ponta a ponta, num time ágil e remoto.',
+    short: 'Onikode',
+    lead: 'Montei telas responsivas em Angular ligadas ao back-end por APIs REST.',
+    rest: 'Combinava com o time de back-end o formato de cada API, para a tela e os dados baterem de ponta a ponta, num time ágil e remoto.',
     stack: ['Angular', 'TypeScript', 'APIs REST', 'Jira', 'Git e Bitbucket'],
+    from: '2025-03',
+    to: '2025-07' as string | null,
   },
 ];
 
+// from/to for the career ruler: the course is known by year (2022) and its end month (dez 2026); a certificate is a point
 export const EDUCATION = [
-  { title: 'Bacharelado em Ciência da Computação', where: 'UTFPR', when: '2022 — 2026' },
-  { title: 'Associate Data Engineer', where: 'DataCamp', when: 'dez 2025' },
+  { title: 'Bacharelado em Ciência da Computação', where: 'UTFPR', when: '2022 — 2026', short: 'UTFPR', from: '2022-01', to: '2026-12' },
+  { title: 'Associate Data Engineer', where: 'DataCamp', when: 'dez 2025', short: 'DataCamp', from: '2025-12', to: '2025-12' },
 ];
 
 export const TCC = {
@@ -254,6 +264,7 @@ export const SOMA = {
 export const SMALL = [
   {
     eyebrow: 'Desafio MEI-U · UTFPR × Unimed · 2026',
+    short: 'Monitor IDSS',
     title: 'Monitor dos indicadores de qualidade da Unimed (IDSS)',
     line: 'Confere guias e cadastro de beneficiários contra as regras da ANS antes do envio e mostra num painel como cada indicador pesa na nota, com um simulador de metas.',
     role: 'Autor',
@@ -263,6 +274,7 @@ export const SMALL = [
   },
   {
     eyebrow: 'Extensão · UTFPR × Unimed · 2025',
+    short: 'Doenças crônicas',
     title: 'Predição de risco de doenças crônicas',
     line: 'Modelos que agrupam os beneficiários e apontam quem tem maior risco de doença crônica, com gráficos para a equipe clínica.',
     role: 'Autor',
@@ -271,6 +283,7 @@ export const SMALL = [
   },
   {
     eyebrow: 'Projeto de estudo · 2026',
+    short: 'Data warehouse',
     title: 'Data warehouse de vendas',
     line: 'Juntei dados soltos de vendas (CRM e ERP) e os organizei em etapas até virarem tabelas prontas para análise, com verificações de qualidade em cada etapa.',
     role: 'Autor',
@@ -302,3 +315,44 @@ export const CARDS = {
   more: 'Ver a história completa',
   dataTitle: 'Projetos de dados',
 };
+
+// The home's projects (ProjectList; round 15, 2026-12-10: two levels). featured = a protagonist: a wide row with its
+// picture, its own page and the shared-image page transition (name: project-<slug>). The others are a quiet list of
+// text (they have nothing to show). One entry per project, in this order; a new project is one more entry here.
+// 'fx' = the Soma image with the Dither/Halftone veil; 'loop' = the TCC bus loop; 'image' = a plain picture.
+type Preview =
+  | { kind: 'fx' | 'image'; src: string; alt: string }
+  | { kind: 'loop'; webm: string; mp4: string; poster: string; alt: string }
+  | { kind: 'text' };
+export interface Project {
+  slug: string;
+  name: string;
+  meta: string;
+  title: string;
+  line: string;
+  href: string | null;
+  page: boolean;
+  cta: string;
+  tags?: string[];
+  note?: string;
+  repo?: string | null;
+  featured: boolean;
+  preview: Preview;
+}
+export const PROJECTS: Project[] = [
+  {
+    slug: 'soma', name: 'Soma', meta: CARDS.soma.eyebrow, title: SOMA.title, line: CARDS.soma.line,
+    href: CARDS.soma.href, page: true, featured: true, cta: CARDS.more, tags: SOMA.tags.slice(0, 4),
+    preview: { kind: 'fx', src: CARDS.soma.shots[0].src, alt: CARDS.soma.shots[0].alt },
+  },
+  {
+    slug: 'tcc', name: 'TCC', meta: CARDS.tcc.eyebrow, title: TCC.title, line: CARDS.tcc.line,
+    href: CARDS.tcc.href, page: true, featured: true, cta: CARDS.more, repo: TCC.repo, tags: TCC.tags.slice(0, 4),
+    preview: { kind: 'loop', ...CARDS.tcc.video, alt: CARDS.tcc.alt },
+  },
+  ...SMALL.map((p, i): Project => ({
+    slug: ['idss', 'dcnt', 'dw'][i] ?? `dados-${i}`, name: p.short, meta: p.eyebrow, title: p.title, line: p.line,
+    href: p.repo, page: false, featured: false, cta: p.repo ? 'Ver código' : '', tags: p.tags, note: p.note, repo: p.repo,
+    preview: { kind: 'text' },
+  })),
+];

@@ -1,24 +1,22 @@
 ---
 // PROTOTYPE (G, 2026-12-09): the page around a project's full story (/projetos/soma, /projetos/tcc). Same header as
-// G's home (its links go back to the home's sections), a way back to the projects, the story, the other project, and
-// the footer. noindex like the rest of the prototype.
+// the home (its links go back to the home's sections), a way back to the projects, the story, the other project, and
+// the footer. Since 2026-12-10 the home is / (it was /prototipo) and these pages are indexable like it.
 import './prototype.css';
 import GHeader from './GHeader.astro';
+import SiteHead from './SiteHead.astro';
 import { PROFILE } from './content';
 interface Props { title: string; description: string; next: { href: string; label: string } }
 const { title, description, next } = Astro.props;
 const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
-const HOME = '/prototipo';
+const HOME = '/';
 ---
 <!doctype html>
 <html lang="pt-BR">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <meta name="description" content={description} />
-    <title>{title} · {PROFILE.name}</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <SiteHead title={`${title} · ${PROFILE.name}`} description={description} />
+    <!-- the page transition needs the cover in the first paint -->
+    <link rel="expect" href="#cover-ready" blocking="render" />
   </head>
   <body class="antialiased">
     <div data-a-root class="relative min-h-screen bg-pbg font-pbody text-pfg" style={`--p-display:${A4.display};--p-body:${A4.body}`}>
@@ -26,7 +24,8 @@ const HOME = '/prototipo';
       <GHeader base={HOME} />
       <main id="conteudo" class="mx-auto max-w-5xl px-4 pb-20 pt-6 md:px-6 md:pt-10">
         <a href={`${HOME}#projetos`} class="-ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 text-sm text-pmuted hover:text-pfg"><span aria-hidden="true">←</span> Todos os projetos</a>
-        <div class="mt-3"><slot /></div>
+        <slot name="cover" />
+        <div class="mt-6 md:mt-8"><slot /></div>
         <nav aria-label="Outro projeto" class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-pline pt-8">
           <a href={`${HOME}#projetos`} class="inline-flex min-h-10 items-center text-sm text-pmuted hover:text-pfg">Voltar para a página inicial</a>
           <a href={next.href} class="group inline-flex min-h-10 flex-col items-end">

@@ -1,8 +1,10 @@
 ---
 // PROTOTYPE (G): the Soma story on its own page; the home shows a card that leads here.
 import ProjectPage from '@/components/prototype/ProjectPage.astro';
+import ProjectCover from '@/components/prototype/ProjectCover.astro';
 import SomaStory from '@/components/prototype/SomaStory.astro';
 ---
 <ProjectPage title="Soma" description="Como um cliente atravessa a plataforma Soma, da negociação à implantação e ao repasse do franqueado." next={{ href: '/projetos/tcc', label: 'Auditoria do transporte público de Curitiba' }}>
+  <ProjectCover slot="cover" slug="soma" />
   <SomaStory page />
 </ProjectPage>

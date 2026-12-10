@@ -1,0 +1,44 @@
+---
+// The <head> of the site's pages (G is the home since 2026-12-10): title, description, canonical, the browser bar's
+// colour per scheme and the share card (og.png: name and role on the old site's dark, still true). noindex only where
+// a page asks for it (/prototipo keeps its own head).
+interface Props { title: string; description: string; noindex?: boolean }
+const { title, description, noindex = false } = Astro.props;
+const site = Astro.site ?? new URL('https://arthurrosisca.dev');
+const canonical = new URL(Astro.url.pathname, site).href;
+const ogImage = new URL('/og.png', site).href;
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex" />}
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="canonical" href={canonical} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:site_name" content="Arthur Rosisca" />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Arthur Rosisca, full-stack & dados" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+<style is:inline>
+  /* Must be inline in <head>: Chromium checks @view-transition during serviceScriptedAnimations
+     before UpdateLifecycle flushes newly loaded external stylesheets into StyleEngine. */
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+  }
+</style>
+<script is:inline>
+  // ?menu=staggered: the phones' menu on a wide screen too (a test, 2026-12-10; see GHeader)
+  if (new URLSearchParams(location.search).get('menu') === 'staggered') document.documentElement.dataset.menu = 'staggered';
+</script>
