@@ -24,6 +24,7 @@
   --p-line: #e4e4e7;
   --p-accent: #ff5c34; /* persimmon fill: dark text on it */
   --p-link: #c03a14;   /* persimmon dark enough for text on white */
+  --p-cube-edge: #cfcfd4; /* the hero's cubes (G) */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -33,6 +34,7 @@
     --p-muted: #a1a1aa;
     --p-line: #27272b;
     --p-link: #ff7f5e;
+    --p-cube-edge: #3a3a41;
   }
 }
 :root[data-theme="dark"] {
@@ -42,6 +44,7 @@
   --p-muted: #a1a1aa;
   --p-line: #27272b;
   --p-link: #ff7f5e;
+  --p-cube-edge: #3a3a41;
 }
 
 html { background: var(--p-bg); color: var(--p-fg); scrollbar-width: auto; }

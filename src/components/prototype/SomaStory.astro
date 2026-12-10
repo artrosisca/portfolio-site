@@ -16,10 +16,13 @@ const J = SOMA.journey;
 const steps = J.steps;
 const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
 const nn = (n: number) => String(n).padStart(2, '0');
+// on its own page (/projetos/...) the story's title is the page's h1
+const { page = false } = Astro.props as { page?: boolean };
+const H = page ? 'h1' : 'h3';
 ---
 <article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
   <p class="text-sm text-pmuted">{SOMA.role}</p>
-  <h3 class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{SOMA.title}</h3>
+  <H class:list={["mt-2 font-pdisplay tracking-tight", page ? "text-3xl font-bold md:text-5xl md:leading-[1.05]" : "text-2xl font-semibold md:text-3xl"]}>{SOMA.title}</H>
   <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{J.lede}</p>
 
   <Scrolly steps={steps} initial={1} layout="stage">

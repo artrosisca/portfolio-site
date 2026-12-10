@@ -1,0 +1,59 @@
+---
+// PROTOTYPE (G, 2026-12-09): the 404, a nod to the old terminal-style site ($ cat sobre.md, $ ls projetos/ …).
+// React Bits' Faulty Terminal glows behind a terminal window in the persimmon accent; it loads when the browser is
+// idle and already holds still with reduced motion (no glitch, no flicker, no clock). The window says what
+// happened in the old site's voice and leads back home. Always dark: the old site's palette.
+import '@/styles/global.css';
+import FaultyTerminal from '@/components/prototype/FaultyTerminal';
+import { PROFILE } from '@/components/prototype/content';
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Página não encontrada · Arthur Rosisca</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="antialiased">
+    <main class="relative isolate grid min-h-svh place-items-center overflow-hidden bg-deep px-4 py-16 text-bone">
+      <div class="absolute inset-0 -z-10 opacity-70" aria-hidden="true">
+        <FaultyTerminal client:idle scale={1.6} gridMul={[2, 1]} digitSize={1.3} timeScale={0.4} scanlineIntensity={0.45} glitchAmount={0.8}
+          flickerAmount={0.8} noiseAmp={0.9} curvature={0.12} tint="#ff5c34" mouseReact mouseStrength={0.35} pageLoadAnimation brightness={0.55}
+          clickEffect="none" vignette={0.5} dpr={1.25} />
+      </div>
+      <section aria-labelledby="t404" class="w-full max-w-xl overflow-hidden rounded-xl bg-deep/90 shadow-2xl ring-1 ring-bone/15 backdrop-blur">
+        <p class="flex h-9 items-center gap-1.5 border-b border-bone/10 px-3 font-mono text-[11px] text-bone/50">
+          <span class="size-2.5 rounded-full bg-bone/15"></span><span class="size-2.5 rounded-full bg-bone/15"></span><span class="size-2.5 rounded-full bg-bone/15"></span>
+          <span class="ml-2">arthur@rosisca: ~</span>
+        </p>
+        <div class="space-y-1.5 p-5 font-mono text-[13px] leading-relaxed md:p-7 md:text-sm">
+          <p><span class="text-accent">$</span> cd <span data-path>/esta-pagina</span></p>
+          <p class="text-bone/60">bash: cd: <span data-path>/esta-pagina</span>: Arquivo ou diretório inexistente</p>
+          <p class="pt-2"><span class="text-accent">$</span> echo $?</p>
+          <h1 id="t404" class="font-pdisplay text-6xl font-bold tracking-tight text-bone md:text-7xl">404</h1>
+          <p class="text-bone/70">Esta página não existe, ou mudou de lugar.</p>
+          <p class="pt-3"><span class="text-accent">$</span> cd ~<span class="caret" aria-hidden="true"></span></p>
+          <div class="flex flex-wrap gap-3 pt-4">
+            <a href="/" class="inline-flex min-h-10 items-center rounded-full bg-accent px-5 font-sans text-sm font-medium text-[#1a0d08] hover:brightness-110">Voltar para o início</a>
+            <a href={`mailto:${PROFILE.email}`} class="inline-flex min-h-10 items-center rounded-full px-5 font-sans text-sm font-medium ring-1 ring-bone/20 hover:bg-bone/5">Avisar sobre o link quebrado</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      // the path the visitor tried (shortened), in the shell's error line
+      let path = location.pathname;
+      try { path = decodeURI(path); } catch { /* keep it encoded */ }
+      const short = path.length > 34 ? `${path.slice(0, 31)}…` : path;
+      document.querySelectorAll('[data-path]').forEach((el) => { el.textContent = short; });
+    </script>
+    <style>
+      .caret { display: inline-block; width: .6em; height: 1.1em; margin-left: .35em; vertical-align: -0.2em; background: var(--color-accent); animation: caret 1.1s steps(1) infinite; }
+      @keyframes caret { 50% { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+      .font-pdisplay { font-family: "Bricolage Grotesque Variable", var(--font-sans); }
+    </style>
+  </body>
+</html>

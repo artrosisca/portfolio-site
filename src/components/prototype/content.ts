@@ -48,6 +48,9 @@ export const JOBS = [
       'Trabalho com pull requests revisados, testes e documentação, e corrijo problemas do sistema já em uso.',
     ],
     tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL'],
+    // G (2026-12-09 critique): one short paragraph per role with a concrete result, the stack on a discreet line
+    summary: 'Construí o funil de vendas e a implantação de clientes da plataforma. A proposta e o contrato saem da própria negociação e, quando o cliente assina, o projeto de implantação já abre sozinho. Também integrei pagamentos e assinatura digital por webhooks e migrei os dados do CRM antigo.',
+    stack: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'APIs REST e webhooks'],
   },
   {
     role: 'Desenvolvedor Front-End (estágio)',
@@ -59,6 +62,8 @@ export const JOBS = [
       'Time ágil remoto com Jira, Git e Bitbucket.',
     ],
     tags: ['Angular', 'TypeScript', 'REST'],
+    summary: 'Montei telas responsivas em Angular ligadas ao back-end por APIs REST. Combinava com o time de back-end o formato de cada API, para a tela e os dados baterem de ponta a ponta, num time ágil e remoto.',
+    stack: ['Angular', 'TypeScript', 'APIs REST', 'Jira', 'Git e Bitbucket'],
   },
 ];
 
@@ -75,19 +80,6 @@ export const TCC = {
   story:
     'Acompanho os ônibus de Curitiba pelo GPS e transformo esses dados na história de cada viagem, para o fiscal ver rápido onde a linha saiu do itinerário. Analisei 37 milhões de leituras e vi que muitas paradas que parecem puladas são falha do dado, não do motorista.',
   role: 'Autor · TCC, UTFPR · 2026',
-  // scrollytelling of the TCC, 7 steps in two parts (2026-12-09 grill). Part 1 is one day (07/10/2026), Part 2 the
-  // week of line 541 towards the terminal. Show the method, not findings: steps 5–7 are titles only, technique
-  // names as small tags. Data: tcc-story.json, built by scripts/prep-tcc-story.py.
-  steps: [
-    { part: 'Do GPS ao log de eventos', k: 'Coletei', v: 'Escrevi um coletor em Python que consultava a API da URBS a cada 20 segundos. Rodou 6 dias sem parar e juntou 37 milhões de leituras de GPS.' },
-    { k: 'Limpei e separei por linha', v: 'Dois terços das leituras eram ruído, a maioria ônibus parado repetindo a posição. Tirei o ruído e separei por linha.' },
-    { k: 'Reconstruí cada viagem', v: 'Cada viagem vira um caminho pelas ruas, e cada parada ganha o horário em que o ônibus passou, mesmo entre duas leituras.', tags: ['map matching', 'interpolação temporal'] },
-    { k: 'Montei o log de eventos', v: 'Cada passagem por parada vira uma linha num log de eventos, o formato que a mineração de processos lê.', tags: ['event log'] },
-    { part: 'Mineração de processos', k: 'Descoberta: o caminho que a linha faz de verdade', tags: ['Inductive Miner · PM4Py'] },
-    { k: 'Conformidade: o planejado e o que aconteceu', tags: ['conformance checking'] },
-    { k: 'Desempenho: onde a linha demora', tags: ['DFG de desempenho'] },
-  ],
-  closing: 'Usei três linhas como exemplo: 3.265 viagens em seis dias. O pipeline funciona para qualquer linha, é só rodar.',
   platformLine: 'Para olhar os resultados, fiz uma plataforma web: uma API em FastAPI e uma interface em React com mapas.',
   stats: [
     { value: '37,2 mi', label: 'leituras de GPS coletadas a cada 20 s' },
@@ -104,6 +96,35 @@ export const TCC = {
   ],
   found:
     'Paradas que “somem” em até 98% das viagens são culpa do próprio dado, não do motorista. A plataforma separa essas omissões sistemáticas das isoladas, que são as que o fiscal deve conferir.',
+  // scrollytelling "trilhas" (2026-12-09): one real day of buses drawn as trails, the scroll moves the clock; the
+  // camera follows bus JB609 of line 050 through its detour. Plain words, no volume numbers. {tokens} are filled from
+  // the facts computed by scripts/prep-tcc-trilhas.py (tcc-trilhas.json), never typed by hand. corner = where the
+  // step's card sits over the map (wide screens).
+  trilhas: {
+    lede: 'Plataforma que mostra ao fiscal onde um ônibus fugiu do trajeto. Fiz o caminho inteiro do dado: coletei o GPS de todos os ônibus da cidade, guardei, tratei e analisei.',
+    steps: [
+      { k: 'A cidade acordando', v: 'Cada risco é um ônibus andando, desenhado com as posições de GPS que eu coletei. {day}, das 4h às 7h.', corner: 'bl' },
+      { k: 'Uma linha no meio de todas', v: 'A linha 050, Interbairros V, vai do Terminal Fazendinha ao Terminal Oficinas. Em amarelo, os ônibus dela; a linha cinza é o trajeto oficial.', corner: 'bl' },
+      { k: 'Um ônibus, parada por parada', v: 'Sigo o ônibus {bus}. Cada parada acende quando ele passa por ela, mesmo entre duas leituras de GPS.', corner: 'bl' },
+      { k: 'Onde o ônibus saiu do trajeto', v: 'O GPS fica {gapMin} minutos sem sinal. Quando volta, o ônibus está fora do trajeto, a até {maxKm} dele, e a própria URBS marca “fora da rota”.', corner: 'bl' },
+      { k: 'O que vai para o fiscal', v: 'O GPS mostra o ônibus em todas as paradas até a {lastPassed}. Depois, {stopsNoPass} ficam sem passagem. Como o GPS também falha, não é uma acusação: é uma viagem para alguém conferir.', corner: 'bl' },
+      // the method, on the same bus (2026-12-09, Arthur): the parts of the old story that read best as pictures
+      { k: 'Cada leitura na rua certa', tag: 'map matching', v: 'Das {mmFrom} às {mmTo}, o GPS do {bus} mandou {mmN} posições. Ligadas em linha reta, elas cortam a curva. O map matching encaixa cada leitura na rua do trajeto.', corner: 'bl' },
+      { k: 'Um horário para cada parada', tag: 'interpolação', v: 'Quase nunca há uma leitura em cima da parada. O horário sai das leituras de antes e de depois, pela distância andada. Cheia: havia leitura a menos de 100 m. Vazada: horário estimado.', corner: 'bl' },
+      { k: 'Quanto cada trecho costuma levar', tag: 'tempo médio', v: 'Com as {weekTrips} viagens da semana nesse sentido, cada trecho entre duas paradas ganha um tempo médio. O mais demorado é a saída do {slowFrom}: {slowMin} min. Da parada 1 à 41, a média é {wholeMean} min; o {bus} levou {wholeHero}.', corner: 'bl' },
+    ] as { k: string; v: string; tag?: string; corner: 'bl' | 'br' | 'tl' | 'tr' }[],
+    // the rail under the map: short labels (on phones each sits over its bars)
+    groups: [
+      { label: 'Cidade', steps: [1] },
+      { label: 'Ônibus', steps: [2, 3] },
+      { label: 'Desvio', steps: [4, 5] },
+      { label: 'Método', steps: [6, 7, 8] },
+    ],
+    railEnd: 'Achado',
+    achadoLabel: 'O achado',
+    achadoTitle: 'Uma viagem para o fiscal conferir',
+    achadoHow: 'Como achei: cruzei a marcação da URBS com a distância de cada leitura até o trajeto oficial da linha.',
+  },
   tags: ['Python', 'FastAPI', 'React', 'Deck.gl', 'PM4Py', 'Pytest'],
   repo: 'https://github.com/artrosisca/tcc-urbs',
   replayStill: '/projetos/tcc/replay.webp',
@@ -257,3 +278,27 @@ export const SMALL = [
     repo: 'https://github.com/artrosisca/sql-data-warehouse',
   },
 ];
+
+// G's home (2026-12-09 critique, approved by Arthur): two big project cards that lead to the full stories on their own
+// pages, and the data projects as rows that open in place. The carousel lives inside the Soma card only.
+export const CARDS = {
+  soma: {
+    href: '/projetos/soma',
+    eyebrow: 'No trabalho · Soma Tecnologia · 2026',
+    line: 'O cliente atravessa a empresa sem ninguém redigitar nada: da negociação à implantação e ao repasse do franqueado.',
+    shots: [
+      { name: 'Comercial', src: '/projetos/soma/comercial.webp', alt: 'Tela de uma negociação no funil comercial: estágios, valores, produtos e histórico. Dados fictícios.' },
+      { name: 'Implantação', src: '/projetos/soma/implantacao.webp', alt: 'Projeto de implantação com etapas, tarefas, responsáveis e prazos. Dados fictícios.' },
+      { name: 'Franquias', src: '/projetos/soma/franquias.webp', alt: 'Painel de um franqueado com o repasse do mês e os clientes ativos. Dados fictícios.' },
+    ],
+  },
+  tcc: {
+    href: '/projetos/tcc',
+    eyebrow: 'Na faculdade · TCC · UTFPR · 2026',
+    line: 'Os ônibus de Curitiba desenhados pelo GPS que eu coletei, e o caminho do dado até uma viagem que o fiscal deve conferir.',
+    video: { webm: '/projetos/tcc/onibus-loop.webm', mp4: '/projetos/tcc/onibus-loop.mp4', poster: '/projetos/tcc/onibus-loop.webp' },
+    alt: 'Animação: os ônibus de Curitiba circulando de madrugada, cada um deixando um rastro no mapa.',
+  },
+  more: 'Ver a história completa',
+  dataTitle: 'Projetos de dados',
+};
