@@ -1,0 +1,219 @@
+---
+const GH = 'https://github.com/artrosisca';
+
+// the TCC's five screens, minus the DFG (unreadable at this size)
+const SHOTS = [
+  { id: 'auditoria', tab: 'auditoria diária', caption: 'Visão da frota: fitness, viagens auditadas e paradas omitidas por linha, para o fiscal decidir onde olhar primeiro.' },
+  { id: 'conformidade', tab: 'conformidade', caption: 'Cada viagem contra o itinerário oficial: quais paradas foram puladas, quantas vezes e em quais viagens.' },
+  { id: 'replay', tab: 'replay no mapa', caption: 'Replay de uma viagem da linha 541 no Deck.gl, com as paradas omitidas marcadas em laranja.' },
+  { id: 'rede-petri', tab: 'rede de petri', caption: 'O processo real descoberto pelo Inductive Miner a partir do log de eventos (IEEE XES).' },
+];
+
+const STATS = [
+  { value: '37,2 mi', label: 'leituras de GPS coletadas a cada 20 s, 24/7' },
+  { value: '~1.500', label: 'ônibus de 250 linhas em cada consulta à API' },
+  { value: '0,4 → 0,7', label: 'fitness médio ao trocar a coleta de 2 min por 20 s' },
+  { value: '81', label: 'testes automatizados: unitários, integração e E2E' },
+];
+
+const OTHERS = [
+  { name: 'Predição de DCNT', line: 'Extensão com a Unimed Ponta Grossa: ML para prever doenças crônicas.', tag: 'python · ml', repo: 'Predicao-Dcnt-Unimed' },
+  { name: 'Process mining: recebimento', line: 'Gargalos e conformidade num fluxo de confirmação de recebimento.', tag: 'pm4py', repo: 'process-mining-Analise-Fluxo-Recebimento' },
+  { name: 'Avaliação de imóveis (RBC)', line: 'Raciocínio Baseado em Casos para estimar o preço de um imóvel.', tag: 'python', repo: 'avaliacao-imoveis-CBR' },
+  { name: 'SQL EDA', line: 'Análise exploratória só em SQL, de dado cru a pergunta de negócio.', tag: 't-sql', repo: 'sql-exploratory-data-analysis' },
+  { name: 'Pac-Man IA', line: 'Recriação do Pac-Man em Next.js com uma IA simples nos fantasmas.', tag: 'typescript', repo: 'pacman_ia' },
+  { name: 'Gerenciee', line: 'App de controle de despesas em Flutter, feito em dupla.', tag: 'dart · flutter', repo: 'projeto-disp-moveis' },
+];
+
+const chip = 'rounded-full border border-bone/15 px-3 py-1 text-bone/70';
+---
+<section id="projetos" class="mx-auto max-w-6xl px-6 py-32 md:px-12">
+  <p class="font-mono text-sm text-accent">$ ls projetos/</p>
+  <h2 class="mt-5 font-display text-[clamp(2.4rem,5vw,4.4rem)] font-[700] leading-[0.95] tracking-[-0.04em]">Projetos.</h2>
+  <p class="mt-6 max-w-xl text-lg text-bone/70">Um sistema completo, do GPS cru até a tela do fiscal. Em volta dele, os estudos que me trouxeram até aqui.</p>
+
+  <!-- 01 · the TCC, as a case study -->
+  <article class="mt-20">
+    <p class="font-mono text-xs uppercase tracking-[0.2em] text-bone/50">01 · tcc · utfpr 2026</p>
+    <h3 class="mt-4 max-w-3xl font-display text-[clamp(1.9rem,3.6vw,3rem)] font-[700] leading-[1.02] tracking-[-0.03em]">
+      Mineração de processos no transporte público
+    </h3>
+    <p class="mt-5 max-w-2xl text-lg leading-relaxed text-bone/70">
+      Transformo o GPS bruto dos ônibus de Curitiba num log de eventos e mostro, numa plataforma web, onde a operação foge do itinerário.
+    </p>
+
+    <!-- the platform's screens in a browser window, one tab per screen -->
+    <div data-gallery class="mt-10 overflow-hidden rounded-xl border border-bone/10 bg-deep-2 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)]">
+      <div role="tablist" aria-label="Telas da plataforma" class="flex h-11 items-center gap-1 overflow-x-auto border-b border-bone/10 px-3 font-mono text-[11px] whitespace-nowrap md:text-xs">
+        <span class="mr-3 hidden gap-1.5 sm:flex" aria-hidden="true">
+          <span class="size-2.5 rounded-full bg-bone/15"></span>
+          <span class="size-2.5 rounded-full bg-bone/15"></span>
+          <span class="size-2.5 rounded-full bg-bone/15"></span>
+        </span>
+        {SHOTS.map((s, i) => (
+          <button
+            type="button" role="tab" id={`tab-${s.id}`} aria-controls={`shot-${s.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
+            class="rounded-md px-2.5 py-1.5 text-bone/50 transition-colors hover:text-bone aria-selected:bg-bone/8 aria-selected:text-accent-soft"
+          >{s.tab}</button>
+        ))}
+      </div>
+      {SHOTS.map((s, i) => (
+        <figure role="tabpanel" id={`shot-${s.id}`} aria-labelledby={`tab-${s.id}`} hidden={i !== 0}>
+          <img src={`/projetos/tcc/${s.id}.webp`} alt={`Plataforma do TCC, tela de ${s.tab}`} width="1600" height="900" loading="lazy" decoding="async" class="block aspect-[16/9] w-full bg-bone/5 object-cover" />
+          <figcaption class="border-t border-bone/10 px-4 py-3 text-sm text-bone/60">{s.caption}</figcaption>
+        </figure>
+      ))}
+    </div>
+
+    <dl class="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 border-y border-bone/10 py-10 lg:grid-cols-4">
+      {STATS.map((s) => (
+        <div class="flex flex-col-reverse gap-2">
+          <dt class="max-w-[22ch] text-sm leading-snug text-bone/60">{s.label}</dt>
+          <dd class="font-display text-[clamp(1.45rem,3vw,2.6rem)] font-[700] leading-none tracking-[-0.03em]">{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <div class="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+      <div>
+        <p class="font-mono text-sm text-accent">problema</p>
+        <p class="mt-3 leading-relaxed text-bone/70">
+          A telemetria da frota chega com ruído, imprecisão e falhas de comunicação. Nesse formato não dá para saber se um ônibus passou por todas as paradas nem onde estão os gargalos, e o fiscal do CCO não tem uma triagem baseada em dados.
+        </p>
+      </div>
+      <div>
+        <p class="font-mono text-sm text-accent">o que fiz</p>
+        <ul class="mt-3 space-y-2 leading-relaxed text-bone/70">
+          <li>Coletor 24/7 em Python na API da URBS, com compressão XZ de 18×.</li>
+          <li>Map matching com Modelo Oculto de Markov e horários de passagem por interpolação PCHIP.</li>
+          <li>Log de eventos XES, descoberta com Inductive Miner e conformidade com PM4Py.</li>
+          <li>API em FastAPI com streaming SSE e front em React com mapa Deck.gl.</li>
+        </ul>
+      </div>
+      <div>
+        <p class="font-mono text-sm text-accent">o que descobri</p>
+        <p class="mt-3 leading-relaxed text-bone/70">
+          Algumas paradas “somem” em até 98% das viagens por culpa do próprio dado: o GPS só troca de sentido depois que o ônibus sai do terminal. A plataforma separa essas omissões sistemáticas das isoladas, que são as que o fiscal deve conferir.
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-12 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+      <ul class="flex flex-wrap gap-2 font-mono text-xs">
+        {['python', 'pandas', 'pm4py', 'scipy', 'fastapi', 'react', 'deck.gl', 'pytest'].map((t) => <li class={chip}>{t}</li>)}
+      </ul>
+      <div class="flex shrink-0 flex-wrap gap-3 font-mono text-sm">
+        <a href={`${GH}/tcc-urbs`} target="_blank" rel="noopener noreferrer" class="rounded-full bg-accent px-5 py-3 text-deep transition-colors hover:bg-bone">ver código →</a>
+        <span class="rounded-full border border-dashed border-bone/20 px-5 py-3 text-bone/45">api ao vivo · em breve</span>
+      </div>
+    </div>
+  </article>
+
+  <!-- 02 + 03 · the personal work, side by side -->
+  <div class="mt-32 grid gap-6 md:grid-cols-2">
+    <article class="flex flex-col rounded-xl border border-bone/10 bg-deep-2 p-7 md:p-9">
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-bone/50">02 · projeto pessoal</p>
+      <h3 class="mt-4 font-display text-3xl font-[700] tracking-[-0.03em]">Banger</h3>
+      <p class="mt-4 leading-relaxed text-bone/70">
+        Jogo de luta em arena 3D que comecei em TypeScript e reescrevi em Rust com a engine Bevy. Roda no navegador do celular via WebAssembly, e o PC vira servidor de multiplayer local: os celulares entram por um QR code.
+      </p>
+      <ul class="mt-6 space-y-2 font-mono text-sm text-bone/60">
+        <li><span class="text-bone">~14 mil</span> linhas de Rust em ECS</li>
+        <li><span class="text-bone">30</span> snapshots de estado por segundo via WebSocket</li>
+        <li><span class="text-bone">40 → 31 MB</span> de WASM para caber em celular fraco</li>
+      </ul>
+      <div class="mt-auto flex flex-wrap items-center justify-between gap-4 pt-8">
+        <ul class="flex flex-wrap gap-2 font-mono text-xs">
+          {['rust', 'bevy', 'wasm', 'websocket'].map((t) => <li class={chip}>{t}</li>)}
+        </ul>
+        <span class="font-mono text-xs text-bone/45">código privado</span>
+      </div>
+    </article>
+
+    <article class="flex flex-col rounded-xl border border-bone/10 bg-deep-2 p-7 md:p-9">
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-bone/50">03 · este site</p>
+      <h3 class="mt-4 font-display text-3xl font-[700] tracking-[-0.03em]">O quarto</h3>
+      <p class="mt-4 leading-relaxed text-bone/70">
+        A intro deste site. Modelei o quarto no Blender e assei a luz em texturas, então o navegador só desenha: o resto é Astro, React Three Fiber, um desktop Fedora simulado e som em Web Audio.
+      </p>
+      <ul class="mt-6 space-y-2 font-mono text-sm text-bone/60">
+        <li><span class="text-bone">1,7 MB</span> de cena, com Draco</li>
+        <li><span class="text-bone">qualidade</span> adaptativa no celular</li>
+        <li><span class="text-bone">?live</span> mostra a versão montada em código</li>
+      </ul>
+      <div class="mt-auto flex flex-wrap items-center justify-between gap-4 pt-8">
+        <ul class="flex flex-wrap gap-2 font-mono text-xs">
+          {['astro', 'three.js', 'blender', 'gsap'].map((t) => <li class={chip}>{t}</li>)}
+        </ul>
+        <a href={`${GH}/portfolio-site`} target="_blank" rel="noopener noreferrer" class="font-mono text-sm text-bone/80 transition-colors hover:text-accent">ver código →</a>
+      </div>
+    </article>
+  </div>
+
+  <!-- 04 · the guided DW, said plainly, with the medallion drawn in the site's own colours -->
+  <article class="mt-6 grid gap-8 rounded-xl border border-bone/10 p-7 md:grid-cols-[1fr_1.1fr] md:items-center md:p-9">
+    <div>
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-bone/50">04 · estudo guiado</p>
+      <h3 class="mt-4 font-display text-2xl font-[700] tracking-[-0.03em]">Data Warehouse em arquitetura medalhão</h3>
+      <p class="mt-4 leading-relaxed text-bone/70">
+        Projeto guiado (Data With Baraa) para praticar modelagem dimensional: CRM e ERP em SQL Server, de carga bruta até um esquema estrela pronto para BI.
+      </p>
+      <a href={`${GH}/sql-data-warehouse`} target="_blank" rel="noopener noreferrer" class="mt-6 inline-block font-mono text-sm text-bone/80 transition-colors hover:text-accent">ver código →</a>
+    </div>
+    <ol class="grid gap-2 font-mono text-xs sm:grid-cols-3" aria-label="Camadas do Data Warehouse">
+      {[
+        ['bronze', 'carga bruta', '6 tabelas'],
+        ['silver', 'limpeza', 'tipos, dedup'],
+        ['gold', 'esquema estrela', 'dim + fact'],
+      ].map(([layer, what, detail], i) => (
+        <li class="rounded-lg border border-bone/10 bg-deep-2 p-4" style={`border-top: 2px solid color-mix(in srgb, var(--color-accent) ${40 + i * 30}%, transparent)`}>
+          <span class="text-bone">{layer}</span>
+          <span class="mt-3 block text-bone/60">{what}</span>
+          <span class="block text-bone/40">{detail}</span>
+        </li>
+      ))}
+    </ol>
+  </article>
+
+  <!-- the rest, one line each -->
+  <div class="mt-24">
+    <p class="font-mono text-sm text-accent">$ ls projetos/outros/</p>
+    <ul class="mt-6 divide-y divide-bone/10 border-y border-bone/10">
+      {OTHERS.map((p) => (
+        <li>
+          <a href={`${GH}/${p.repo}`} target="_blank" rel="noopener noreferrer" class="group grid gap-1 py-5 transition-colors md:grid-cols-[16rem_1fr_auto] md:items-baseline md:gap-6">
+            <span class="font-display text-lg font-[600] tracking-[-0.01em] group-hover:text-accent">{p.name}</span>
+            <span class="text-bone/60">{p.line}</span>
+            <span class="font-mono text-xs text-bone/40 group-hover:text-accent">{p.tag} →</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <a href={GH} target="_blank" rel="noopener noreferrer" class="mt-6 inline-block font-mono text-sm text-bone/60 transition-colors hover:text-accent">tudo no github →</a>
+  </div>
+</section>
+
+<script>
+  // tabs for the TCC gallery: click, or arrow keys once a tab has focus
+  for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+    const tabs = [...gallery.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (tab: HTMLButtonElement) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
+      }
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
+      });
+    });
+  }
+</script>

@@ -1,0 +1,72 @@
+---
+// PROTOTYPE: one big muted player that walks through each module's recording in turn (and loops),
+// with the modules below as tabs. Clicking a tab jumps to that module; its top rule shows the progress.
+// Reduced motion: no autoplay, the poster stays and the tabs still switch it.
+interface Module { name: string; line: string; points: string[]; shot: string; video: string; poster: string }
+const { modules, label } = Astro.props as { modules: Module[]; label: string };
+---
+<div data-tour>
+  <div class="overflow-hidden rounded-xl bg-pbg ring-1 ring-pline">
+    <video
+      data-tour-video
+      class="aspect-[16/10] w-full"
+      muted
+      playsinline
+      preload="metadata"
+      poster={modules[0].poster}
+      aria-label={label}
+    ></video>
+  </div>
+  <div class="mt-8 grid gap-8 md:grid-cols-3">
+    {modules.map((m, i) => (
+      <div>
+        <button
+          type="button"
+          data-tour-tab={i}
+          data-video={m.video}
+          data-poster={m.poster}
+          class="group relative block w-full overflow-hidden rounded-lg text-left ring-1 ring-pline transition hover:ring-paccent/60 aria-[current=true]:ring-2 aria-[current=true]:ring-paccent"
+          aria-label={`Mostrar ${m.name} no vídeo`}
+        >
+          <img src={m.shot} alt={`Tela do módulo ${m.name}, com dados fictícios`} width="1400" height="933" loading="lazy" class="w-full" />
+          <span class="absolute inset-x-0 bottom-0 h-1 bg-pline/60"><span data-tour-bar class="block h-full w-0 bg-paccent"></span></span>
+        </button>
+        <p class="mt-4 font-mono text-xs text-plink">0{i + 1}</p>
+        <p class="mt-1 font-pdisplay text-lg font-semibold">{m.name}</p>
+        <p class="mt-2 text-[15px] leading-relaxed text-pmuted">{m.line}</p>
+        {m.points.length > 0 && <ul class="mt-3 space-y-1 text-sm">{m.points.map((pt) => <li class="flex gap-2"><span class="text-plink">→</span>{pt}</li>)}</ul>}
+      </div>
+    ))}
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tour]').forEach((root) => {
+    const video = root.querySelector<HTMLVideoElement>('[data-tour-video]')!;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tour-tab]')];
+    const bars = [...root.querySelectorAll<HTMLElement>('[data-tour-bar]')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = -1, visible = false;
+
+    const show = (i: number, play: boolean) => {
+      current = i;
+      tabs.forEach((t, j) => t.setAttribute('aria-current', String(j === i)));
+      bars.forEach((b, j) => { b.style.width = j < i ? '100%' : '0%'; });
+      video.poster = tabs[i].dataset.poster!;
+      video.src = tabs[i].dataset.video!;
+      if (play && !still && visible) video.play().catch(() => {});
+    };
+    tabs.forEach((t, i) => t.addEventListener('click', () => show(i, true)));
+    video.addEventListener('timeupdate', () => {
+      if (video.duration) bars[current].style.width = `${(video.currentTime / video.duration) * 100}%`;
+    });
+    // next module when one ends, back to the first after the last
+    video.addEventListener('ended', () => show((current + 1) % tabs.length, true));
+    // only play while on screen
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (!visible) video.pause();
+      else if (!still) video.play().catch(() => {});
+    }, { threshold: 0.35 }).observe(video);
+    show(0, false);
+  });
+</script>

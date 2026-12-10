@@ -1,0 +1,204 @@
+---
+// The home (G). Round 15 (2026-12-10, Arthur via Critiquito, as directions): it was VariantA with `refined`; now its
+// own component, so the page can use the screen:
+// - The hero fills the first screen (the site starts after the scroll), with the cubes over the whole of it, the name
+//   big at the bottom and the role, the two lines and the buttons under a rule. The cubes fade towards the small
+//   text, never behind the buttons (solid).
+// - A wider page (up to 96rem, wider gutters) with a rail on the left of every section (number and name, in mono),
+//   the title and the content on the right; paragraphs keep a reading measure.
+// - Experiência: a ruler of the career (CareerRuler) and one row per role, the company in display type, the first
+//   sentence as the headline and the rest under it, the stack on a mono line. No bullets.
+// - Projetos: the two protagonists big, the rest discreet (ProjectList).
+// - The mouse (wide screens with a mouse, no reduced motion): CursorFx, by default the window to the other theme.
+// /prototipo shows this same component as its variant G.
+import { PROFILE, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION } from './content';
+import GHeader from './GHeader.astro';
+import HeroCubes from './HeroCubes';
+import ProjectList from './ProjectList.astro';
+import SectionTitle from './SectionTitle.astro';
+import CareerRuler from './CareerRuler.astro';
+import CursorFx from './CursorFx';
+interface Props { vkey?: string }
+const { vkey = 'G' } = Astro.props;
+const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
+const wrap = 'mx-auto w-full max-w-[96rem] px-5 md:px-10 xl:px-14';
+const btn = 'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors';
+const h2 = 'font-pdisplay text-4xl font-bold tracking-[-0.035em] md:text-5xl lg:text-6xl';
+const grid = 'grid gap-y-5 lg:grid-cols-12 lg:gap-x-14';
+const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
+const SECTIONS = { sobre: ['01', 'Sobre'], experiencia: ['02', 'Experiência'], projetos: ['03', 'Projetos'], contato: ['04', 'Contato'] } as const;
+const rail = (id: keyof typeof SECTIONS) => SECTIONS[id];
+const CUBES = '(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+const MOUSE = '(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
+const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
+---
+<div data-home data-variant={vkey} data-a-root class="is-on relative min-h-screen bg-pbg font-pbody text-pfg" style={`--p-display:${A4.display};--p-body:${A4.body}`}>
+  <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">Pular para o conteúdo</a>
+  <GHeader wide />
+
+  <main id="conteudo">
+    <!-- hero: the first screen -->
+    <section data-hero class="relative isolate overflow-hidden">
+      <div data-tw-cubes class="hero-field pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden="true">
+        <HeroCubes client:media={CUBES} />
+      </div>
+      <div class={`${wrap} flex min-h-[calc(100svh-4rem)] flex-col pb-8 pt-6 md:pb-10 md:pt-8`}>
+        <div class="flex items-center justify-between gap-4">
+          <p class="inline-flex items-center gap-2 rounded-full border border-pline bg-pbg px-3 py-1 text-xs text-pmuted">
+            <span class="size-1.5 rounded-full bg-emerald-500"></span>{PROFILE.location} · {PROFILE.availability}
+          </p>
+          <a href="#sobre" class={`${mono} hidden min-h-10 items-center gap-3 rounded-md bg-pbg px-2 hover:text-pfg md:inline-flex`}>Rolar <span aria-hidden="true" class="block h-px w-8 bg-current"></span></a>
+        </div>
+        <div class="mt-auto pt-16">
+          <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+            <h1 class="font-pdisplay text-[clamp(3.5rem,12.5vw,13.5rem)] font-bold leading-[0.86] tracking-[-0.05em]">Arthur<br />Rosisca<span class="text-paccent">.</span></h1>
+            <p class="font-pdisplay text-2xl font-semibold leading-tight text-plink md:text-3xl lg:mb-[0.35em] lg:text-right xl:text-4xl">Desenvolvedor<br class="hidden lg:block" /> Full-Stack &amp; Dados</p>
+          </div>
+          <div class="mt-8 grid gap-6 border-t border-pline pt-6 md:grid-cols-12 md:items-end md:gap-8">
+            <div class="md:col-span-7 lg:col-span-6">
+              <p class="text-lg leading-relaxed md:text-xl">{PROFILE.lede}</p>
+              <p class="mt-2 max-w-[60ch] leading-relaxed text-pmuted">{PROFILE.now}</p>
+            </div>
+            <div class="flex flex-wrap gap-3 md:col-span-5 md:justify-end lg:col-span-6">
+              <a href={`mailto:${PROFILE.email}`} class={`${btn} bg-paccent text-[#1a0d08] hover:brightness-110`}>Entrar em contato</a>
+              <a href={PROFILE.cv} class={`${btn} border border-pline bg-pbg hover:bg-psurface`}>Currículo PDF</a>
+              <a href={PROFILE.github} class={`${btn} border border-pline bg-pbg hover:bg-psurface`}>GitHub</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 sobre -->
+    <section data-reveal id="sobre" class={`${wrap} scroll-mt-16`}>
+      <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
+        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('sobre')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('sobre')[1]}</p>
+        <div class="lg:col-span-9"><SectionTitle class={h2} text="Quem eu sou" tech /></div>
+        <div class="mt-6 grid gap-12 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-16 lg:col-span-9 lg:col-start-4">
+          <div class="space-y-5 text-lg leading-relaxed text-pmuted md:text-xl">{ABOUT.map((p, i) => <p class:list={{ 'text-pfg': i === 0 }}>{p}</p>)}</div>
+          <div>
+            {STACK.map((s) => (
+              <div class="border-t border-pline py-4 first:border-t-0 first:pt-1">
+                <p class={mono}>{s.group}</p>
+                <p class="mt-1.5 text-[15px]">{s.items.join(' · ')}</p>
+              </div>
+            ))}
+            <p class="border-t border-pline pt-4 text-sm text-pmuted">{LANGUAGES}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 experiência -->
+    <section data-reveal id="experiencia" class={`${wrap} scroll-mt-16`}>
+      <div data-career class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
+        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('experiencia')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('experiencia')[1]}</p>
+        <div class="lg:col-span-9"><SectionTitle class={h2} text="Onde trabalhei" tech /></div>
+        <div class="mt-10 lg:col-span-9 lg:col-start-4">
+          <CareerRuler />
+          <ol class="mt-6">
+            {jobs.map((j) => (
+              <li data-job={j.short} class="job relative grid gap-5 border-t border-pline py-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12">
+                <div>
+                  <p class={`${mono} flex items-center gap-2`}>{j.now && <span class="size-1.5 rounded-full bg-paccent" aria-hidden="true"></span>}{j.when}</p>
+                  <h3 class="mt-3 font-pdisplay text-3xl font-bold tracking-[-0.035em] md:text-[2.5rem] md:leading-[1.05]">{j.company}</h3>
+                  <p class="mt-2 text-pmuted">{j.role}</p>
+                </div>
+                <div>
+                  <p class="font-pdisplay text-xl font-medium leading-snug md:text-2xl">{j.lead}</p>
+                  <p class="mt-3 max-w-[62ch] leading-relaxed text-pmuted">{j.rest}</p>
+                  <p class="mt-5 font-mono text-[12.5px] text-pmuted"><span class="sr-only">Stack: </span>{j.stack.join('  /  ')}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div class="grid gap-5 border-t border-pline pt-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12">
+            <h3 class={mono}>Formação</h3>
+            <ul class="grid gap-6 sm:grid-cols-2">
+              {EDUCATION.map((e) => (
+                <li data-job={e.short}>
+                  <p class="font-medium">{e.title}</p>
+                  <p class="mt-1 text-[15px] text-pmuted">{e.where} · {e.when}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 projetos -->
+    <section data-reveal id="projetos" class={`${wrap} scroll-mt-16`}>
+      <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
+        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('projetos')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('projetos')[1]}</p>
+        <div class="lg:col-span-9"><SectionTitle class={h2} text="O que construí" tech /></div>
+        <div class="lg:col-span-12"><ProjectList /></div>
+      </div>
+    </section>
+
+    <!-- 04 contato -->
+    <section data-reveal id="contato" class={`${wrap} scroll-mt-16`}>
+      <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
+        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('contato')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('contato')[1]}</p>
+        <div class="lg:col-span-9"><SectionTitle class={h2} text="Vamos conversar" tech /></div>
+        <div class="mt-4 lg:col-span-9 lg:col-start-4">
+          <p class="max-w-xl text-lg text-pmuted md:text-xl">Estou procurando uma vaga full-stack, remota ou híbrida. O jeito mais rápido de falar comigo é por e-mail.</p>
+          <a href={`mailto:${PROFILE.email}`} class="mt-8 inline-block font-pdisplay text-[clamp(1.4rem,6.2vw,3rem)] font-semibold tracking-[-0.03em] text-plink underline-offset-[0.15em] [overflow-wrap:anywhere] hover:underline">{PROFILE.email}</a>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href={PROFILE.linkedin} class={`${btn} border border-pline hover:bg-psurface`}>LinkedIn</a>
+            <a href={PROFILE.github} class={`${btn} border border-pline hover:bg-psurface`}>GitHub</a>
+            <a href={PROFILE.cv} class={`${btn} border border-pline hover:bg-psurface`}>Currículo PDF</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <CursorFx client:media={MOUSE} />
+  <footer class="border-t border-pline">
+    <div class={`${wrap} flex flex-wrap items-center justify-between gap-3 py-8 text-[13px] text-pmuted`}>
+      <span>{PROFILE.name} · {PROFILE.location}</span>
+      <a href="#conteudo" class="inline-flex min-h-10 items-center hover:text-pfg">Voltar ao topo <span aria-hidden="true">&nbsp;↑</span></a>
+    </div>
+  </footer>
+</div>
+<script>
+  // light the nav item of the section in view; fade the sections in once (not when coming back from a project's page:
+  // its cover shrinks into the projects, and they are already there)
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const from = (window as { navigation?: { activation?: { from?: { url?: string } | null } } }).navigation?.activation?.from?.url;
+  const back = !!from && new URL(from).pathname.startsWith('/projetos/');
+  document.querySelectorAll<HTMLElement>('[data-home]').forEach((root) => {
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-a-nav]')];
+    const nav = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.getAttribute('href') === `#${e.target.id}`));
+    }), { rootMargin: '-45% 0px -50% 0px' });
+    const reveal = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('shown'); reveal.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -10% 0px' });
+    const hero = root.querySelector('[data-hero]');
+    if (hero) nav.observe(hero); // the first screen: no section lit
+    root.querySelectorAll<HTMLElement>('section[data-reveal]').forEach((s) => {
+      nav.observe(s);
+      if (!reduce && !back) { s.classList.add('pending'); reveal.observe(s); }
+    });
+  });
+</script>
+<style>
+  /* the hero's cubes: the whole first screen, fading towards the two lines and the buttons at the bottom */
+  .hero-field {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 48%, rgb(0 0 0 / 0.28) 88%, rgb(0 0 0 / 0.2) 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 48%, rgb(0 0 0 / 0.28) 88%, rgb(0 0 0 / 0.2) 100%);
+  }
+  /* Experiência: a persimmon line runs along the top of the row under the mouse, and its bar on the ruler stays lit */
+  .job::before {
+    content: ""; position: absolute; left: 0; top: -1px; height: 1px; width: 100%; background: var(--p-accent);
+    transform: scaleX(0); transform-origin: left; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  .job:hover::before { transform: scaleX(1); }
+  [data-career]:has([data-job]:hover) :global([data-bar]) { opacity: 0.25; }
+  [data-career]:has([data-job="Soma"]:hover) :global([data-bar="Soma"]),
+  [data-career]:has([data-job="Onikode"]:hover) :global([data-bar="Onikode"]),
+  [data-career]:has([data-job="UTFPR"]:hover) :global([data-bar="UTFPR"]),
+  [data-career]:has([data-job="DataCamp"]:hover) :global([data-bar="DataCamp"]) { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .job::before { transition: none; } }
+</style>

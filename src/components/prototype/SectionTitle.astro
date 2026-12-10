@@ -1,0 +1,17 @@
+---
+// PROTOTYPE (G, 2026-12-10): a section's <h2>. With tech, React Bits' Tech Text draws over it on wide screens with a
+// mouse and without reduced motion (TechTitle); the h2 itself never leaves the page, and everywhere else it is all
+// there is, with the same look. data-lens-off: the cursor's window (ThemeLens) steps aside over it, so the letters can
+// answer the mouse.
+import TechTitle from './TechTitle';
+interface Props { text: string; class: string; tech?: boolean }
+const { text, class: cls, tech = false } = Astro.props;
+---
+{tech ? (
+  <div data-tech-title data-lens-off class="relative">
+    <h2 class={cls}>{text}</h2>
+    <TechTitle client:media="(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)" text={text} />
+  </div>
+) : (
+  <h2 class={cls}>{text}</h2>
+)}

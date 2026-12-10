@@ -1,0 +1,364 @@
+---
+// PROTOTYPE: the Soma work as one demo client's path through the real platform (2026-12-09 roteiro): funil →
+// a negociação por dentro → proposta → venda → implantação → início. One recording of the flow
+// (SOMA.flow), scrubbed by the reader's scroll in both directions: step n plays chapter n.
+// Wide screens: a big stage. It starts at 70% of the width and grows to the full width over the first part of
+// step 1; the step's text is a small card over the video, in the corner opposite the action. Phones: one block
+// centred on the screen — the video, the rail and the step's card right under them, so text and video are read
+// together. Callouts (the style of step 4's handoff cards) appear while
+// the camera holds still. A rail under the video shows the six steps in two groups, then the repasse.
+// The video only loads when the story gets near; reduced motion shows one still per step, no growth.
+// The repasse is one line + a button after the scroll.
+import Scrolly from './Scrolly.astro';
+import { SOMA } from './content';
+const F = SOMA.flow;
+const J = SOMA.journey;
+const steps = J.steps;
+const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
+const nn = (n: number) => String(n).padStart(2, '0');
+// on its own page (/projetos/...) the story's title is the page's h1
+const { page = false } = Astro.props as { page?: boolean };
+const H = page ? 'h1' : 'h3';
+---
+<article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
+  <p class="text-sm text-pmuted">{SOMA.role}</p>
+  <H class:list={["mt-2 font-pdisplay tracking-tight", page ? "text-3xl font-bold md:text-5xl md:leading-[1.05]" : "text-2xl font-semibold md:text-3xl"]}>{SOMA.title}</H>
+  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{J.lede}</p>
+
+  <Scrolly steps={steps} initial={1} layout="stage">
+    <figure
+      data-soma
+      data-marks={JSON.stringify(F.chapters)}
+      data-duration={F.duration}
+      data-stills={JSON.stringify(F.stills)}
+      data-caps={JSON.stringify(steps.map((s) => s.k))}
+      data-texts={JSON.stringify(steps.map((s) => s.v))}
+      data-corners={JSON.stringify(steps.map((s) => [[0, s.corner], ...(s.moves ?? [])]))}
+    >
+      <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-pline">
+        <img data-soma-still src={F.stills[0].src} alt={F.stills[0].alt} width="1280" height="800" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />
+        <video data-soma-video muted playsinline disablepictureinpicture preload="none" poster={F.poster} aria-hidden="true" tabindex="-1" class="soma-video absolute inset-0 size-full object-cover">
+          <source data-src={F.webm} type="video/webm" />
+          <source data-src={F.mp4} type="video/mp4" />
+        </video>
+        <div aria-hidden="true">
+          {F.callouts.map((c) => (
+            <div class="soma-callout" data-t0={c.t[0]} data-t1={c.t[1]} style={`left:${c.x}%;top:${c.y}%`}>
+              <p class="soma-callout-t">{c.todo && <span class="soma-callout-dot"></span>}{c.title}</p>
+              {c.check && (
+                <p class="soma-callout-c">
+                  <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+                  {c.check}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+        <div data-soma-card data-corner={steps[0].corner} class="soma-card on hidden rounded-xl bg-psurface/95 p-4 shadow-lg ring-1 ring-pline backdrop-blur md:block" aria-hidden="true">
+          <p data-card-n class="font-mono text-xs text-plink">01</p>
+          <p data-card-k class="mt-1 font-pdisplay text-[17px] font-semibold leading-snug">{steps[0].k}</p>
+          <p data-card-v class="mt-1.5 text-[14px] leading-snug text-pmuted">{steps[0].v}</p>
+        </div>
+      </div>
+      <figcaption class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-pmuted">
+        <nav aria-label="Etapas do caminho" class="w-full md:w-auto">
+          <ol class="flex w-full items-center gap-3 md:w-auto md:gap-4">
+            {J.groups.map((g) => (
+              <li class="soma-grp flex min-w-0 flex-1 items-center gap-1.5 md:flex-none" data-g={g.steps.join(',')}>
+                <span class="soma-grp-l">{g.label}</span>
+                <span class="flex flex-1 md:flex-none">
+                  {g.steps.map((n) => (
+                    <button type="button" class="soma-seg" data-go={n} aria-label={`Etapa ${nn(n)}: ${steps[n - 1].k}`}>
+                      <span class="soma-seg-bar"><span class="soma-seg-fill"></span></span>
+                    </button>
+                  ))}
+                </span>
+              </li>
+            ))}
+            <li class="shrink-0"><a href="#soma-repasse" class="soma-grp-l soma-rep inline-flex min-h-6 items-center hover:text-pfg">{J.repasseLabel}</a></li>
+          </ol>
+        </nav>
+        <span class="ml-auto">dados fictícios</span>
+        <button type="button" class="soma-zoom inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-medium text-pfg ring-1 ring-pline hover:bg-pbg" aria-haspopup="dialog">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5M7 4.5v5M4.5 7h5"/></svg>
+          Ampliar
+        </button>
+      </figcaption>
+      <div data-soma-card class="soma-mcard on mt-3 rounded-xl bg-pbg p-4 ring-1 ring-pline md:hidden" aria-hidden="true">
+        <p data-card-n class="font-mono text-xs text-plink">01</p>
+        <p data-card-k class="mt-1 font-pdisplay text-lg font-semibold leading-snug">{steps[0].k}</p>
+        <p data-card-v class="mt-1.5 text-[15px] leading-relaxed text-pmuted">{steps[0].v}</p>
+      </div>
+    </figure>
+  </Scrolly>
+
+  <dialog class="soma-dialog m-auto max-h-[92vh] w-[min(96vw,1280px)] rounded-xl bg-psurface p-0 ring-1 ring-pline backdrop:bg-black/60">
+    <form method="dialog" class="flex items-center gap-3 border-b border-pline px-4 py-2 text-sm">
+      <span class="soma-dialog-title font-medium"></span>
+      <span class="text-pmuted">dados fictícios</span>
+      <button class="ml-auto inline-flex min-h-10 items-center rounded-full px-4 ring-1 ring-pline hover:bg-pbg">Fechar</button>
+    </form>
+    <!-- on phones the frame opens wider than the viewport so the text is readable; drag sideways to see it all -->
+    <div class="max-h-[calc(92vh-6rem)] overflow-auto overscroll-contain md:max-h-[calc(92vh-3.5rem)]">
+      <img class="soma-dialog-img block h-auto w-full min-w-[820px] md:min-w-0" alt="" width="1280" height="800" />
+    </div>
+    <p class="border-t border-pline px-4 py-2 text-[13px] text-pmuted md:hidden">Arraste para os lados para ver a tela inteira.</p>
+  </dialog>
+
+  <div id="soma-repasse" class="mt-8 max-w-2xl scroll-mt-24">
+    <p class="text-[17px] leading-relaxed text-pmuted">{J.repasseLine}</p>
+    <details class="group mt-4">
+      <summary class="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
+        <span class="group-open:hidden">Ver o repasse do franqueado</span><span class="hidden group-open:inline">Esconder o repasse</span>
+      </summary>
+      <figure class="mt-4 overflow-hidden rounded-xl ring-1 ring-pline">
+        <img src="/projetos/soma/story-repasse.webp" alt="Painel do franqueado: repasse do mês pago, calculado a partir dos pagamentos de cada cliente" width="1984" height="1504" loading="lazy" decoding="async" class="block h-auto w-full" />
+        <figcaption class="border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">Painel do franqueado no mês: cada pagamento recebido vira repasse, inclusive a comissão da implantação. Dados fictícios.</figcaption>
+      </figure>
+    </details>
+  </div>
+
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
+    <ul class="flex flex-wrap gap-2">
+      {tags.map((t) => <li class="rounded-full px-2.5 py-1 text-[13px] ring-1 ring-pline">{t}</li>)}
+      {more.length > 0 && <li class="rounded-full px-2.5 py-1 text-[13px] text-pmuted ring-1 ring-pline" title={more.join(', ')}>+{more.length}</li>}
+    </ul>
+    <span class="text-[13px] text-pmuted">{SOMA.private}</span>
+  </div>
+</article>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-soma]').forEach((fig) => {
+    const scrolly = fig.closest<HTMLElement>('[data-scrolly]')!;
+    const visual = fig.closest<HTMLElement>('[data-scrolly-visual]')!;
+    const article = fig.closest('article')!;
+    const video = fig.querySelector<HTMLVideoElement>('[data-soma-video]')!;
+    const still = fig.querySelector<HTMLImageElement>('[data-soma-still]')!;
+    const foot = fig.querySelector<HTMLElement>('figcaption')!;
+    // the step's text: a card over the video (wide) and one under the rail (phones), filled together
+    const cards = [...fig.querySelectorAll<HTMLElement>('[data-soma-card]')];
+    const card = cards[0], mcard = cards[1];
+    const fillText = (el: HTMLElement, n: number) => {
+      el.querySelector('[data-card-n]')!.textContent = String(n).padStart(2, '0');
+      el.querySelector('[data-card-k]')!.textContent = caps[n - 1];
+      el.querySelector('[data-card-v]')!.textContent = texts[n - 1];
+    };
+    const frame = fig.querySelector<HTMLElement>('.soma-frame')!;
+    const callouts = [...fig.querySelectorAll<HTMLElement>('.soma-callout')].map((el) => ({ el, t0: Number(el.dataset.t0), t1: Number(el.dataset.t1) }));
+    const segs = [...fig.querySelectorAll<HTMLButtonElement>('[data-go]')];
+    const groups = [...fig.querySelectorAll<HTMLElement>('.soma-grp')];
+    const ch: number[] = JSON.parse(fig.dataset.marks!);
+    const end = Number(fig.dataset.duration) - 0.05;
+    const stills: { src: string; alt: string }[] = JSON.parse(fig.dataset.stills!);
+    const caps: string[] = JSON.parse(fig.dataset.caps!);
+    const texts: string[] = JSON.parse(fig.dataset.texts!);
+    // per step: [time in the recording, corner] from the step's start; the still is the step's last frame
+    const corners: [number, string][][] = JSON.parse(fig.dataset.corners!);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const wide = matchMedia('(min-width: 768px)');
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    // wide screens: the first LEAD of step 1 grows the stage (the video holds its first frame meanwhile)
+    const LEAD = 0.3, NAV = 64;
+    const lead = () => (wide.matches && !reduce.matches ? LEAD : 0);
+
+    // the stage's full size: the whole width, unless the screen is too short for it; it sticks centred under the nav
+    // phones: the block (video, rail, card) sticks centred in the screen; the card keeps the height of the longest
+    // step's text, so the block never changes size between steps
+    const layout = () => {
+      if (!wide.matches) {
+        fig.style.removeProperty('--stage-w');
+        scrolly.style.removeProperty('--stage-top'); scrolly.style.removeProperty('--stage-hfull');
+        mcard.style.minHeight = '';
+        let tallest = 0;
+        for (let n = 1; n <= caps.length; n++) { fillText(mcard, n); tallest = Math.max(tallest, mcard.offsetHeight); }
+        fillText(mcard, shownN);
+        mcard.style.minHeight = `${tallest}px`;
+        scrolly.style.setProperty('--stage-mtop', `calc(4rem + max(0px, (100svh - 4rem - ${visual.offsetHeight}px) / 2))`);
+        return;
+      }
+      scrolly.style.removeProperty('--stage-mtop');
+      const fh = foot.offsetHeight + 10;
+      const w = Math.min(visual.clientWidth, (innerHeight - NAV - 32 - fh) * 1.6);
+      const h = w / 1.6 + fh;
+      fig.style.setProperty('--stage-w', `${w}px`);
+      scrolly.style.setProperty('--stage-hfull', `${h}px`);
+      scrolly.style.setProperty('--stage-top', `${NAV + Math.max(12, (innerHeight - NAV - h) / 2)}px`);
+    };
+
+    // scroll progress p in [0, steps] -> a time in the recording: step n spans chapter n
+    let P = 0, step = 1, target = ch[0], cur = ch[0], ready = false, raf = 0;
+    const timeAt = (p: number) => {
+      const s = Math.min(ch.length - 1, Math.floor(p));
+      let k = clamp(p - s);
+      if (s === 0 && lead()) k = clamp((p - lead()) / (1 - lead()));
+      const a = ch[s], b = s + 1 < ch.length ? ch[s + 1] : end;
+      return a + (b - a) * k;
+    };
+    // a callout that would cross the frame's right or bottom edge slides back inside it
+    const fitCallouts = () => {
+      const fw = frame.clientWidth, fh = frame.clientHeight;
+      for (const { el } of callouts) {
+        const ox = Math.max(0, el.offsetLeft + el.offsetWidth - (fw - 6));
+        const oy = Math.max(0, el.offsetTop + el.offsetHeight - (fh - 6));
+        el.style.translate = ox || oy ? `${-ox}px ${-oy}px` : '';
+      }
+    };
+    new ResizeObserver(fitCallouts).observe(frame);
+    // the callouts follow the frame on screen
+    const showCallouts = () => {
+      const on = fig.classList.contains('video-on');
+      for (const c of callouts) c.el.classList.toggle('on', on && cur >= c.t0 && cur <= c.t1);
+    };
+    // ease the shown frame towards the scroll's frame, one seek at a time
+    const tick = () => {
+      raf = 0;
+      if (!ready) return;
+      const d = target - cur;
+      cur = Math.abs(d) < 0.03 ? target : cur + d * 0.3;
+      if (!video.seeking && Math.abs(video.currentTime - cur) > 0.02) video.currentTime = cur;
+      showCallouts(); syncCard();
+      if (cur !== target || video.seeking) raf = requestAnimationFrame(tick);
+    };
+    // the step's text card: at a new step, or when the action crosses to its side, it fades out, takes the new
+    // text and corner and fades back in
+    const cornerAt = (n: number) => {
+      const sch = corners[n - 1];
+      if (!fig.classList.contains('video-on')) return sch[sch.length - 1][1];
+      let c = sch[0][1];
+      for (const [t, k] of sch) if (cur >= t) c = k;
+      return c;
+    };
+    let shownN = 1, shownC = card.dataset.corner!, swapping = false;
+    const fillCard = () => {
+      swapping = false;
+      shownN = step; shownC = cornerAt(step);
+      for (const c of cards) { fillText(c, shownN); c.classList.remove('swap'); }
+      card.dataset.corner = shownC;
+    };
+    const syncCard = () => {
+      if (swapping || (step === shownN && cornerAt(step) === shownC)) return;
+      if (reduce.matches) { fillCard(); return; }
+      swapping = true;
+      // a corner change only moves the card over the video; the card under the rail stays put
+      for (const c of step === shownN ? [card] : cards) c.classList.add('swap');
+      window.setTimeout(fillCard, 160);
+    };
+    const render = () => {
+      const motion = !reduce.matches, L = lead();
+      const g = L ? clamp(P / L) : 1;
+      fig.style.setProperty('--gs', String(0.7 + 0.3 * (1 - (1 - g) ** 3)));
+      const s = stills[step - 1];
+      if (still.dataset.step !== String(step)) { still.dataset.step = String(step); still.src = s.src; still.alt = s.alt; }
+      fig.classList.toggle('video-on', motion && ready);
+      syncCard();
+      card.classList.toggle('on', !L || P >= L * 0.85);
+      mcard.classList.add('on');
+      for (const b of segs) {
+        const n = Number(b.dataset.go);
+        b.style.setProperty('--f', String(clamp(P - (n - 1))));
+        if (n === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      }
+      for (const gr of groups) gr.toggleAttribute('data-on', gr.dataset.g!.split(',').includes(String(step)));
+      if (motion) { target = timeAt(P); if (!raf) raf = requestAnimationFrame(tick); }
+      showCallouts();
+    };
+    scrolly.addEventListener('scrolly', ((e: CustomEvent<{ p: number; step: number }>) => {
+      P = e.detail.p; step = e.detail.step; render();
+    }) as EventListener);
+    reduce.addEventListener('change', render);
+    const relayout = () => { layout(); render(); };
+    addEventListener('resize', relayout);
+    wide.addEventListener('change', relayout);
+    layout();
+    document.fonts?.ready.then(relayout);
+
+    // the rail: a step's mark scrolls the page to where that step begins (step 1: once the stage has grown)
+    segs.forEach((b) => b.addEventListener('click', () => {
+      const n = Number(b.dataset.go);
+      scrolly.dispatchEvent(new CustomEvent('scrolly:go', { detail: { step: n, at: n === 1 ? lead() + 0.02 : 0.02 } }));
+    }));
+
+    // load the recording only when the story gets near (and never with reduced motion)
+    const load = () => {
+      if (video.dataset.loaded) return;
+      video.dataset.loaded = '1';
+      video.querySelectorAll<HTMLSourceElement>('source').forEach((s) => { s.src = s.dataset.src!; });
+      video.preload = 'auto';
+      video.load();
+      video.addEventListener('loadeddata', () => {
+        // some mobile browsers only paint a seeked frame after the video has played once
+        video.play().then(() => video.pause()).catch(() => {}).finally(() => {
+          ready = true; cur = timeAt(P); video.currentTime = cur; render();
+        });
+      }, { once: true });
+    };
+    new IntersectionObserver((es, io) => {
+      if (es.some((e) => e.isIntersecting) && !reduce.matches) { load(); io.disconnect(); }
+    }, { rootMargin: '800px 0px' }).observe(fig);
+    scrolly.dispatchEvent(new Event('scrolly:ask'));
+
+    // "Ampliar" (or a tap on the frame) opens the current frame big: the video's frame, or the step's still
+    const dlg = article.querySelector<HTMLDialogElement>('.soma-dialog')!;
+    const big = dlg.querySelector<HTMLImageElement>('.soma-dialog-img')!;
+    let url = '';
+    const open = async () => {
+      if (url) { URL.revokeObjectURL(url); url = ''; }
+      big.alt = stills[step - 1].alt;
+      if (fig.classList.contains('video-on') && video.videoWidth) {
+        const c = document.createElement('canvas');
+        c.width = video.videoWidth; c.height = video.videoHeight;
+        c.getContext('2d')!.drawImage(video, 0, 0);
+        const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+        if (blob) { url = URL.createObjectURL(blob); big.src = url; } else big.src = stills[step - 1].src;
+      } else big.src = stills[step - 1].src;
+      dlg.querySelector<HTMLElement>('.soma-dialog-title')!.textContent = caps[step - 1];
+      dlg.showModal();
+    };
+    article.querySelector('.soma-zoom')!.addEventListener('click', open);
+    frame.addEventListener('click', open);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  });
+</script>
+<style is:global>
+  .soma-video { opacity: 0; transition: opacity .4s ease; }
+  [data-soma].video-on .soma-video { opacity: 1; }
+  .soma-frame { container-type: inline-size; }
+  /* wide screens: the stage grows with the scroll (--gs, 0.7 -> 1) up to its full width (--stage-w) */
+  @media (min-width: 768px) {
+    [data-soma] { width: calc(var(--stage-w, 100%) * var(--gs, 1)); margin-inline: auto; }
+  }
+
+  /* the step's text card over the video, in the corner opposite the action */
+  .soma-card { position: absolute; z-index: 6; width: min(34%, 19rem); pointer-events: none; }
+  .soma-card, .soma-mcard { opacity: 0; transform: translateY(.5rem); transition: opacity .25s ease, transform .25s ease; }
+  .soma-card.on, .soma-mcard.on { opacity: 1; transform: none; }
+  .soma-card.on.swap, .soma-mcard.on.swap { opacity: 0; transform: translateY(.35rem); transition-duration: .15s; }
+  .soma-card[data-corner="bl"] { left: 2.5%; bottom: 3.5%; }
+  .soma-card[data-corner="br"] { right: 2.5%; bottom: 3.5%; }
+  .soma-card[data-corner="tl"] { left: 2.5%; top: 3.5%; }
+  .soma-card[data-corner="tr"] { right: 2.5%; top: 3.5%; }
+
+  /* callouts: drawn like the handoff cards of step 4, so they read as part of the recording (light in both themes) */
+  .soma-callout { position: absolute; z-index: 5; width: max-content; max-width: 36%; pointer-events: none;
+    padding: .5em .8em .55em; border-radius: .6em; background: #fff; color: #111827;
+    box-shadow: 0 .5em 1.5em rgb(15 23 42 / .2), 0 0 0 1px rgb(15 23 42 / .08);
+    font-size: clamp(10px, 1.5cqw, 14px); line-height: 1.25;
+    opacity: 0; transform: translateY(.4em) scale(.97); transform-origin: top left;
+    transition: opacity .25s ease, transform .25s ease; }
+  .soma-callout.on { opacity: 1; transform: none; }
+  /* phones: a readable floor for the text (the callouts never overlap: one at a time) */
+  @container (max-width: 560px) { .soma-callout { max-width: 60%; font-size: 12px; padding: .45em .7em .5em; } }
+  .soma-callout-t { font-weight: 700; }
+  .soma-callout-dot { display: inline-block; width: .55em; height: .55em; margin-right: .45em; border-radius: 999px; background: #f59e0b; vertical-align: .08em; }
+  .soma-callout-c { margin-top: .2em; display: flex; align-items: center; gap: .35em; color: #15803d; font-weight: 600; }
+
+  /* the rail: one bar per step, filled by the scroll; the group of the current step is highlighted */
+  .soma-grp-l { font-weight: 500; transition: color .2s ease; }
+  .soma-grp[data-on] .soma-grp-l { color: var(--color-pfg); }
+  .soma-seg { display: inline-flex; flex: 1; align-items: center; height: 1.5rem; padding: 0 .15rem; cursor: pointer; border-radius: .25rem; }
+  .soma-seg:focus-visible { outline: 2px solid var(--color-plink); outline-offset: 1px; }
+  .soma-seg-bar { position: relative; display: block; width: 100%; min-width: .75rem; height: .3rem; overflow: hidden; border-radius: 999px; background: var(--color-pline); }
+  @media (min-width: 768px) { .soma-seg { flex: none; } .soma-seg-bar { width: 2rem; } }
+  .soma-seg-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--color-plink); transform-origin: left; transform: scaleX(var(--f, 0)); }
+  .soma-seg[aria-current] .soma-seg-bar { box-shadow: 0 0 0 1px var(--color-plink); }
+  .soma-rep::after { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-left: .4rem; border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor; }
+</style>

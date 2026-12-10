@@ -1,0 +1,42 @@
+---
+// PROTOTYPE (G, 2026-12-09): the page around a project's full story (/projetos/soma, /projetos/tcc). Same header as
+// the home (its links go back to the home's sections), a way back to the projects, the story, the other project, and
+// the footer. Since 2026-12-10 the home is / (it was /prototipo) and these pages are indexable like it.
+import './prototype.css';
+import GHeader from './GHeader.astro';
+import SiteHead from './SiteHead.astro';
+import { PROFILE } from './content';
+interface Props { title: string; description: string; next: { href: string; label: string } }
+const { title, description, next } = Astro.props;
+const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
+const HOME = '/';
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <SiteHead title={`${title} · ${PROFILE.name}`} description={description} />
+    <!-- the page transition needs the cover in the first paint -->
+    <link rel="expect" href="#cover-ready" blocking="render" />
+  </head>
+  <body class="antialiased">
+    <div data-a-root class="relative min-h-screen bg-pbg font-pbody text-pfg" style={`--p-display:${A4.display};--p-body:${A4.body}`}>
+      <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">Pular para o conteúdo</a>
+      <GHeader base={HOME} />
+      <main id="conteudo" class="mx-auto max-w-5xl px-4 pb-20 pt-6 md:px-6 md:pt-10">
+        <a href={`${HOME}#projetos`} class="-ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 text-sm text-pmuted hover:text-pfg"><span aria-hidden="true">←</span> Todos os projetos</a>
+        <slot name="cover" />
+        <div class="mt-6 md:mt-8"><slot /></div>
+        <nav aria-label="Outro projeto" class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-pline pt-8">
+          <a href={`${HOME}#projetos`} class="inline-flex min-h-10 items-center text-sm text-pmuted hover:text-pfg">Voltar para a página inicial</a>
+          <a href={next.href} class="group inline-flex min-h-10 flex-col items-end">
+            <span class="text-[13px] text-pmuted">Próximo projeto</span>
+            <span class="font-pdisplay text-lg font-semibold group-hover:text-plink">{next.label} <span aria-hidden="true">→</span></span>
+          </a>
+        </nav>
+      </main>
+      <footer class="border-t border-pline py-8 text-center text-[13px] text-pmuted">
+        {PROFILE.name} · {PROFILE.location} · <a href={`mailto:${PROFILE.email}`} class="hover:text-pfg">{PROFILE.email}</a>
+      </footer>
+    </div>
+  </body>
+</html>

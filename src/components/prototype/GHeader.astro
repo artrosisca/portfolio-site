@@ -1,0 +1,30 @@
+---
+// PROTOTYPE (G, 2026-12-09): the header shared by G's home and the project pages. Wide screens: the section links
+// (the home lights the one in view) and Currículo. Phones and tablets: the staggered menu (NavMenu), whose code
+// loads only once it is displayed (client:visible on a box hidden from md up), so wide screens never fetch it, unless
+// ?menu=staggered asks for it there too (2026-12-10, to try it on a desktop; prototype.css + SiteHead). base = '' on the home, '/' on a project page (the links go back to the home).
+import { PROFILE, NAV } from './content';
+import NavMenu from './NavMenu';
+// wide: the home's wider page (round 15, 2026-12-10); the project pages keep their narrower column
+interface Props { base?: string; wide?: boolean }
+const { base = '', wide = false } = Astro.props;
+const items = NAV.map((n) => ({ label: n.label, href: `${base}${n.href}` }));
+const links = [
+  { label: 'Currículo PDF', href: PROFILE.cv },
+  { label: 'GitHub', href: PROFILE.github },
+  { label: 'LinkedIn', href: PROFILE.linkedin },
+  { label: 'E-mail', href: `mailto:${PROFILE.email}` },
+];
+---
+<header class="sticky top-0 z-40 border-b border-pline bg-pbg/85 backdrop-blur">
+  <nav aria-label="Principal" class:list={['mx-auto flex h-16 items-center justify-between', wide ? 'max-w-[96rem] px-5 md:px-10 xl:px-14' : 'max-w-5xl px-4 md:px-6']}>
+    <a href={base || '#'} class="font-pdisplay font-semibold tracking-tight">{PROFILE.name}</a>
+    <div class="flex items-center gap-1 text-sm">
+      <span data-nav-wide class="hidden items-center gap-1 md:flex">
+        {items.map((n) => <a href={n.href} data-a-nav class="relative rounded-md px-3 py-2 text-pmuted transition-colors hover:text-pfg [&.on]:text-pfg after:absolute after:inset-x-3 after:-bottom-[13px] after:h-0.5 after:origin-left after:scale-x-0 after:bg-paccent after:transition-transform [&.on]:after:scale-x-100">{n.label}</a>)}
+      </span>
+      <a href={PROFILE.cv} data-nav-wide class="ml-2 hidden min-h-10 items-center rounded-md px-3 text-pmuted hover:text-pfg md:inline-flex">Currículo</a>
+      <div data-nav-staggered class="md:hidden"><NavMenu client:visible items={items} links={links} /></div>
+    </div>
+  </nav>
+</header>

@@ -1,0 +1,58 @@
+---
+// PROTOTYPE (throwaway, branch prototype/clean-portfolio): three variants of the calm, recruiter-first PT home,
+// switchable via ?variant=A|B|C and the floating bar. Question: are the look and the hierarchy right?
+// 2026-12-10: G is now the real home at /; this page only keeps the variants for reference.
+import '@/components/prototype/prototype.css';
+import VariantA from '@/components/prototype/VariantA.astro';
+import Home from '@/components/prototype/Home.astro';
+import VariantB from '@/components/prototype/VariantB.astro';
+import VariantC from '@/components/prototype/VariantC.astro';
+import PrototypeSwitcher from '@/components/prototype/PrototypeSwitcher.astro';
+
+// round 2: A's layout in four font pairings (display / body); B and C stay for reference
+const FONTS = [
+  { key: 'A1', name: 'Geist', display: '"Geist Variable"', body: '"Geist Variable"' },
+  { key: 'A2', name: 'Space Grotesk + Inter', display: '"Space Grotesk Variable"', body: '"Inter Variable"' },
+  { key: 'A3', name: 'Sora + Inter', display: '"Sora Variable"', body: '"Inter Variable"' },
+  { key: 'A4', name: 'Bricolage + Geist', display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' },
+];
+// round 3: A4's fonts, personality in different places
+const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
+// round 4 (converged): typographic hero, replay as the TCC centrepiece
+const FINAL = { key: 'F', name: 'F · fase 1 da crítica (estático)' };
+// round 6: the projects told by scroll (scrollytelling), details only on demand
+const STORY = { key: 'G', name: 'G · scrollytelling nos projetos' };
+const PERSONALITY = [
+  { key: 'P4', name: 'Linha 541 ao vivo', hero: 'replay' },
+  { key: 'P1', name: 'Linha 541 no topo', hero: 'linha' },
+  { key: 'P2', name: 'Sala acesa', hero: 'sala' },
+  { key: 'P3', name: 'Tipográfico', hero: 'tipo' },
+] as const;
+const VARIANTS = [
+  STORY,
+  FINAL,
+  ...PERSONALITY.map(({ key, name }) => ({ key, name })),
+  ...FONTS.map(({ key, name }) => ({ key, name: `Clássico · ${name}` })),
+  { key: 'B', name: 'Coluna fixa' },
+  { key: 'C', name: 'Trabalho primeiro' },
+];
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Protótipo · Arthur Rosisca</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="antialiased">
+    <Home vkey="G" />
+    <VariantA vkey="F" hero="tipo" projectReplay {...A4} />
+    {PERSONALITY.map((v) => <VariantA vkey={v.key} hero={v.hero} {...A4} />)}
+    {FONTS.map((f) => <VariantA vkey={f.key} display={f.display} body={f.body} />)}
+    <VariantB />
+    <VariantC />
+    {import.meta.env.DEV && <PrototypeSwitcher variants={VARIANTS} />}
+  </body>
+</html>

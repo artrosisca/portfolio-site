@@ -1,0 +1,1004 @@
+---
+// PROTOTYPE: the TCC told as one real day of buses drawn as trails (2026-12-09 "trilhas", in the style of deck.gl's
+// TripsLayer): the reader's scroll moves the clock, in both directions. Everything drawn is real GPS data
+// (tcc-trilhas.json + public/projetos/tcc/trilhas.bin, built by scripts/prep-tcc-trilhas.py from ~/GIT/tcc-urbs).
+// There is no base map: the streets are the faint trails of every bus.
+//  1 the city waking up, 4h to 7h;  2 line 050 among all the others;  3 the camera follows bus JB609 stop by stop;
+//  4 where it left the route (no signal, then off the route in red);  5 what goes to the inspector;
+//  6-8 the method, on the same bus: its readings matched onto the street (map matching), a time for each stop
+//      (interpolation), and the week's mean time of each stretch of the line.
+// Then the finding itself, as the card an inspector would get, with its small map.
+// The map is light on the light theme and dark on the dark one (colours in --tcc-* on [data-tcc]).
+// Layout like the Soma story: a big stage on wide screens (it grows over the first part of step 1, the step's text
+// is a card in a corner and the camera frames the rest), and on phones one block centred on the screen — the
+// square map, the rail and the step's card right under them. Callouts are pinned to places on the map.
+// The trails are drawn with WebGL2; the route, the stops and the bus with a 2D canvas over it. The data only loads
+// when the story gets near. Reduced motion (or no WebGL2): one still per step, no animation.
+import Scrolly from './Scrolly.astro';
+import ChapterVideo from './ChapterVideo.astro';
+import { TCC } from './content';
+import D from './tcc-trilhas.json';
+import { makeTrack, OFF } from './tcc-hero';
+
+const T = TCC.trilhas;
+const F = D.facts;
+const HOUR = 3600;
+const hm = (t: number) => `${Math.floor(t / HOUR)}h${String(Math.floor((t % HOUR) / 60)).padStart(2, '0')}`;
+const km = (m: number) => `${(m / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`;
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const words = ['nenhuma', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
+const stop = (q: number) => D.stops.find((s) => s.seq === q)!;
+const short = (name: string) => name.split(' - ')[0].split(' (')[0];
+
+// the step texts take their numbers from the data
+const nStops = F.stopsNoPass.filter((q) => q !== F.stopsTotal).length;
+const noPass = `${words[nStops] ?? nStops} paradas${F.stopsNoPass.includes(F.stopsTotal) ? ` e o ${D.line.to}` : ''}`;
+const gapMin = Math.round((F.gap[1] - F.gap[0]) / 60);
+const frozenMin = Math.round((F.frozen[1] - F.frozen[0]) / 60);
+// the method steps (6-8): the stretch 12h19-12h26 of the same trip, and the week of the line
+const MM = D.mm, PF = D.perf;
+const hms = (t: number) => `${hm(t)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+const min1 = (sec: number) => (sec / 60).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const slowSeg = PF.seg.find((q) => q[0] === PF.slow)!;
+// (one division per line: the Astro compiler takes two slashes on a line with a template string for a regex)
+const mins = (sec: number) => Math.round(sec / 60);
+const tokens: Record<string, string> = {
+  day: cap(D.dayLabel), bus: D.hero.id, gapMin: String(gapMin), maxKm: km(F.maxDist),
+  stopsNoPass: noPass, lastPassed: String(Math.min(...F.stopsNoPass) - 1),
+  mmFrom: hm(MM.fixes[0][2]), mmTo: hm(MM.fixes[MM.fixes.length - 1][2]), mmN: String(MM.fixes.length),
+  weekTrips: PF.trips.toLocaleString('pt-BR'), slowFrom: short(stop(PF.slow).name), slowMin: min1(slowSeg[1]),
+  wholeMean: String(mins(PF.whole.mean)), wholeHero: `${mins(PF.whole.hero)} min`,
+};
+const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => tokens[k]);
+const steps = T.steps.map((s) => ({ ...s, v: fill(s.v) }));
+const nn = (n: number) => String(n).padStart(2, '0');
+
+// the clock of each step (seconds since midnight): the scroll runs from the first to the second
+const CLOCK: [number, number][] = [
+  [4 * HOUR, 7 * HOUR],
+  [11 * HOUR + 20 * 60, F.tripStart],
+  [F.tripStart, F.gap[0]],
+  [F.gap[0], F.back + 45],
+  [F.back + 45, F.back + 45],
+  [F.back + 45, F.back + 45],
+  [F.back + 45, F.back + 45],
+  [F.back + 45, F.back + 45],
+];
+const pAt = (n: number, t: number) => n - 1 + (t - CLOCK[n - 1][0]) / (CLOCK[n - 1][1] - CLOCK[n - 1][0]);
+const fixAt = (t: number) => D.hero.fixes.find((f) => f[2] === t)!;
+const farFix = D.hero.fixes.find((f) => f[0] === F.far[0] && f[1] === F.far[1])!;
+const gapFix = fixAt(F.gap[0]), backFix = fixAt(F.back), frozenFix = fixAt(F.frozen[0]);
+const s1 = stop(1), s14 = stop(14), s33 = stop(33), sEnd = stop(F.stopsTotal);
+const track = makeTrack(D, F.tripStart - 60, F.back);
+// step 6: the first reading, the straight line between two readings that cuts the bend the most (its middle is the
+// farthest from the street), and the last reading once on the street
+const mf = MM.fixes, f0 = mf[0], fl = mf[mf.length - 1];
+const nearPath = (x: number, y: number) => Math.min(...MM.path.map(([px, py]) => Math.hypot(px - x, py - y)));
+const chord = mf.slice(1).map((b, i) => [(mf[i][0] + b[0]) / 2, (mf[i][1] + b[1]) / 2]).sort((a, b) => nearPath(b[0], b[1]) - nearPath(a[0], a[1]))[0];
+// step 7: each stop of the stretch with its time; the estimated one also names the two readings around it
+const around = (t: number) => [mf.filter((q) => q[2] < t).at(-1)![2], mf.find((q) => q[2] > t)![2]];
+// step 8: the slowest stretch, at its middle on the route
+const slowMid = track.routeAt((stop(PF.slow).s + stop(PF.slow + 1).s) / 2);
+
+// callouts pinned to the map: [x, y] in metres (or the bus itself), shown while the scroll is inside p; the card
+// sits on the side `dir` of the place (ne by default) unless that crosses the frame's edge
+type Callout = {
+  title: string; sub?: string; at: number[] | 'hero'; p: [number, number]; tone?: 'alert' | 'tag'; dyn?: 'gap';
+  dir?: 'ne' | 'nw' | 'se' | 'sw'; wideOnly?: boolean; pPhone?: [number, number];
+};
+const callouts: Callout[] = [
+  { title: short(s1.name), at: [s1.x, s1.y], p: [1.4, 2.1], dir: 'se' },
+  { title: short(sEnd.name), at: [sEnd.x, sEnd.y], p: [1.46, 2.1] },
+  { title: `Ônibus ${D.hero.id}`, at: 'hero', p: [1.6, 3], tone: 'tag' },
+  { title: short(s14.name), sub: `passou às ${hm(s14.pass!)}`, at: [s14.x, s14.y], p: [pAt(3, s14.pass! - 20), pAt(3, s14.pass! + 480)], dir: 'se' },
+  { title: short(s33.name), sub: `passou às ${hm(s33.pass!)}`, at: [s33.x, s33.y], p: [pAt(3, s33.pass! - 20), pAt(3, s33.pass! + 480)], dir: 'se' },
+  // phones: only while the signal is missing (later the map is too small for it beside the others)
+  { title: 'Sem sinal de GPS', sub: 'há 1 min', at: [gapFix[0], gapFix[1]], p: [3.01, 4.02], dyn: 'gap', pPhone: [3.01, pAt(4, F.gap[1] + 60)] },
+  { title: 'Fora da rota, segundo a URBS', sub: `a ${km(F.maxDist)} do trajeto`, at: F.far, p: [pAt(4, farFix[2]), 5.04], tone: 'alert', dir: 'sw' },
+  // phones: left out, there is no room for it beside the one above
+  { title: `Posição parada por ${frozenMin} min`, at: [frozenFix[0], frozenFix[1]], p: [pAt(4, F.frozen[0] + 120), 4.02], wideOnly: true },
+  { title: 'De volta ao trajeto', sub: hm(F.back), at: [backFix[0], backFix[1]], p: [pAt(4, F.back), 4.02] },
+  { title: 'Sem passagem', sub: cap(noPass), at: [sEnd.x, sEnd.y], p: [4.3, 5.04], tone: 'alert' },
+  { title: 'Leitura de GPS', sub: hms(f0[2]), at: [f0[0], f0[1]], p: [5.3, 5.56] },
+  { title: 'Em linha reta, corta a curva', at: chord, p: [5.36, 5.6], dir: 'se' },
+  { title: 'Na rua do trajeto', at: [fl[3], fl[4]], p: [5.82, 6.04] },
+  // step 7: the first stop (a reading nearby) and the estimated one; the others sit too close to them for a card
+  ...MM.stops.map((q, i) => ({ q, i })).filter(({ q, i }) => i === 0 || !q.near).map(({ q, i }): Callout => {
+    const s = stop(q.seq), [a, b] = around(q.t);
+    return {
+      title: short(s.name), at: [s.x, s.y], p: [6.14 + i * 0.14, 7.04], dir: q.near ? 'ne' : 'se',
+      sub: q.near ? `${hms(q.t)} · leitura a ${q.d} m` : `${hms(q.t)}, estimado entre as leituras de ${hms(a)} e ${hms(b)}`,
+    };
+  }),
+  { title: `Saída do ${short(stop(PF.slow).name)}`, sub: `${min1(slowSeg[1])} min em média`, at: slowMid, p: [7.45, 8.1] },
+];
+
+// the end of the trip, where the finding is: the last stops and the detour
+const bbox = (pts: number[][], pad: number) => [
+  Math.min(...pts.map((p) => p[0])) - pad, Math.min(...pts.map((p) => p[1])) - pad,
+  Math.max(...pts.map((p) => p[0])) + pad, Math.max(...pts.map((p) => p[1])) + pad,
+];
+const FISCAL = bbox([
+  ...D.stops.filter((s) => s.seq >= 38).map((s) => [s.x, s.y]),
+  ...D.hero.fixes.filter((f) => f[2] >= F.gap[0] && f[2] <= F.back).map((f) => [f[0], f[1]]),
+], 250);
+
+const okSegs = PF.seg.filter(([a, , n]) => n >= PF.minN && D.stops.some((q) => q.seq === a + 1));
+const lo = Math.min(...okSegs.map((q) => q[1])), hi = Math.max(...okSegs.map((q) => q[1]));
+const perf = PF.seg.filter(([a]) => D.stops.some((q) => q.seq === a) && D.stops.some((q) => q.seq === a + 1)).map(([a, mean, n]) => ({
+  s0: stop(a).s, s1: stop(a + 1).s, ok: n >= PF.minN, k: n >= PF.minN ? (mean - lo) / (hi - lo) : 0,
+}));
+const stills = steps.map((_, i) => ({ w: `/projetos/tcc/trilhas-${i + 1}.webp`, m: `/projetos/tcc/trilhas-${i + 1}-m.webp` }));
+const cfg = {
+  caps: steps.map((s) => s.k), texts: steps.map((s) => s.v), tags: steps.map((s) => s.tag ?? ''), corners: steps.map((s) => s.corner),
+  clock: CLOCK, callouts: callouts.map(({ at, p, dyn, dir, wideOnly, pPhone }) => ({ at, p, dyn, dir, wideOnly, pPhone })), fiscal: FISCAL,
+  gap: F.gap, gapMin, noPass: F.stopsNoPass, terminals: [1, 14, F.stopsTotal],
+  t0: F.tripStart - 60, t1: F.back, stills, bin: '/projetos/tcc/trilhas.bin',
+  mm: { box: MM.box, fixes: MM.fixes, path: MM.path, stops: MM.stops.map((q) => ({ near: q.near, x: stop(q.seq).x, y: stop(q.seq).y })), around: around(MM.stops.find((q) => !q.near)!.t) },
+  perf,
+};
+
+// the finding's small map: the end of the trip, drawn from the same track
+const MW = 480, sc = MW / (FISCAL[2] - FISCAL[0]), MH = Math.round((FISCAL[3] - FISCAL[1]) * sc);
+const mp = (p: number[]) => `${((p[0] - FISCAL[0]) * sc).toFixed(1)},${((p[1] - FISCAL[1]) * sc).toFixed(1)}`;
+const poly = (pts: number[][]) => 'M' + pts.map(mp).join('L');
+const miniTrack = track.upTo(F.back + 1);
+const miniStops = D.stops.filter((s) => s.seq >= 36);
+const miniOff = track.fx.filter((f) => f.f & OFF);
+
+const facts = [
+  ['Linha', `${D.line.code} · ${D.line.name}`],
+  ['Ônibus', D.hero.id],
+  ['Dia', D.dayLabel],
+  ['Fora do trajeto', `${hm(F.off[0])} às ${hm(F.off[1])}, até ${km(F.maxDist)}`],
+  ['Marcação da URBS', `“fora da rota” em ${F.urbs[0]} de ${F.urbs[1]} leituras`],
+  ['Antes disso', `${gapMin} min sem sinal de GPS`],
+  ['Sem passagem', cap(noPass)],
+];
+const tags = TCC.tags.slice(0, 5), more = TCC.tags.slice(5);
+// on its own page (/projetos/...) the story's title is the page's h1
+const { page = false } = Astro.props as { page?: boolean };
+const H = page ? 'h1' : 'h3';
+---
+<article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
+  <p class="text-sm text-pmuted">{TCC.role}</p>
+  <H class:list={["mt-2 font-pdisplay tracking-tight", page ? "text-3xl font-bold md:text-5xl md:leading-[1.05]" : "text-2xl font-semibold md:text-3xl"]}>{TCC.title}</H>
+  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{T.lede}</p>
+
+  <Scrolly steps={steps} initial={1} layout="stage">
+    <figure data-tcc data-cfg={JSON.stringify(cfg)}>
+      <div
+        class="tcc-frame relative aspect-square overflow-hidden rounded-xl ring-1 ring-pline md:aspect-[16/10]"
+        role="img"
+        aria-label={`Mapa de Curitiba desenhado só com o GPS dos ônibus, ${D.dayLabel}: a cidade das 4h às 7h, a linha ${D.line.code} e o ônibus ${D.hero.id} saindo do trajeto entre ${hm(F.off[0])} e ${hm(F.off[1])}`}
+      >
+        <picture>
+          <source data-still-w media="(min-width: 768px)" srcset={stills[0].w} width="1600" height="1000" />
+          <img data-still src={stills[0].m} alt="" width="930" height="930" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />
+        </picture>
+        <canvas data-under class="tcc-live absolute inset-0 size-full" aria-hidden="true"></canvas>
+        <canvas data-gl class="tcc-live absolute inset-0 size-full" aria-hidden="true"></canvas>
+        <canvas data-ov class="tcc-live absolute inset-0 size-full" aria-hidden="true"></canvas>
+        <div class="tcc-live" aria-hidden="true">
+          <div data-clock class="tcc-clock pointer-events-none absolute left-[2.5%] top-[3.5%] z-[4]">
+            <span data-clock-t class="block font-mono text-[22px] font-semibold leading-none tabular-nums md:text-[34px]">4h00</span>
+            <span class="mt-1.5 block text-[12px] md:text-[13px]">{D.dayLabel}</span>
+          </div>
+          <ul data-leg="trip" class="tcc-legend pointer-events-none absolute bottom-[3.5%] right-[2.5%] z-[4] flex flex-col items-end gap-1">
+            <li class="tcc-leg-wide"><span class="tcc-key tcc-key-route"></span>trajeto oficial</li>
+            <li><span class="tcc-key tcc-key-bus"></span>ônibus {D.hero.id}</li>
+            <li><span class="tcc-key tcc-key-off"></span>fora do trajeto</li>
+            <li><span class="tcc-key tcc-key-gap"></span>sem sinal</li>
+          </ul>
+          <ul data-leg="mm" class="tcc-legend pointer-events-none absolute bottom-[3.5%] right-[2.5%] z-[4] flex flex-col items-end gap-1">
+            <li><span class="tcc-key tcc-key-dot"></span>leitura de GPS</li>
+            <li><span class="tcc-key tcc-key-bus"></span>na rua</li>
+            <li><span class="tcc-key tcc-key-stop"></span>leitura perto</li>
+            <li><span class="tcc-key tcc-key-est"></span>estimada</li>
+          </ul>
+          <ul data-leg="perf" class="tcc-legend pointer-events-none absolute bottom-[3.5%] right-[2.5%] z-[4] flex flex-col items-end gap-1">
+            <li><span class="tcc-key tcc-key-ramp"></span>tempo médio: rápido → demorado</li>
+            <li><span class="tcc-key tcc-key-few"></span>menos de {PF.minN} viagens</li>
+          </ul>
+          {callouts.map((c) => (
+            <div class:list={['tcc-pin', c.tone && `tcc-pin-${c.tone}`]}>
+              <div class="tcc-callout">
+                <p class="tcc-callout-t">{c.title}</p>
+                {c.sub && <p class="tcc-callout-s">{c.sub}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div data-tcc-card data-corner={steps[0].corner} class="tcc-card on hidden rounded-xl bg-psurface/95 p-4 shadow-lg ring-1 ring-pline backdrop-blur md:block" aria-hidden="true">
+          <p data-card-n class="font-mono text-xs text-plink">01</p>
+          <p data-card-k class="mt-1 font-pdisplay text-[17px] font-semibold leading-snug">{steps[0].k}</p>
+          <p data-card-tag class="tcc-tag mt-1.5" hidden></p>
+          <p data-card-v class="mt-1.5 text-[14px] leading-snug text-pmuted">{steps[0].v}</p>
+        </div>
+      </div>
+      <figcaption class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-pmuted">
+        <nav aria-label="Etapas da história" class="w-full md:w-auto">
+          <ol class="tcc-rail flex w-full gap-2.5 md:w-auto md:items-center md:gap-4">
+            {T.groups.map((g) => (
+              <li class="tcc-grp" data-g={g.steps.join(',')} style={`--n:${g.steps.length}`}>
+                <span class="tcc-grp-l">{g.label}</span>
+                <span class="flex flex-1 md:flex-none">
+                  {g.steps.map((n) => (
+                    <button type="button" class="tcc-seg" data-go={n} aria-label={`Etapa ${nn(n)}: ${steps[n - 1].k}`}>
+                      <span class="tcc-seg-bar"><span class="tcc-seg-fill"></span></span>
+                    </button>
+                  ))}
+                </span>
+              </li>
+            ))}
+            <li class="tcc-railend shrink-0"><a href="#tcc-achado" class="tcc-grp-l tcc-end inline-flex min-h-6 items-center hover:text-pfg">{T.railEnd}</a></li>
+          </ol>
+        </nav>
+        <span class="ml-auto hidden md:inline">dados reais do GPS da URBS</span>
+      </figcaption>
+      <div data-tcc-card class="tcc-mcard on mt-3 rounded-xl bg-pbg p-4 ring-1 ring-pline md:hidden" aria-hidden="true">
+        <p data-card-n class="font-mono text-xs text-plink">01</p>
+        <p data-card-k class="mt-1 font-pdisplay text-lg font-semibold leading-snug">{steps[0].k}</p>
+        <p data-card-tag class="tcc-tag mt-1.5" hidden></p>
+        <p data-card-v class="mt-1.5 text-[15px] leading-relaxed text-pmuted">{steps[0].v}</p>
+      </div>
+    </figure>
+  </Scrolly>
+
+  <section id="tcc-achado" class="mt-10 scroll-mt-24" aria-labelledby="tcc-achado-t">
+    <p class="text-sm font-medium text-plink">{T.achadoLabel}</p>
+    <div class="mt-3 overflow-hidden rounded-xl bg-pbg ring-1 ring-pline md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <figure class="tcc-mini flex flex-col justify-center">
+        <svg viewBox={`0 0 ${MW} ${MH}`} class="block h-auto w-full" role="img" aria-label={`O fim da viagem do ônibus ${D.hero.id}: em vermelho, o trecho fora do trajeto; tracejado, sem sinal; os anéis vermelhos são as paradas sem passagem`}>
+          <path d={poly(D.route)} fill="none" style="stroke:var(--tcc-route)" stroke-width="2.5" stroke-linejoin="round" />
+          {miniTrack.filter((q) => !q.dashed).map((q) => <path d={poly(q.pts)} fill="none" style="stroke:var(--tcc-bg)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />)}
+          {miniTrack.map((q) => (
+            <path d={poly(q.pts)} fill="none" style={`stroke:var(${q.red ? '--tcc-red' : q.dashed ? '--tcc-grey' : '--tcc-bus'})`} stroke-width={q.dashed ? 2 : 3.5} stroke-dasharray={q.dashed ? '6 6' : undefined} stroke-linecap="round" stroke-linejoin="round" />
+          ))}
+          {miniOff.map((f) => { const [x, y] = mp([f.x, f.y]).split(','); return <circle cx={x} cy={y} r="3.5" style="fill:var(--tcc-red)" />; })}
+          {miniStops.map((s) => {
+            const [x, y] = mp([s.x, s.y]).split(',');
+            return s.pass != null
+              ? <circle cx={x} cy={y} r="4" style="fill:var(--tcc-amber);stroke:var(--tcc-bg)" stroke-width="1.5" />
+              : <circle cx={x} cy={y} r="7" fill="none" style="stroke:var(--tcc-red)" stroke-width="2.2" />;
+          })}
+        </svg>
+        <figcaption class="tcc-mini-cap flex flex-wrap gap-x-4 gap-y-1 px-4 pb-3 pt-2 text-[12px]">
+          <span><span class="tcc-key tcc-key-off"></span>fora do trajeto</span>
+          <span><span class="tcc-key tcc-key-gap"></span>sem sinal</span>
+          <span><span class="tcc-key tcc-key-ring"></span>parada sem passagem</span>
+        </figcaption>
+      </figure>
+      <div class="p-5 md:p-7">
+        <h4 id="tcc-achado-t" class="font-pdisplay text-xl font-semibold">{T.achadoTitle}</h4>
+        <dl class="mt-4 grid grid-cols-1 gap-x-5 text-[15px] leading-snug sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-2.5">
+          {facts.map(([k, v]) => (<><dt class="text-[13px] text-pmuted sm:text-[15px]">{k}</dt><dd class="mb-2.5 font-medium sm:mb-0">{v}</dd></>))}
+        </dl>
+        <p class="mt-5 border-t border-pline pt-4 text-[14px] leading-relaxed text-pmuted">{T.achadoHow}</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="mt-8 max-w-2xl text-[17px] leading-relaxed text-pmuted">{TCC.platformLine}</p>
+  <details class="group mt-4">
+    <summary class="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
+      <span class="group-open:hidden">Ver a plataforma em vídeo</span><span class="hidden group-open:inline">Esconder o vídeo</span>
+    </summary>
+    <div class="mt-6"><ChapterVideo src={TCC.platform.src} poster={TCC.platform.poster} chapters={TCC.platform.chapters} label="Gravação das cinco telas da plataforma de auditoria do TCC" /></div>
+  </details>
+
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
+    <ul class="flex flex-wrap gap-2">
+      {tags.map((t) => <li class="rounded-full px-2.5 py-1 text-[13px] ring-1 ring-pline">{t}</li>)}
+      {more.length > 0 && <li class="rounded-full px-2.5 py-1 text-[13px] text-pmuted ring-1 ring-pline" title={more.join(', ')}>+{more.length}</li>}
+    </ul>
+    <a href={TCC.repo} class="inline-flex min-h-10 items-center font-medium text-plink hover:underline">Ver código →</a>
+  </div>
+</article>
+
+<script>
+  import { makeTrack, OFF, type Pt } from './tcc-hero';
+  type View = { x: number; y: number; m: number }; // the world point (metres) at the centre, metres per css px
+  type Cfg = {
+    caps: string[]; texts: string[]; tags: string[]; corners: string[]; clock: [number, number][];
+    callouts: { at: number[] | 'hero'; p: [number, number]; dyn?: string; dir?: string; wideOnly?: boolean; pPhone?: [number, number] }[];
+    fiscal: number[]; gap: [number, number]; gapMin: number; noPass: number[];
+    terminals: number[]; t0: number; t1: number; stills: { w: string; m: string }[]; bin: string;
+    mm: { box: number[]; fixes: number[][]; path: number[][]; stops: { near: boolean; x: number; y: number }[]; around: number[] };
+    perf: { s0: number; s1: number; ok: boolean; k: number }[];
+  };
+  type Data = typeof import('./tcc-trilhas.json');
+
+  const VS = `#version 300 es
+  precision highp float;
+  precision highp int;
+  layout(location=0) in vec3 a0;
+  layout(location=1) in vec3 a1;
+  layout(location=2) in float aKind;
+  uniform vec2 uC; uniform float uM; uniform vec2 uRes;
+  uniform float uTime, uTrail, uWidth, uHead, uMul;
+  uniform int uMode;
+  uniform vec4 uCol[3];
+  uniform vec4 uOld[3];
+  uniform vec3 uWk;
+  out float vT; out float vX; out float vW; out vec2 vUV; out vec4 vCol; out vec4 vOld;
+  vec2 px(vec2 m) { return (m - uC) / uM; }
+  vec4 clip(vec2 p) { return vec4(p.x * 2.0 / uRes.x, -p.y * 2.0 / uRes.y, 0.0, 1.0); }
+  void main() {
+    float u = float(gl_VertexID & 1), side = float(gl_VertexID >> 1) * 2.0 - 1.0;
+    int k = int(aKind + 0.5);
+    vCol = uCol[k]; vCol.a *= uMul;
+    vOld = uOld[k]; vOld.a *= uMul;
+    float wk = k == 0 ? uWk.x : k == 1 ? uWk.y : uWk.z;
+    vec3 p0 = a0, p1 = a1;
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    if (uMode == 2) {
+      if (p0.z > uTime || p1.z <= uTime) return;
+      vec2 h = px(mix(p0.xy, p1.xy, (uTime - p0.z) / max(p1.z - p0.z, 1e-3)));
+      vUV = vec2(u * 2.0 - 1.0, side);
+      gl_Position = clip(h + vUV * uHead * wk);
+      return;
+    }
+    if (uMode == 0) {
+      if (p0.z > uTime || p1.z < uTime - uTrail) return;
+      if (p1.z > uTime) p1 = vec3(mix(p0.xy, p1.xy, (uTime - p0.z) / max(p1.z - p0.z, 1e-3)), uTime);
+    }
+    vec2 s0 = px(p0.xy), s1 = px(p1.xy), d = s1 - s0;
+    float L = length(d);
+    vec2 dir = L > 1e-3 ? d / L : vec2(1.0, 0.0);
+    vW = uWidth * wk;
+    float hw = vW * 0.5 + 1.0;
+    vX = side * hw; vT = mix(p0.z, p1.z, u);
+    gl_Position = clip(mix(s0, s1, u) + vec2(-dir.y, dir.x) * side * hw);
+  }`;
+  const FS = `#version 300 es
+  precision highp float;
+  precision highp int;
+  in float vT; in float vX; in float vW; in vec2 vUV; in vec4 vCol; in vec4 vOld;
+  uniform float uTime, uTrail;
+  uniform int uMode;
+  out vec4 o;
+  void main() {
+    vec4 c = vCol;
+    float a;
+    if (uMode == 2) a = c.a * (1.0 - smoothstep(0.45, 1.0, length(vUV)));
+    else {
+      a = clamp(vW * 0.5 + 0.5 - abs(vX), 0.0, 1.0);
+      if (uMode == 0) {
+        float age = uTime - vT;
+        if (age < 0.0 || age > uTrail) discard;
+        float r = age / uTrail, f = 1.0 - r;
+        c = mix(vCol, vOld, r);
+        a *= mix(f, f * f, 0.5);
+      }
+      a *= c.a;
+    }
+    o = vec4(c.rgb * a, a);
+  }`;
+  // the buses in WebGL, per theme. Dark: light trails whose light adds up. Light (the old story's colours): orange
+  // trails that turn grey as they age, blended over the paper so they never wash out
+  const GLP = {
+    dark: {
+      add: true, street: [0.34, 0.4, 0.52, 0.07],
+      city: [1, 0.8, 0.55, 0.62], cityOld: [1, 0.8, 0.55, 0.62], cityHead: [1, 0.93, 0.82, 0.85],
+      grey: [0.55, 0.62, 0.74, 0.32], greyHead: [0.75, 0.8, 0.9, 0.6], amber: [1, 0.66, 0.1, 1], amberHead: [1, 0.76, 0.25, 1],
+    },
+    light: {
+      add: false, street: [0.22, 0.24, 0.3, 0.09],
+      city: [0.96, 0.37, 0.15, 0.78], cityOld: [0.46, 0.47, 0.5, 0.4], cityHead: [0.84, 0.25, 0.06, 0.95],
+      grey: [0.4, 0.45, 0.53, 0.38], greyHead: [0.3, 0.35, 0.43, 0.6], amber: [0.93, 0.57, 0, 0.95], amberHead: [0.8, 0.46, 0, 1],
+    },
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-tcc]').forEach((fig) => {
+    const cfg: Cfg = JSON.parse(fig.dataset.cfg!);
+    const scrolly = fig.closest<HTMLElement>('[data-scrolly]')!;
+    const visual = fig.closest<HTMLElement>('[data-scrolly-visual]')!;
+    const frame = fig.querySelector<HTMLElement>('.tcc-frame')!;
+    const unc = fig.querySelector<HTMLCanvasElement>('[data-under]')!;
+    const glc = fig.querySelector<HTMLCanvasElement>('[data-gl]')!;
+    const ovc = fig.querySelector<HTMLCanvasElement>('[data-ov]')!;
+    const still = fig.querySelector<HTMLImageElement>('[data-still]')!;
+    const stillW = fig.querySelector<HTMLSourceElement>('[data-still-w]')!;
+    const clockEl = fig.querySelector<HTMLElement>('[data-clock]')!;
+    const clockT = fig.querySelector<HTMLElement>('[data-clock-t]')!;
+    const foot = fig.querySelector<HTMLElement>('figcaption')!;
+    const cards = [...fig.querySelectorAll<HTMLElement>('[data-tcc-card]')];
+    const card = cards[0], mcard = cards[1];
+    const segs = [...fig.querySelectorAll<HTMLButtonElement>('[data-go]')];
+    const groups = [...fig.querySelectorAll<HTMLElement>('.tcc-grp')];
+    const pins = [...fig.querySelectorAll<HTMLElement>('.tcc-pin')].map((el, i) => ({
+      el, box: el.querySelector<HTMLElement>('.tcc-callout')!, sub: el.querySelector<HTMLElement>('.tcc-callout-s'),
+      ...cfg.callouts[i], w: 0, h: 0,
+    }));
+    const { caps, texts, tags, clock: CLOCK } = cfg;
+    const legs = [...fig.querySelectorAll<HTMLElement>('[data-leg]')];
+    // the map's colours come from the theme (--tcc-* on the figure)
+    const hex = (v: string) => { const m = v.replace('#', ''); return [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16)); };
+    const readPal = () => {
+      const cs = getComputedStyle(fig), v = (n: string) => cs.getPropertyValue(n).trim();
+      return {
+        dark: v('--tcc-dark') === '1', bg: v('--tcc-bg'), text: v('--tcc-text'), route: v('--tcc-route'), bus: v('--tcc-bus'),
+        red: v('--tcc-red'), grey: v('--tcc-grey'), amber: v('--tcc-amber'), dot: v('--tcc-dot'), lo: hex(v('--tcc-lo')), hi: hex(v('--tcc-hi')),
+      };
+    };
+    let pal = readPal();
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const wide = matchMedia('(min-width: 768px)');
+    const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+    const fmt = (t: number) => `${Math.floor(t / 3600)}h${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
+    // wide screens: the first LEAD of step 1 grows the stage (the clock waits at 4h00 meanwhile)
+    const LEAD = 0.3, NAV = 64;
+    const lead = () => (wide.matches && !reduce.matches ? LEAD : 0);
+
+    // ---------- the step's text: a card over the map (wide) and one under the rail (phones) ----------
+    const fillText = (el: HTMLElement, n: number) => {
+      el.querySelector('[data-card-n]')!.textContent = String(n).padStart(2, '0');
+      el.querySelector('[data-card-k]')!.textContent = caps[n - 1];
+      el.querySelector('[data-card-v]')!.textContent = texts[n - 1];
+      const tg = el.querySelector<HTMLElement>('[data-card-tag]')!;
+      tg.textContent = tags[n - 1]; tg.hidden = !tags[n - 1];
+    };
+    let P = 0, Ps = 0, step = 1, shownN = 1, swapping = false;
+    const fillCard = () => {
+      swapping = false; shownN = step;
+      for (const c of cards) { fillText(c, shownN); c.classList.remove('swap'); }
+      card.dataset.corner = cfg.corners[shownN - 1];
+    };
+    const syncCard = () => {
+      if (swapping || step === shownN) return;
+      if (reduce.matches) { fillCard(); return; }
+      swapping = true;
+      for (const c of cards) c.classList.add('swap');
+      window.setTimeout(fillCard, 160);
+    };
+
+    // ---------- the stage's size (as the Soma story) ----------
+    const layout = () => {
+      if (!wide.matches) {
+        fig.style.removeProperty('--stage-w');
+        scrolly.style.removeProperty('--stage-top'); scrolly.style.removeProperty('--stage-hfull');
+        // the card is as tall as its own text; the block is centred as if it held the tallest one, so the map
+        // stays put from step to step
+        let tallest = 0;
+        for (let n = 1; n <= caps.length; n++) { fillText(mcard, n); tallest = Math.max(tallest, mcard.offsetHeight); }
+        fillText(mcard, shownN);
+        const block = visual.offsetHeight - mcard.offsetHeight + tallest;
+        scrolly.style.setProperty('--stage-mtop', `calc(4rem + max(0px, (100svh - 4rem - ${block}px) / 2))`);
+        return;
+      }
+      scrolly.style.removeProperty('--stage-mtop');
+      const fh = foot.offsetHeight + 10;
+      const w = Math.min(visual.clientWidth, (innerHeight - NAV - 32 - fh) * 1.6);
+      const h = w / 1.6 + fh;
+      fig.style.setProperty('--stage-w', `${w}px`);
+      scrolly.style.setProperty('--stage-hfull', `${h}px`);
+      scrolly.style.setProperty('--stage-top', `${NAV + Math.max(12, (innerHeight - NAV - h) / 2)}px`);
+    };
+
+    // ---------- time and camera ----------
+    const clockAt = (p: number) => {
+      const s = Math.min(CLOCK.length - 1, Math.floor(p));
+      let k = clamp(p - s);
+      if (s === 0 && lead()) k = clamp((p - lead()) / (1 - lead()));
+      const [a, b] = CLOCK[s];
+      return a + (b - a) * k;
+    };
+    let W = 0, H = 0, dpr = 1;
+    // the part of the map the step's card leaves free (wide screens): what matters is framed in it
+    const free = () => {
+      if (!wide.matches) return { l: 10, t: 56, r: W - 10, b: H - 28 };
+      const right = /r$/.test(cfg.corners[step - 1]);
+      const cw = card.offsetWidth + 0.025 * W + 20;
+      return right ? { l: 20, t: 20, r: W - cw, b: H - 20 } : { l: cw, t: 20, r: W - 20, b: H - 20 };
+    };
+    const fitBox = (b: number[], zoom = 1): View => {
+      const f = free();
+      const m = Math.max((b[2] - b[0]) / (f.r - f.l), (b[3] - b[1]) / (f.b - f.t)) / zoom;
+      return { x: (b[0] + b[2]) / 2 - ((f.l + f.r) / 2 - W / 2) * m, y: (b[1] + b[3]) / 2 - ((f.t + f.b) / 2 - H / 2) * m, m };
+    };
+    const centreOn = (p: Pt, m: number): View => {
+      const f = free();
+      return { x: p[0] - ((f.l + f.r) / 2 - W / 2) * m, y: p[1] - ((f.t + f.b) / 2 - H / 2) * m, m };
+    };
+    const blend = (a: View, b: View, t: number): View => ({
+      x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, m: Math.exp(Math.log(a.m) + (Math.log(b.m) - Math.log(a.m)) * t),
+    });
+
+    // ---------- data, WebGL ----------
+    let D: Data | null = null;
+    let track: ReturnType<typeof makeTrack> | null = null;
+    // three layers: the official route under the buses (so line 050's buses show on it), the buses (WebGL), and
+    // the followed bus, the stops and the rings over them
+    let gl: WebGL2RenderingContext | null = null, ov: CanvasRenderingContext2D | null = null, un: CanvasRenderingContext2D | null = null;
+    let U: Record<string, WebGLUniformLocation | null> = {};
+    let vaoCity: WebGLVertexArrayObject | null = null, vaoNear: WebGLVertexArrayObject | null = null;
+    let nCity = 0, nNear = 0, ready = false;
+    const follow = (t: number): Pt => {
+      // the camera follows a smoothed bus: the mean of its position over three minutes around t
+      let x = 0, y = 0;
+      for (let j = -6; j <= 6; j++) { const p = track!.at(t + j * 15).p; x += p[0]; y += p[1]; }
+      return [x / 13, y / 13];
+    };
+    const camera = (p: number, clock: number): View => {
+      const d = D!, s = Math.min(CLOCK.length - 1, Math.floor(p)), k = clamp(p - s);
+      const lb = d.boxes.line, lx = (lb[0] + lb[2]) / 2, ly = (lb[1] + lb[3]) / 2;
+      const city = fitBox([lx - 8000, ly - 7000, lx + 8000, ly + 7000]);
+      const line = fitBox(lb), det = fitBox(d.boxes.detour), fis = fitBox(cfg.fiscal);
+      if (s === 0) return city;
+      if (s === 1) return blend(city, line, ease(seg(k, 0, 0.45)));
+      const f = free(), fol = centreOn(follow(clock), (wide.matches ? 3400 : 2300) / (f.r - f.l));
+      if (s === 2) return blend(line, fol, ease(seg(k, 0, 0.3)));
+      if (s === 3) return blend(fol, det, ease(seg(k, 0, 0.3)));
+      if (s === 4) return blend(det, fis, ease(seg(k, 0, 0.4)));
+      // the method: close on the stretch 12h19-12h26 (steps 6-7), then the whole line (step 8)
+      const mm = fitBox(cfg.mm.box);
+      if (s === 5) return blend(fis, mm, ease(seg(k, 0, 0.3)));
+      if (s === 6) return mm;
+      return blend(mm, line, ease(seg(k, 0, 0.35)));
+    };
+
+    const initGL = (buf: ArrayBuffer) => {
+      const g = glc.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
+      if (!g) return false;
+      const sh = (type: number, src: string) => { const s = g.createShader(type)!; g.shaderSource(s, src); g.compileShader(s); return s; };
+      const prog = g.createProgram()!;
+      g.attachShader(prog, sh(g.VERTEX_SHADER, VS)); g.attachShader(prog, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(prog);
+      if (!g.getProgramParameter(prog, g.LINK_STATUS)) { console.warn('tcc: WebGL', g.getProgramInfoLog(prog)); return false; }
+      g.useProgram(prog);
+      for (const n of ['uC', 'uM', 'uRes', 'uTime', 'uTrail', 'uWidth', 'uHead', 'uMul', 'uMode', 'uCol', 'uOld', 'uWk']) U[n] = g.getUniformLocation(prog, n);
+      // every stretch between two fixes of a bus becomes one instance: x0, y0, t0, x1, y1, t1, kind
+      const d = D!, nv = d.bin.vertices, np = d.bin.paths, unit = d.unit;
+      const V = new Int16Array(buf, 0, nv * 2), Tm = new Uint16Array(buf, nv * 4, nv);
+      const C = new Uint16Array(buf, nv * 6, np), K = new Uint8Array(buf, nv * 6 + np * 2, np);
+      const inst = new Float32Array((nv - np) * 7);
+      let v = 0, j = 0;
+      for (let i = 0; i < np; i++) {
+        for (let q = 0; q < C[i] - 1; q++, j += 7) {
+          const a = v + q, b = a + 1;
+          inst[j] = V[2 * a] * unit; inst[j + 1] = V[2 * a + 1] * unit; inst[j + 2] = Tm[a];
+          inst[j + 3] = V[2 * b] * unit; inst[j + 4] = V[2 * b + 1] * unit; inst[j + 5] = Tm[b]; inst[j + 6] = K[i];
+        }
+        // the paths of the city come first in the file
+        if (K[i] === d.kinds.city) nCity = j / 7;
+        v += C[i];
+      }
+      nNear = j / 7 - nCity;
+      const vbo = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, vbo); g.bufferData(g.ARRAY_BUFFER, inst, g.STATIC_DRAW);
+      const vao = (first: number) => {
+        const o = g.createVertexArray()!; g.bindVertexArray(o);
+        const off = first * 28;
+        [[0, 3, 0], [1, 3, 12], [2, 1, 24]].forEach(([loc, n, at]) => {
+          g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, n, g.FLOAT, false, 28, off + at); g.vertexAttribDivisor(loc, 1);
+        });
+        return o;
+      };
+      vaoCity = vao(0); vaoNear = vao(nCity);
+      g.bindVertexArray(null);
+      gl = g;
+      return true;
+    };
+    const mixc = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
+    const upToFrac = (pts: number[][], k: number) => {
+      const L = [0];
+      for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const end = L[L.length - 1] * k, out = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        if (L[i] <= end) { out.push(pts[i]); continue; }
+        const r = (end - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]);
+        out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r]);
+        break;
+      }
+      return out;
+    };
+
+    // ---------- one frame ----------
+    const draw = () => {
+      if (!ready || !W) return;
+      const d = D!, g = gl!, c = ov!, p = Ps;
+      const clock = clockAt(p);
+      const v = camera(p, clock);
+      // what shows, by where the scroll is (step n runs while p goes from n - 1 to n)
+      const method = seg(p, 5.02, 5.3); // steps 6-8: the trip's own drawing steps aside
+      const st = {
+        cityT: p < 1 ? clock : CLOCK[0][1], nearT: p < 1 ? CLOCK[1][0] : clock,
+        cityA: 1 - seg(p, 1, 1.3), nearA: seg(p, 1.05, 1.35) * (1 - 0.85 * method) * (1 - 0.6 * seg(p, 7.1, 7.4)), amber: seg(p, 1.25, 1.55), dim: seg(p, 2, 2.4),
+        routeA: seg(p, 1.3, 1.6) * (1 - seg(p, 7.2, 7.5)), endsA: seg(p, 1.4, 1.7), stopsA: seg(p, 2, 2.2) * (1 - 0.5 * seg(p, 7.2, 7.5)),
+        heroA: seg(p, 1.55, 1.8) * (1 - method), ringsK: seg(p, 4.1, 4.8),
+      };
+      // trails get shorter and lines thicker as the camera comes closer
+      const trail = clamp(420 * (v.m / 30) ** 0.7, 90, 500), width = clamp(1.3 + (25 - v.m) * 0.05, 1.3, 2.4);
+      const P_ = pal.dark ? GLP.dark : GLP.light;
+
+      g.viewport(0, 0, glc.width, glc.height);
+      g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+      g.enable(g.BLEND);
+      g.uniform2f(U.uC, v.x, v.y); g.uniform1f(U.uM, v.m); g.uniform2f(U.uRes, W, H);
+      const run = (vao: WebGLVertexArrayObject | null, n: number) => { g.bindVertexArray(vao); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, n); };
+      const three = (a: number[], b: number[], c3: number[]) => new Float32Array([...a, ...b, ...c3]);
+      // the streets: every trail of the day, faint (dark map: blended over, so busy avenues stay dim; light map: the
+      // strongest of what overlaps, so a busy avenue is as faint as a quiet street and nothing piles up into ink)
+      const over = () => { g.blendEquation(g.FUNC_ADD); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); };
+      const most = () => { g.blendEquation(g.MAX); g.blendFunc(g.ONE, g.ONE); };
+      if (P_.add) over(); else most();
+      g.uniform1i(U.uMode, 1); g.uniform1f(U.uWidth, 1); g.uniform1f(U.uMul, 1); g.uniform3f(U.uWk, 1, 1, 1);
+      g.uniform4fv(U.uCol, three(P_.street, P_.street, P_.street)); g.uniform4fv(U.uOld, three(P_.street, P_.street, P_.street));
+      run(vaoCity, nCity); run(vaoNear, nNear);
+      // the buses moving: trails, then their heads (dark map: their light adds up; light map: the city's trails are
+      // laid over each other, the other buses' grey ones take the strongest, like the streets)
+      if (P_.add) g.blendFunc(g.ONE, g.ONE);
+      const layer = (vao: WebGLVertexArrayObject | null, n: number, t: number, a: number, cols: number[][], olds: number[][], heads: number[][], flat = false) => {
+        if (a <= 0.01) return;
+        g.uniform1f(U.uTime, t); g.uniform1f(U.uMul, a);
+        if (!P_.add) (flat ? most : over)();
+        g.uniform1i(U.uMode, 0); g.uniform1f(U.uTrail, trail); g.uniform1f(U.uWidth, width);
+        g.uniform4fv(U.uCol, three(cols[0], cols[1], cols[2])); g.uniform4fv(U.uOld, three(olds[0], olds[1], olds[2])); run(vao, n);
+        if (!P_.add) over();
+        g.uniform1i(U.uMode, 2); g.uniform1f(U.uHead, 1 + width);
+        g.uniform4fv(U.uCol, three(heads[0], heads[1], heads[2])); run(vao, n);
+      };
+      const a4 = (col: number[], a: number) => [col[0], col[1], col[2], col[3] * a];
+      const grey = a4(P_.grey, 1 - 0.55 * st.dim), greyHead = a4(P_.greyHead, 1 - 0.5 * st.dim);
+      const amber = mixc(grey, a4(P_.amber, 1 - 0.4 * st.dim), st.amber), amberHead = mixc(greyHead, a4(P_.amberHead, 1 - 0.35 * st.dim), st.amber);
+      g.uniform3f(U.uWk, 1, 1, 1);
+      layer(vaoCity, nCity, st.cityT, st.cityA, [P_.city, P_.city, P_.city], [P_.cityOld, P_.cityOld, P_.cityOld], [P_.cityHead, P_.cityHead, P_.cityHead]);
+      g.uniform3f(U.uWk, 1, 1, 1 + 1.2 * st.amber);
+      layer(vaoNear, nNear, st.nearT, st.nearA, [grey, grey, amber], [grey, grey, amber], [greyHead, greyHead, amberHead], true);
+      g.bindVertexArray(null);
+      over();
+
+      // the route, the stops and the bus, on the 2D canvas
+      const X = (x: number) => (x - v.x) / v.m + W / 2, Y = (y: number) => (y - v.y) / v.m + H / 2;
+      const u = un!;
+      u.setTransform(dpr, 0, 0, dpr, 0, 0); u.clearRect(0, 0, W, H);
+      if (st.routeA > 0) {
+        u.globalAlpha = st.routeA; u.strokeStyle = pal.route; u.lineWidth = 2.2; u.lineJoin = 'round';
+        u.beginPath(); d.route.forEach(([x, y], i) => (i ? u.lineTo(X(x), Y(y)) : u.moveTo(X(x), Y(y)))); u.stroke();
+      }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+      const path = (pts: number[][]) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); };
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      const tr = track!, head = tr.at(clock);
+
+      // step 8: the line coloured by the week's mean time of each stretch, swept from the first stop to the last
+      const perfA = seg(p, 7.2, 7.4);
+      if (perfA > 0) {
+        const total = d.stops[d.stops.length - 1].s, reach = total * seg(p, 7.25, 7.75);
+        for (const q of cfg.perf) {
+          if (q.s0 >= reach) continue;
+          const pts = tr.routeSlice(q.s0, Math.min(q.s1, reach));
+          c.globalAlpha = perfA;
+          if (q.ok) {
+            c.strokeStyle = pal.bg; c.lineWidth = 9; path(pts); c.stroke();
+            const k = q.k ** 0.6, col = pal.lo.map((lo, i) => Math.round(lo + (pal.hi[i] - lo) * k));
+            c.strokeStyle = `rgb(${col.join(',')})`; c.lineWidth = 5.5; path(pts); c.stroke();
+          } else {
+            c.strokeStyle = pal.grey; c.lineWidth = 2; c.setLineDash([4, 5]); path(pts); c.stroke(); c.setLineDash([]);
+          }
+        }
+      }
+      if (st.heroA > 0) {
+        c.globalAlpha = st.heroA;
+        const parts = tr.upTo(clock);
+        c.strokeStyle = pal.bg; c.lineWidth = 7;
+        for (const q of parts) if (!q.dashed) { path(q.pts); c.stroke(); }
+        for (const q of parts) {
+          c.strokeStyle = q.red ? pal.red : q.dashed ? pal.grey : pal.bus;
+          c.lineWidth = q.dashed ? 2 : 3.2; c.setLineDash(q.dashed ? [5, 5] : []);
+          path(q.pts); c.stroke();
+        }
+        c.setLineDash([]);
+        c.fillStyle = pal.red;
+        for (const f of tr.fx) if (f.f & OFF && f.t <= clock) { c.beginPath(); c.arc(X(f.x), Y(f.y), 3.2, 0, 7); c.fill(); }
+      }
+      // the terminals from step 2, every stop from step 3 (in step 2 they would hide line 050's buses)
+      if (st.endsA > 0) {
+        for (const s of d.stops) {
+          const end = cfg.terminals.includes(s.seq);
+          c.globalAlpha = end ? st.endsA : st.stopsA;
+          if (c.globalAlpha <= 0) continue;
+          const lit = s.pass != null && s.pass <= clock && st.heroA > 0.5;
+          const r = (end ? 4.5 : 3) + (lit ? 0.5 : 0);
+          c.beginPath(); c.arc(X(s.x), Y(s.y), r, 0, 7);
+          c.fillStyle = lit ? pal.amber : pal.bg; c.fill();
+          c.lineWidth = 1.5; c.strokeStyle = lit ? pal.bg : pal.grey; c.stroke();
+        }
+      }
+      // step 5: a ring on each stop without a passage
+      if (st.ringsK > 0) cfg.noPass.forEach((q, i) => {
+        const s = d.stops.find((x) => x.seq === q)!, a = seg(st.ringsK, i * 0.1, 0.3 + i * 0.1);
+        if (a <= 0 || method >= 1) return;
+        c.globalAlpha = a * (1 - method); c.strokeStyle = pal.red; c.lineWidth = 2.2;
+        c.beginPath(); c.arc(X(s.x), Y(s.y), 6 + 6 * (1 - a) + 3, 0, 7); c.stroke();
+      });
+
+      // steps 6-7: the readings of 12h19-12h26 as they came, the straight lines between them, then each one moves
+      // onto the street (map matching) and the street between them lights up; then the stops get their times
+      const mm = cfg.mm, mmA = seg(p, 5.28, 5.42) * (1 - seg(p, 7.02, 7.3));
+      if (mmA > 0) {
+        const snap = ease(seg(p, 5.56, 5.8)), chordA = 1 - seg(p, 5.56, 5.72), pathK = seg(p, 5.68, 5.95);
+        if (pathK > 0) {
+          const pts = upToFrac(mm.path, pathK);
+          c.globalAlpha = mmA; c.strokeStyle = pal.bg; c.lineWidth = 8; path(pts); c.stroke();
+          c.strokeStyle = pal.bus; c.lineWidth = 3.4; path(pts); c.stroke();
+        }
+        if (chordA > 0) {
+          c.globalAlpha = mmA * chordA; c.strokeStyle = pal.grey; c.lineWidth = 1.8; c.setLineDash([5, 5]);
+          path(mm.fixes); c.stroke(); c.setLineDash([]);
+        }
+        const fixA = mmA * (1 - 0.45 * seg(p, 6.05, 6.25));
+        for (const f of mm.fixes) {
+          const x = X(f[0] + (f[3] - f[0]) * snap), y = Y(f[1] + (f[4] - f[1]) * snap);
+          c.globalAlpha = fixA; c.beginPath(); c.arc(x, y, 4.5, 0, 7);
+          c.fillStyle = pal.dot; c.fill(); c.lineWidth = 1.5; c.strokeStyle = pal.bg; c.stroke();
+        }
+        // step 7: a stop with a reading nearby is full, an estimated one is hollow
+        mm.stops.forEach((q, i) => {
+          const a = seg(p, 6.12 + i * 0.14, 6.24 + i * 0.14) * mmA;
+          if (a <= 0) return;
+          c.globalAlpha = a; c.beginPath(); c.arc(X(q.x), Y(q.y), 7, 0, 7);
+          if (q.near) { c.fillStyle = pal.amber; c.fill(); c.lineWidth = 2; c.strokeStyle = pal.bg; c.stroke(); }
+          else { c.fillStyle = pal.bg; c.fill(); c.lineWidth = 2.4; c.setLineDash([3, 2.5]); c.strokeStyle = pal.amber; c.stroke(); c.setLineDash([]); }
+        });
+        // the two readings around the estimated stop get their times (wide screens: on a phone its card says them)
+        const ta = wide.matches ? seg(p, 6.5, 6.62) * mmA : 0;
+        if (ta > 0) {
+          c.font = `600 ${wide.matches ? 12 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`; c.textBaseline = 'middle';
+          c.globalAlpha = ta; c.lineWidth = 3.5; c.strokeStyle = pal.bg; c.fillStyle = pal.text;
+          for (const t of mm.around) {
+            const f = mm.fixes.find((q) => q[2] === t)!, label = fmt(t) + ':' + String(t % 60).padStart(2, '0');
+            const x = X(f[3]) - 10, y = Y(f[4]);
+            c.textAlign = 'right'; c.strokeText(label, x, y); c.fillText(label, x, y);
+          }
+          c.textAlign = 'left';
+        }
+      }
+      if (st.heroA > 0) {
+        c.globalAlpha = st.heroA;
+        const [hx, hy] = head.p;
+        if (head.signal) {
+          c.beginPath(); c.arc(X(hx), Y(hy), 6.5, 0, 7); c.fillStyle = pal.dark ? '#fff' : pal.bus; c.fill(); c.lineWidth = 2.5; c.strokeStyle = pal.bg; c.stroke();
+        } else {
+          c.setLineDash([3, 3]); c.beginPath(); c.arc(X(hx), Y(hy), 8, 0, 7); c.lineWidth = 2; c.strokeStyle = pal.grey; c.stroke(); c.setLineDash([]);
+        }
+      }
+      c.globalAlpha = 1;
+
+      // the clock (not for the method), the legend of the part and the callouts
+      clockT.textContent = fmt(clock);
+      clockEl.classList.toggle('off', p >= 5.04);
+      // (phones: step 7's stop callouts need the legend's corner; the card already says what full and hollow mean)
+      const leg = p >= 7.3 ? 'perf' : p >= 5.3 && p < 7.1 && (wide.matches || p < 6.1) ? 'mm' : p >= 2.05 && p < 5.04 ? 'trip' : '';
+      for (const el of legs) el.classList.toggle('on', el.dataset.leg === leg);
+      // a callout's card goes on its side of the place, or the other side when it would cross the frame's edge,
+      // cover the clock or go under the step's card; when neither side fits it slides back inside the frame
+      const ck = { r: clockEl.offsetLeft + clockEl.offsetWidth + 6, b: clockEl.offsetTop + clockEl.offsetHeight + 6 };
+      const cd = wide.matches ? { l: card.offsetLeft - 6, t: card.offsetTop - 6, r: card.offsetLeft + card.offsetWidth + 6, b: card.offsetTop + card.offsetHeight + 6 } : null;
+      for (const q of pins) {
+        const at = q.at === 'hero' ? head.p : q.at;
+        const x = X(at[0]), y = Y(at[1]);
+        const [p0, p1] = !wide.matches && q.pPhone ? q.pPhone : q.p;
+        const on = p > 1.55 && p >= p0 && p < p1 && x > 4 && x < W - 4 && y > 4 && y < H - 4 && (!q.wideOnly || wide.matches);
+        q.el.classList.toggle('on', on);
+        if (!on) continue;
+        if (q.dyn === 'gap' && q.sub) {
+          const inGap = clock < cfg.gap[1];
+          const txt = inGap ? `há ${Math.max(1, Math.floor((clock - cfg.gap[0]) / 60))} min` : `por ${cfg.gapMin} min`;
+          if (q.sub.textContent !== txt) { q.sub.textContent = txt; q.w = 0; }
+        }
+        if (!q.w) { q.w = q.box.offsetWidth; q.h = q.box.offsetHeight; }
+        q.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+        const dir = q.dir ?? 'ne';
+        let fx = dir.endsWith('w'), fy = dir.startsWith('s');
+        if (!fx && x + 10 + q.w > W - 6 && x - 10 - q.w >= 6) fx = true;
+        else if (fx && x - 10 - q.w < 6 && x + 10 + q.w <= W - 6) fx = false;
+        const ty = fy ? y + 10 : y - 10 - q.h;
+        if (fx && cd && x - 10 - q.w < cd.r && ty + q.h > cd.t && x + 10 + q.w <= W - 6) fx = false;
+        const left = fx ? x - 10 - q.w : x + 10;
+        const top = () => (fy ? y + 10 : y - 10 - q.h);
+        const hitsClock = () => left < ck.r && top() < ck.b;
+        if (!fy && (top() < 6 || hitsClock())) fy = true;
+        else if (fy && top() + q.h > H - 6) fy = false;
+        const dx = Math.min(0, W - 6 - (left + q.w)) + Math.max(0, 6 - left);
+        const dy = Math.min(0, H - 6 - (top() + q.h)) + Math.max(0, 6 - top());
+        q.el.classList.toggle('fx', fx); q.el.classList.toggle('fy', fy);
+        q.box.style.translate = dx || dy ? `${dx.toFixed(1)}px ${dy.toFixed(1)}px` : '';
+      }
+    };
+
+    // ---------- the scroll ----------
+    // the map draws only while its frame is on screen: off screen the easing tail is dropped (Ps jumps to P), so this
+    // story never animates while something else on the page does (the hero's cubes pause while [data-tcc] is in view)
+    let raf = 0, onScreen = false;
+    const tick = () => {
+      raf = 0;
+      if (!onScreen) { Ps = P; return; }
+      const dd = P - Ps;
+      Ps = Math.abs(dd) < 1e-4 ? P : Ps + dd * 0.2;
+      draw();
+      if (Ps !== P) raf = requestAnimationFrame(tick);
+    };
+    const render = () => {
+      const L = lead();
+      fig.style.setProperty('--gs', String(0.7 + 0.3 * (1 - (1 - (L ? clamp(P / L) : 1)) ** 3)));
+      const s = cfg.stills[step - 1];
+      if (still.dataset.step !== String(step)) { still.dataset.step = String(step); still.src = s.m; stillW.srcset = s.w; }
+      const live = ready && !reduce.matches;
+      fig.classList.toggle('gl-on', live);
+      syncCard();
+      card.classList.toggle('on', !L || P >= L * 0.85);
+      for (const b of segs) {
+        const n = Number(b.dataset.go);
+        b.style.setProperty('--f', String(clamp(P - (n - 1))));
+        if (n === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      }
+      for (const gr of groups) gr.toggleAttribute('data-on', gr.dataset.g!.split(',').includes(String(step)));
+      if (!live || !onScreen) { Ps = P; return; }
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    new IntersectionObserver((es) => {
+      onScreen = es[es.length - 1].isIntersecting;
+      if (onScreen) render();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; Ps = P; }
+    }).observe(frame);
+    scrolly.addEventListener('scrolly', ((e: CustomEvent<{ p: number; step: number }>) => {
+      P = e.detail.p; step = e.detail.step; render();
+    }) as EventListener);
+    reduce.addEventListener('change', () => { if (!reduce.matches) load(); render(); });
+
+    // the canvases follow the frame's size (it grows with the stage)
+    const resize = () => {
+      W = frame.clientWidth; H = frame.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
+      for (const cv of [unc, glc, ovc]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      for (const q of pins) q.w = 0;
+      if (onScreen) draw();
+    };
+    new ResizeObserver(resize).observe(frame);
+    const retheme = () => { pal = readPal(); if (onScreen) draw(); };
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+    new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const relayout = () => { layout(); render(); };
+    addEventListener('resize', relayout);
+    wide.addEventListener('change', relayout);
+    layout();
+    document.fonts?.ready.then(relayout);
+
+    // the rail: a step's mark scrolls the page to where that step begins (step 1: once the stage has grown)
+    segs.forEach((b) => b.addEventListener('click', () => {
+      const n = Number(b.dataset.go);
+      scrolly.dispatchEvent(new CustomEvent('scrolly:go', { detail: { step: n, at: n === 1 ? lead() + 0.02 : 0.02 } }));
+    }));
+
+    // the data loads only when the story gets near (and never with reduced motion)
+    let loading = false;
+    const load = async () => {
+      if (loading || reduce.matches) return;
+      loading = true;
+      try {
+        const [mod, buf] = await Promise.all([import('./tcc-trilhas.json'), fetch(cfg.bin).then((r) => r.arrayBuffer())]);
+        D = mod.default as Data;
+        track = makeTrack(D, cfg.t0, cfg.t1);
+        ov = ovc.getContext('2d'); un = unc.getContext('2d');
+        if (!initGL(buf) || !ov || !un) { console.warn('tcc: no WebGL2, the stills stay'); return; }
+        ready = true; Ps = P;
+        resize(); render();
+      } catch (e) { console.warn('tcc: the stills stay', e); }
+    };
+    new IntersectionObserver((es, io) => {
+      if (es.some((e) => e.isIntersecting) && !reduce.matches) { load(); io.disconnect(); }
+    }, { rootMargin: '800px 0px' }).observe(fig);
+    scrolly.dispatchEvent(new Event('scrolly:ask'));
+  });
+</script>
+
+<style is:global>
+  /* the map's colours: light paper on the light theme (the old story's orange trails turning grey), the night map on
+     the dark one. Read by the script too (--tcc-dark picks the WebGL blending) */
+  [data-tcc], #tcc-achado {
+    --tcc-dark: 0; --tcc-bg: #f2f0eb; --tcc-text: #1b1f27; --tcc-text2: rgb(27 31 39 / .68); --tcc-halo: 0 0 6px rgb(242 240 235 / .95);
+    --tcc-route: rgb(55 62 75 / .42); --tcc-bus: #1b1f27; --tcc-red: #d92d20; --tcc-grey: #8a919d; --tcc-amber: #e08600;
+    --tcc-dot: #ff5c34; --tcc-pin: #1b1f27; --tcc-lo: #f3ab88; --tcc-hi: #9c2108;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) :is([data-tcc], #tcc-achado) {
+      --tcc-dark: 1; --tcc-bg: #0b0e14; --tcc-text: #fff; --tcc-text2: rgb(255 255 255 / .72); --tcc-halo: 0 1px 8px rgb(0 0 0 / .6);
+      --tcc-route: rgb(226 232 240 / .55); --tcc-bus: #fff; --tcc-red: #ff453a; --tcc-grey: #9aa3b2; --tcc-amber: #ffb020;
+      --tcc-dot: #ff7f5e; --tcc-pin: #fff; --tcc-lo: #4a3027; --tcc-hi: #ff7f5e;
+    }
+  }
+  :root[data-theme="dark"] :is([data-tcc], #tcc-achado) {
+    --tcc-dark: 1; --tcc-bg: #0b0e14; --tcc-text: #fff; --tcc-text2: rgb(255 255 255 / .72); --tcc-halo: 0 1px 8px rgb(0 0 0 / .6);
+    --tcc-route: rgb(226 232 240 / .55); --tcc-bus: #fff; --tcc-red: #ff453a; --tcc-grey: #9aa3b2; --tcc-amber: #ffb020;
+    --tcc-dot: #ff7f5e; --tcc-pin: #fff; --tcc-lo: #4a3027; --tcc-hi: #ff7f5e;
+  }
+  .tcc-frame { container-type: inline-size; background: var(--tcc-bg); }
+  .tcc-mini { background: var(--tcc-bg); }
+  .tcc-mini-cap { color: var(--tcc-text2); }
+  .tcc-live { opacity: 0; transition: opacity .5s ease; }
+  [data-tcc].gl-on .tcc-live { opacity: 1; }
+  [data-tcc].gl-on [data-still] { visibility: hidden; }
+  /* wide screens: the stage grows with the scroll (--gs, 0.7 -> 1) up to its full width (--stage-w) */
+  @media (min-width: 768px) {
+    [data-tcc] { width: calc(var(--stage-w, 100%) * var(--gs, 1)); margin-inline: auto; }
+  }
+
+  .tcc-clock { color: var(--tcc-text); text-shadow: var(--tcc-halo); transition: opacity .3s ease; }
+  .tcc-clock.off { opacity: 0; }
+  .tcc-clock span + span { color: var(--tcc-text2); }
+  .tcc-legend { font-size: 12px; color: var(--tcc-text2); opacity: 0; transition: opacity .3s ease; text-shadow: var(--tcc-halo); }
+  .tcc-legend.on { opacity: 1; }
+  /* phones: one row, without the official route (step 2's text names it) */
+  @container (max-width: 560px) {
+    .tcc-legend { left: 2.5%; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; column-gap: .8em; font-size: 11px; }
+    .tcc-leg-wide { display: none; }
+    .tcc-key { width: 12px; margin-right: .35em; }
+  }
+  .tcc-key { display: inline-block; width: 16px; margin-right: .45em; vertical-align: middle; }
+  .tcc-key-route { height: 2px; background: var(--tcc-route); }
+  .tcc-key-bus { height: 3px; border-radius: 2px; background: var(--tcc-bus); }
+  .tcc-key-off { height: 3px; border-radius: 2px; background: var(--tcc-red); }
+  .tcc-key-gap { border-top: 2px dashed var(--tcc-grey); }
+  .tcc-key-ring { width: 11px; height: 11px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--tcc-red); }
+  .tcc-key-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--tcc-dot); }
+  .tcc-key-stop { width: 11px; height: 11px; border-radius: 999px; background: var(--tcc-amber); }
+  .tcc-key-est { width: 11px; height: 11px; border-radius: 999px; border: 2px dashed var(--tcc-amber); }
+  .tcc-key-ramp { width: 34px; height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--tcc-lo), var(--tcc-hi)); }
+  .tcc-key-few { border-top: 2px dashed var(--tcc-grey); }
+  /* the technique's name, as a small tag under the step's title */
+  .tcc-tag { display: inline-block; padding: .05em .55em .1em; border-radius: 999px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--color-pmuted); box-shadow: inset 0 0 0 1px var(--color-pline); }
+  .tcc-tag[hidden] { display: none; }
+
+  /* the step's text card over the map */
+  .tcc-card { position: absolute; z-index: 6; width: min(34%, 19rem); pointer-events: none; }
+  .tcc-card, .tcc-mcard { opacity: 0; transform: translateY(.5rem); transition: opacity .25s ease, transform .25s ease; }
+  .tcc-card.on, .tcc-mcard.on { opacity: 1; transform: none; }
+  .tcc-card.on.swap, .tcc-mcard.on.swap { opacity: 0; transform: translateY(.35rem); transition-duration: .15s; }
+  .tcc-card[data-corner="bl"] { left: 2.5%; bottom: 3.5%; }
+  .tcc-card[data-corner="br"] { right: 2.5%; bottom: 3.5%; }
+  .tcc-card[data-corner="tl"] { left: 2.5%; top: 3.5%; }
+  .tcc-card[data-corner="tr"] { right: 2.5%; top: 3.5%; }
+
+  /* callouts pinned to a place: a ring on the place and a white card beside it (the Soma story's style) */
+  .tcc-pin { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
+  .tcc-pin.on { opacity: 1; }
+  .tcc-pin::before { content: ""; position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 999px;
+    border: 2px solid var(--tcc-pin); box-shadow: 0 0 0 1.5px var(--tcc-bg); }
+  .tcc-pin-tag::before { display: none; }
+  .tcc-pin-alert::before { border-color: var(--tcc-red); }
+  .tcc-callout { position: absolute; left: 10px; bottom: 10px; width: max-content; max-width: min(16rem, 44cqw);
+    padding: .5em .8em .55em; border-radius: .6em; background: #fff; color: #111827;
+    box-shadow: 0 .4em 1.2em rgb(0 0 0 / .22), 0 0 0 1px rgb(15 23 42 / .12);
+    font-size: clamp(11px, 1.15cqw, 14px); line-height: 1.25; }
+  .tcc-pin.fx .tcc-callout { left: auto; right: 10px; }
+  .tcc-pin.fy .tcc-callout { bottom: auto; top: 10px; }
+  .tcc-pin-tag .tcc-callout { left: 9px; bottom: 9px; padding: .25em .65em .3em; border-radius: 999px; font-size: 12px; }
+  .tcc-pin-tag.fx .tcc-callout { right: 9px; }
+  .tcc-pin-tag.fy .tcc-callout { top: 9px; }
+  .tcc-callout-t { font-weight: 700; }
+  .tcc-callout-s { margin-top: .15em; color: #4b5563; font-weight: 500; }
+  .tcc-pin-alert .tcc-callout-t { color: #c81e1e; }
+  /* phones: a readable floor for the text */
+  @container (max-width: 560px) { .tcc-callout { max-width: 58cqw; font-size: 12px; padding: .4em .65em .45em; } }
+
+  /* the rail: one bar per step, filled by the scroll; the group of the current step is highlighted. Phones: each
+     label sits over its bars (side by side they ran into each other); wide screens: the label beside them */
+  .tcc-grp { display: flex; min-width: max-content; flex: var(--n) 1 0; flex-direction: column; gap: .1rem; }
+  .tcc-railend { display: flex; align-items: flex-end; }
+  @media (min-width: 768px) {
+    .tcc-grp { flex: none; flex-direction: row; align-items: center; gap: .375rem; }
+    .tcc-railend { align-items: center; }
+  }
+  .tcc-grp > span:last-child { display: flex; }
+  .tcc-grp-l { font-weight: 500; white-space: nowrap; transition: color .2s ease; }
+  .tcc-grp[data-on] .tcc-grp-l { color: var(--color-pfg); }
+  .tcc-seg { display: inline-flex; flex: 1; align-items: center; height: 1.5rem; padding: 0 .15rem; cursor: pointer; border-radius: .25rem; }
+  .tcc-seg:focus-visible { outline: 2px solid var(--color-plink); outline-offset: 1px; }
+  .tcc-seg-bar { position: relative; display: block; width: 100%; min-width: .75rem; height: .3rem; overflow: hidden; border-radius: 999px; background: var(--color-pline); }
+  @media (min-width: 768px) { .tcc-seg { flex: none; } .tcc-seg-bar { width: 2rem; } }
+  .tcc-seg-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--color-plink); transform-origin: left; transform: scaleX(var(--f, 0)); }
+  .tcc-seg[aria-current] .tcc-seg-bar { box-shadow: 0 0 0 1px var(--color-plink); }
+  .tcc-end::after { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-left: .4rem; border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor; }
+</style>

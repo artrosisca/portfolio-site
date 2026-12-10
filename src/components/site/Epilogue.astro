@@ -1,0 +1,92 @@
+---
+/**
+ * The last beat of the night: once the visitor reaches the bottom, the lamp clicks off.
+ * 2D and cheap on purpose (no 3D scene here): a persimmon glow that flickers out to the
+ * room's ink, then a goodnight line. Without JS, or with reduced motion, the room is
+ * simply already dark: the markup's default is the end state.
+ */
+---
+<section id="epilogo" data-epilogue class="epilogue relative overflow-hidden" aria-label="Epílogo">
+  <div class="epilogue-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  <div class="epilogue-dark pointer-events-none absolute inset-0" aria-hidden="true"></div>
+
+  <div class="relative mx-auto flex min-h-[70svh] max-w-6xl flex-col justify-end px-6 pt-32 pb-24 md:px-12 md:pb-12">
+    <div class="epilogue-line">
+      <p class="font-mono text-sm text-accent">$ exit</p>
+      <p class="mt-4 font-mono text-xl text-bone/85 md:text-2xl">
+        boa noite. até a próxima.<span class="epilogue-cursor text-accent-soft" aria-hidden="true">_</span>
+      </p>
+    </div>
+
+    <div class="mt-24 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 font-mono text-xs text-bone/40">
+      <span>© 2026 Arthur Rosisca</span>
+      <a href="#" class="transition-colors hover:text-accent">voltar ao topo ↑</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .epilogue { background: var(--color-deep); }
+  /* the lamp: warm light falling from above */
+  .epilogue-glow {
+    background: radial-gradient(ellipse 70% 60% at 50% 0%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 70%);
+    opacity: 0;
+  }
+  /* the room without it: fades from the site's purple-black into the night's ink */
+  .epilogue-dark {
+    background: linear-gradient(to bottom, transparent, var(--color-ink) 55%);
+    opacity: 1;
+  }
+  .epilogue-cursor { animation: epilogue-blink 1.1s steps(1) infinite; }
+
+  /* lit: set by the script before the section is reached */
+  .epilogue[data-lamp='on'] .epilogue-glow { opacity: 1; }
+  .epilogue[data-lamp='on'] .epilogue-dark { opacity: 0; }
+  .epilogue[data-lamp='on'] .epilogue-line { opacity: 0; transform: translateY(8px); }
+
+  /* click: a double flicker, then darkness, then the goodnight line */
+  .epilogue[data-lamp='off'] .epilogue-glow { animation: epilogue-flicker 1.3s ease-out forwards; }
+  .epilogue[data-lamp='off'] .epilogue-dark { transition: opacity 1.6s ease 0.35s; }
+  .epilogue[data-lamp='off'] .epilogue-line { transition: opacity 0.9s ease 1.5s, transform 0.9s ease 1.5s; }
+  .epilogue-line { transition: none; }
+
+  @keyframes epilogue-flicker {
+    0% { opacity: 1; }
+    8% { opacity: 0.15; }
+    16% { opacity: 0.85; }
+    26% { opacity: 0.05; }
+    34% { opacity: 0.55; }
+    100% { opacity: 0; }
+  }
+  @keyframes epilogue-blink { 50% { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .epilogue-glow, .epilogue-cursor { animation: none !important; }
+    .epilogue-dark, .epilogue-line { transition: none !important; }
+  }
+</style>
+
+<script>
+  import { sound } from '@/lib/sound';
+
+  const el = document.querySelector<HTMLElement>('[data-epilogue]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (el && !still && 'IntersectionObserver' in window) {
+    el.dataset.lamp = 'on';
+    let timer = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        clearTimeout(timer);
+        if (!entry.isIntersecting) return;
+        // a beat after arriving, so it reads as someone reaching for the switch
+        timer = window.setTimeout(() => {
+          io.disconnect();
+          sound.play('switch');
+          el.dataset.lamp = 'off';
+        }, 900);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+  }
+</script>

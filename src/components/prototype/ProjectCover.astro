@@ -1,0 +1,23 @@
+---
+// PROTOTYPE (G, 2026-12-10, Arthur): the top of a project's page, the image the home's preview grows into (view
+// transition, shared name project-<slug>; see ProjectList.astro). Soma: its main screen. TCC: the bus loop (BusLoop,
+// which plays it only while the story's map is off screen). The marker after it lets the page ask the browser to
+// wait for the cover before the first paint, so the transition finds it.
+import { PROJECTS } from './content';
+import BusLoop from './BusLoop.astro';
+interface Props { slug: string }
+const p = PROJECTS.find((x) => x.slug === Astro.props.slug)!;
+const box = 'relative aspect-[3/2] overflow-hidden rounded-2xl ring-1 ring-pline md:aspect-[2/1]';
+---
+<div class="mt-3">
+  {p.preview.kind === 'loop' ? (
+    <BusLoop name={`project-${p.slug}`} class={`${box} rounded-2xl`} eager />
+  ) : p.preview.kind === 'fx' || p.preview.kind === 'image' ? (
+    <div class:list={[box, 'bg-pbg']}>
+      <img src={p.preview.src} alt={p.preview.alt} width="1400" height="933" decoding="async" fetchpriority="high"
+        class="absolute inset-0 size-full rounded-2xl object-cover object-left-top"
+        transition:name={`project-${p.slug}`} transition:animate="initial" />
+    </div>
+  ) : null}
+</div>
+<span id="cover-ready" hidden></span>
