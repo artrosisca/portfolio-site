@@ -11,38 +11,38 @@
 // The repasse is one line + a button after the scroll.
 import Scrolly from './Scrolly.astro';
 import { SOMA } from './content';
+import { getCopy, type Lang } from './i18n';
+const { page = false, lang = 'pt' } = Astro.props as { page?: boolean; lang?: Lang };
+const SS = getCopy(lang).somaStory;
 const F = SOMA.flow;
-const J = SOMA.journey;
-const steps = J.steps;
+const steps = SS.steps;
 const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
 const nn = (n: number) => String(n).padStart(2, '0');
-// on its own page (/projetos/...) the story's title is the page's h1
-const { page = false } = Astro.props as { page?: boolean };
 const H = page ? 'h1' : 'h3';
 ---
 <article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
-  <p class="text-sm text-pmuted">{SOMA.role}</p>
-  <H class:list={["mt-2 font-pdisplay tracking-tight", page ? "text-3xl font-bold md:text-5xl md:leading-[1.05]" : "text-2xl font-semibold md:text-3xl"]}>{SOMA.title}</H>
-  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{J.lede}</p>
+  <p class="text-sm text-pmuted">{SS.role}</p>
+  <H class:list={["mt-2 font-pdisplay tracking-tight", page ? "text-3xl font-bold md:text-5xl md:leading-[1.05]" : "text-2xl font-semibold md:text-3xl"]}>{SS.title}</H>
+  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{SS.lede}</p>
 
   <Scrolly steps={steps} initial={1} layout="stage">
     <figure
       data-soma
       data-marks={JSON.stringify(F.chapters)}
       data-duration={F.duration}
-      data-stills={JSON.stringify(F.stills)}
+      data-stills={JSON.stringify(SS.stills)}
       data-caps={JSON.stringify(steps.map((s) => s.k))}
       data-texts={JSON.stringify(steps.map((s) => s.v))}
       data-corners={JSON.stringify(steps.map((s) => [[0, s.corner], ...(s.moves ?? [])]))}
     >
       <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-pline">
-        <img data-soma-still src={F.stills[0].src} alt={F.stills[0].alt} width="1280" height="800" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />
+        <img data-soma-still src={SS.stills[0].src} alt={SS.stills[0].alt} width="1280" height="800" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />
         <video data-soma-video muted playsinline disablepictureinpicture preload="none" poster={F.poster} aria-hidden="true" tabindex="-1" class="soma-video absolute inset-0 size-full object-cover">
           <source data-src={F.webm} type="video/webm" />
           <source data-src={F.mp4} type="video/mp4" />
         </video>
         <div aria-hidden="true">
-          {F.callouts.map((c) => (
+          {SS.callouts.map((c) => (
             <div class="soma-callout" data-t0={c.t[0]} data-t1={c.t[1]} style={`left:${c.x}%;top:${c.y}%`}>
               <p class="soma-callout-t">{c.todo && <span class="soma-callout-dot"></span>}{c.title}</p>
               {c.check && (
@@ -61,27 +61,27 @@ const H = page ? 'h1' : 'h3';
         </div>
       </div>
       <figcaption class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-pmuted">
-        <nav aria-label="Etapas do caminho" class="w-full md:w-auto">
+        <nav aria-label={SS.navAria} class="w-full md:w-auto">
           <ol class="flex w-full items-center gap-3 md:w-auto md:gap-4">
-            {J.groups.map((g) => (
+            {SS.groups.map((g) => (
               <li class="soma-grp flex min-w-0 flex-1 items-center gap-1.5 md:flex-none" data-g={g.steps.join(',')}>
                 <span class="soma-grp-l">{g.label}</span>
                 <span class="flex flex-1 md:flex-none">
                   {g.steps.map((n) => (
-                    <button type="button" class="soma-seg" data-go={n} aria-label={`Etapa ${nn(n)}: ${steps[n - 1].k}`}>
+                    <button type="button" class="soma-seg" data-go={n} aria-label={`${SS.stepWord} ${nn(n)}: ${steps[n - 1].k}`}>
                       <span class="soma-seg-bar"><span class="soma-seg-fill"></span></span>
                     </button>
                   ))}
                 </span>
               </li>
             ))}
-            <li class="shrink-0"><a href="#soma-repasse" class="soma-grp-l soma-rep inline-flex min-h-6 items-center hover:text-pfg">{J.repasseLabel}</a></li>
+            <li class="shrink-0"><a href="#soma-repasse" class="soma-grp-l soma-rep inline-flex min-h-6 items-center hover:text-pfg">{SS.repasseLabel}</a></li>
           </ol>
         </nav>
-        <span class="ml-auto">dados fictícios</span>
-        <button type="button" class="soma-zoom inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-medium text-pfg ring-1 ring-pline hover:bg-pbg" aria-haspopup="dialog">
+        <span class="ml-auto">{SS.fictional}</span>
+        <button type="button" class="soma-zoom inline-flex min-h-10 shrink-0 items-center gap-1.5 border border-pline px-3.5 font-medium text-pfg hover:bg-pbg" aria-haspopup="dialog">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5M7 4.5v5M4.5 7h5"/></svg>
-          Ampliar
+          {SS.zoom}
         </button>
       </figcaption>
       <div data-soma-card class="soma-mcard on mt-3 rounded-xl bg-pbg p-4 ring-1 ring-pline md:hidden" aria-hidden="true">
@@ -95,35 +95,35 @@ const H = page ? 'h1' : 'h3';
   <dialog class="soma-dialog m-auto max-h-[92vh] w-[min(96vw,1280px)] rounded-xl bg-psurface p-0 ring-1 ring-pline backdrop:bg-black/60">
     <form method="dialog" class="flex items-center gap-3 border-b border-pline px-4 py-2 text-sm">
       <span class="soma-dialog-title font-medium"></span>
-      <span class="text-pmuted">dados fictícios</span>
-      <button class="ml-auto inline-flex min-h-10 items-center rounded-full px-4 ring-1 ring-pline hover:bg-pbg">Fechar</button>
+      <span class="text-pmuted">{SS.fictional}</span>
+      <button class="ml-auto inline-flex min-h-10 items-center border border-pline px-4 hover:bg-pbg">{SS.close}</button>
     </form>
     <!-- on phones the frame opens wider than the viewport so the text is readable; drag sideways to see it all -->
     <div class="max-h-[calc(92vh-6rem)] overflow-auto overscroll-contain md:max-h-[calc(92vh-3.5rem)]">
       <img class="soma-dialog-img block h-auto w-full min-w-[820px] md:min-w-0" alt="" width="1280" height="800" />
     </div>
-    <p class="border-t border-pline px-4 py-2 text-[13px] text-pmuted md:hidden">Arraste para os lados para ver a tela inteira.</p>
+    <p class="border-t border-pline px-4 py-2 text-[13px] text-pmuted md:hidden">{SS.dragHint}</p>
   </dialog>
 
   <div id="soma-repasse" class="mt-8 max-w-2xl scroll-mt-24">
-    <p class="text-[17px] leading-relaxed text-pmuted">{J.repasseLine}</p>
+    <p class="text-[17px] leading-relaxed text-pmuted">{SS.repasseLine}</p>
     <details class="group mt-4">
-      <summary class="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
-        <span class="group-open:hidden">Ver o repasse do franqueado</span><span class="hidden group-open:inline">Esconder o repasse</span>
+      <summary class="inline-flex min-h-10 cursor-pointer list-none items-center border border-pline px-5 text-sm font-medium hover:bg-pbg">
+        <span class="group-open:hidden">{SS.showRepasse}</span><span class="hidden group-open:inline">{SS.hideRepasse}</span>
       </summary>
       <figure class="mt-4 overflow-hidden rounded-xl ring-1 ring-pline">
-        <img src="/projetos/soma/story-repasse.webp" alt="Painel do franqueado: repasse do mês pago, calculado a partir dos pagamentos de cada cliente" width="1984" height="1504" loading="lazy" decoding="async" class="block h-auto w-full" />
-        <figcaption class="border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">Painel do franqueado no mês: cada pagamento recebido vira repasse, inclusive a comissão da implantação. Dados fictícios.</figcaption>
+        <img src="/projetos/soma/story-repasse.webp" alt={SS.repasseAlt} width="1984" height="1504" loading="lazy" decoding="async" class="block h-auto w-full" />
+        <figcaption class="border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">{SS.repasseCap}</figcaption>
       </figure>
     </details>
   </div>
 
   <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
     <ul class="flex flex-wrap gap-2">
-      {tags.map((t) => <li class="rounded-full px-2.5 py-1 text-[13px] ring-1 ring-pline">{t}</li>)}
-      {more.length > 0 && <li class="rounded-full px-2.5 py-1 text-[13px] text-pmuted ring-1 ring-pline" title={more.join(', ')}>+{more.length}</li>}
+      {tags.map((t) => <li class="border border-pline px-2.5 py-1 font-mono text-[12px]">{t}</li>)}
+      {more.length > 0 && <li class="border border-pline px-2.5 py-1 font-mono text-[12px] text-pmuted" title={more.join(', ')}>+{more.length}</li>}
     </ul>
-    <span class="text-[13px] text-pmuted">{SOMA.private}</span>
+    <span class="text-[13px] text-pmuted">{SS.private}</span>
   </div>
 </article>
 <script>

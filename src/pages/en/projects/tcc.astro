@@ -1,0 +1,14 @@
+---
+import ProjectPage from '@/components/prototype/ProjectPage.astro';
+import ProjectCover from '@/components/prototype/ProjectCover.astro';
+import TccStory from '@/components/prototype/TccStory.astro';
+---
+<ProjectPage
+  lang="en"
+  title="Thesis · Curitiba public transit audit"
+  description="Curitiba buses drawn from GPS data I collected, tracing the pipeline to a trip an inspector should review."
+  next={{ href: '/en/projects/soma', label: 'Soma: sales, onboarding, and settlements' }}
+>
+  <ProjectCover slot="cover" slug="tcc" lang="en" />
+  <TccStory page lang="en" />
+</ProjectPage>

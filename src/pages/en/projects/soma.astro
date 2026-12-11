@@ -1,0 +1,14 @@
+---
+import ProjectPage from '@/components/prototype/ProjectPage.astro';
+import ProjectCover from '@/components/prototype/ProjectCover.astro';
+import SomaStory from '@/components/prototype/SomaStory.astro';
+---
+<ProjectPage
+  lang="en"
+  title="Soma"
+  description="How a client crosses the Soma platform from negotiation to onboarding and franchisee settlements."
+  next={{ href: '/en/projects/tcc', label: 'Curitiba public transit audit' }}
+>
+  <ProjectCover slot="cover" slug="soma" lang="en" />
+  <SomaStory page lang="en" />
+</ProjectPage>

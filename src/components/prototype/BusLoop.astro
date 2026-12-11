@@ -5,27 +5,30 @@
 // opens the project's page, through a link under the pause button (a button can't sit inside a link). data-lens-off:
 // the cursor's window (ThemeLens) steps aside over the buses.
 import { CARDS } from './content';
-interface Props { name: string; class?: string; eager?: boolean; href?: string }
-const { name, class: cls = '', eager = false, href } = Astro.props;
+import { getCopy, type Lang } from './i18n';
+interface Props { name: string; class?: string; eager?: boolean; href?: string; lang?: Lang }
+const { name, class: cls = '', eager = false, href, lang = 'pt' } = Astro.props;
 const B = CARDS.tcc.video;
+const { tccNote, tccMapAlt } = getCopy(lang);
+const pauseLabel = lang === 'en' ? 'Pause bus animation' : 'Pausar a animação dos ônibus';
 const dark = (u: string) => u.replace(/\.(\w+)$/, '-dark.$1');
 ---
 <div data-bus-loop data-lens-wide class:list={['relative overflow-hidden', cls]} style="background: var(--bus-bg)" transition:name={name} transition:animate="initial">
   <picture>
     <source data-bus-source media="(prefers-color-scheme: dark)" srcset={dark(B.poster)} />
-    <img data-bus-still src={B.poster} alt={CARDS.tcc.alt} width="1200" height="800" loading={eager ? 'eager' : 'lazy'} decoding="async" class="absolute inset-0 h-full w-full object-cover" />
+    <img data-bus-still src={B.poster} alt={tccMapAlt} width="1200" height="800" loading={eager ? 'eager' : 'lazy'} decoding="async" class="absolute inset-0 h-full w-full object-cover" />
   </picture>
   <video data-bus-video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500"
     data-light-webm={B.webm} data-light-mp4={B.mp4} data-dark-webm={dark(B.webm)} data-dark-mp4={dark(B.mp4)}></video>
   {href && (
     <div data-lens-reveal class="lens-only absolute left-5 top-5 z-[2] hidden w-[256px] border border-pline border-l-2 border-l-paccent bg-pbg/94 px-3.5 py-2.5 md:block" aria-hidden="true">
-      <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-plink">Linha 050 · Ônibus JB609</p>
-      <p class="mt-1 text-xs leading-snug text-pfg">Coleta 24/7 → map matching HMM → interpolação PCHIP → XES.</p>
+      <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-plink">{tccNote.k}</p>
+      <p class="mt-1 text-xs leading-snug text-pfg">{tccNote.v}</p>
     </div>
   )}
   {href && <a href={href} tabindex="-1" aria-hidden="true" class="absolute inset-0 z-[1]"></a>}
-  <button type="button" data-bus-pause aria-pressed="false" hidden class="absolute bottom-3 right-3 z-[2] grid size-10 place-items-center rounded-full bg-pbg/85 text-pfg ring-1 ring-pline backdrop-blur hover:bg-pbg">
-    <span class="sr-only" data-label>Pausar a animação dos ônibus</span>
+  <button type="button" data-bus-pause aria-pressed="false" hidden class="absolute bottom-3 right-3 z-[2] grid size-10 place-items-center border border-pline bg-pbg/95 text-pfg hover:bg-psurface">
+    <span class="sr-only" data-label>{pauseLabel}</span>
     <svg data-icon="pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
     <svg data-icon="play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden><path fill="currentColor" d="M5 3l8 5-8 5z" /></svg>
   </button>

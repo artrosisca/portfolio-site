@@ -4,7 +4,10 @@
 // buses never move twice at once). Light or dark recording by the theme; a pause button per box.
 const setPauseButton = (b: HTMLButtonElement, paused: boolean) => {
   b.setAttribute('aria-pressed', String(paused));
-  b.querySelector('[data-label]')!.textContent = `${paused ? 'Continuar' : 'Pausar'} a animação dos ônibus`;
+  const en = document.documentElement.lang.toLowerCase().startsWith('en');
+  b.querySelector('[data-label]')!.textContent = en
+    ? `${paused ? 'Resume' : 'Pause'} bus animation`
+    : `${paused ? 'Continuar' : 'Pausar'} a animação dos ônibus`;
   b.querySelector<SVGElement>('[data-icon="pause"]')!.toggleAttribute('hidden', paused);
   b.querySelector<SVGElement>('[data-icon="play"]')!.toggleAttribute('hidden', !paused);
 };

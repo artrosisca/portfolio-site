@@ -15,7 +15,10 @@ export const isDarkTheme = (): boolean => {
 
 export const syncThemeUI = () => {
   const dark = isDarkTheme();
-  const label = dark ? 'Mudar para tema claro' : 'Mudar para tema escuro';
+  const en = root().lang.toLowerCase().startsWith('en');
+  const label = en
+    ? (dark ? 'Switch to light theme' : 'Switch to dark theme')
+    : (dark ? 'Mudar para tema claro' : 'Mudar para tema escuro');
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
     if (btn.closest('[data-lens-copy]')) return;
     btn.setAttribute('aria-label', label);

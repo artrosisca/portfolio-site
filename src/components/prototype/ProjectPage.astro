@@ -5,37 +5,39 @@
 import './prototype.css';
 import FoldingNav from './FoldingNav.astro';
 import SiteHead from './SiteHead.astro';
-import { PROFILE } from './content';
-interface Props { title: string; description: string; next: { href: string; label: string } }
-const { title, description, next } = Astro.props;
+import { getCopy, type Lang } from './i18n';
+interface Props { title: string; description: string; next: { href: string; label: string }; lang?: Lang }
+const { title, description, next, lang = 'pt' } = Astro.props;
+const { profile, routes, sections, ui } = getCopy(lang);
 const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
-const HOME = '/';
+const HOME = routes.home;
+const projectsHash = `${HOME}#${sections.projetos.id}`;
 ---
 <!doctype html>
-<html lang="pt-BR">
+<html lang={ui.htmlLang}>
   <head>
-    <SiteHead title={`${title} · ${PROFILE.name}`} description={description} />
+    <SiteHead lang={lang} title={`${title} · ${profile.name}`} description={description} />
     <!-- the page transition needs the cover in the first paint -->
     <link rel="expect" href="#cover-ready" blocking="render" />
   </head>
   <body class="antialiased">
     <div data-a-root class="relative min-h-screen bg-pbg font-pbody text-pfg" style={`--p-display:${A4.display};--p-body:${A4.body}`}>
-      <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">Pular para o conteúdo</a>
-      <FoldingNav base={HOME} />
+      <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">{ui.skip}</a>
+      <FoldingNav base={HOME} lang={lang} />
       <main id="conteudo" class="mx-auto max-w-5xl px-4 pb-24 pt-6 md:px-6 md:pt-20">
-        <a href={`${HOME}#projetos`} class="-ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 text-sm text-pmuted hover:text-pfg"><span aria-hidden="true">←</span> Todos os projetos</a>
+        <a href={projectsHash} class="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm text-pmuted hover:text-pfg"><span aria-hidden="true">←</span> {ui.projectPage.allProjects}</a>
         <slot name="cover" />
         <div class="mt-6 md:mt-8"><slot /></div>
-        <nav aria-label="Outro projeto" class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-pline pt-8">
-          <a href={`${HOME}#projetos`} class="inline-flex min-h-10 items-center text-sm text-pmuted hover:text-pfg">Voltar para a página inicial</a>
+        <nav aria-label={ui.projectPage.nextProject} class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-pline pt-8">
+          <a href={projectsHash} class="inline-flex min-h-10 items-center text-sm text-pmuted hover:text-pfg">{ui.projectPage.backHome}</a>
           <a href={next.href} class="group inline-flex min-h-10 flex-col items-end">
-            <span class="text-[13px] text-pmuted">Próximo projeto</span>
+            <span class="text-[13px] text-pmuted">{ui.projectPage.nextProject}</span>
             <span class="font-pdisplay text-lg font-semibold group-hover:text-plink">{next.label} <span aria-hidden="true">→</span></span>
           </a>
         </nav>
       </main>
-      <footer class="border-t border-pline py-8 text-center text-[13px] text-pmuted">
-        {PROFILE.name} · {PROFILE.location} · <a href={`mailto:${PROFILE.email}`} class="hover:text-pfg">{PROFILE.email}</a>
+      <footer class="border-t border-pline pb-24 pt-8 text-center text-[13px] text-pmuted md:py-8">
+        {profile.name} · {profile.location} · <a href={`mailto:${profile.email}`} class="hover:text-pfg">{profile.email}</a>
       </footer>
     </div>
   </body>

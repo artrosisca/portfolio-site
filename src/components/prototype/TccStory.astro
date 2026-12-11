@@ -17,40 +17,44 @@
 import Scrolly from './Scrolly.astro';
 import ChapterVideo from './ChapterVideo.astro';
 import { TCC } from './content';
+import { getCopy, type Lang } from './i18n';
 import D from './tcc-trilhas.json';
 import { makeTrack, OFF } from './tcc-hero';
 
-const T = TCC.trilhas;
+const { page = false, lang = 'pt' } = Astro.props as { page?: boolean; lang?: Lang };
+const TS = getCopy(lang).tccStory;
 const F = D.facts;
 const HOUR = 3600;
-const hm = (t: number) => `${Math.floor(t / HOUR)}h${String(Math.floor((t % HOUR) / 60)).padStart(2, '0')}`;
-const km = (m: number) => `${(m / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`;
+const locale = lang === 'en' ? 'en-US' : 'pt-BR';
+const hm = (t: number) => `${Math.floor(t / HOUR)}${lang === 'en' ? ':' : 'h'}${String(Math.floor((t % HOUR) / 60)).padStart(2, '0')}`;
+const km = (m: number) => `${(m / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} km`;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const words = ['nenhuma', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
+const words = TS.words;
 const stop = (q: number) => D.stops.find((s) => s.seq === q)!;
 const short = (name: string) => name.split(' - ')[0].split(' (')[0];
+const dayText = TS.factsLabels.dayLabel ?? D.dayLabel;
 
 // the step texts take their numbers from the data
 const nStops = F.stopsNoPass.filter((q) => q !== F.stopsTotal).length;
-const noPass = `${words[nStops] ?? nStops} paradas${F.stopsNoPass.includes(F.stopsTotal) ? ` e o ${D.line.to}` : ''}`;
+const noPass = `${words[nStops] ?? nStops} ${TS.stopsWord}${F.stopsNoPass.includes(F.stopsTotal) ? ` ${TS.andTerminal} ${D.line.to}` : ''}`;
 const gapMin = Math.round((F.gap[1] - F.gap[0]) / 60);
 const frozenMin = Math.round((F.frozen[1] - F.frozen[0]) / 60);
 // the method steps (6-8): the stretch 12h19-12h26 of the same trip, and the week of the line
 const MM = D.mm, PF = D.perf;
 const hms = (t: number) => `${hm(t)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-const min1 = (sec: number) => (sec / 60).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const min1 = (sec: number) => (sec / 60).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const slowSeg = PF.seg.find((q) => q[0] === PF.slow)!;
 // (one division per line: the Astro compiler takes two slashes on a line with a template string for a regex)
 const mins = (sec: number) => Math.round(sec / 60);
 const tokens: Record<string, string> = {
-  day: cap(D.dayLabel), bus: D.hero.id, gapMin: String(gapMin), maxKm: km(F.maxDist),
+  day: cap(dayText), bus: D.hero.id, gapMin: String(gapMin), maxKm: km(F.maxDist),
   stopsNoPass: noPass, lastPassed: String(Math.min(...F.stopsNoPass) - 1),
   mmFrom: hm(MM.fixes[0][2]), mmTo: hm(MM.fixes[MM.fixes.length - 1][2]), mmN: String(MM.fixes.length),
-  weekTrips: PF.trips.toLocaleString('pt-BR'), slowFrom: short(stop(PF.slow).name), slowMin: min1(slowSeg[1]),
+  weekTrips: PF.trips.toLocaleString(locale), slowFrom: short(stop(PF.slow).name), slowMin: min1(slowSeg[1]),
   wholeMean: String(mins(PF.whole.mean)), wholeHero: `${mins(PF.whole.hero)} min`,
 };
 const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => tokens[k]);
-const steps = T.steps.map((s) => ({ ...s, v: fill(s.v) }));
+const steps = TS.steps.map((s) => ({ ...s, v: fill(s.v) }));
 const nn = (n: number) => String(n).padStart(2, '0');
 
 // the clock of each step (seconds since midnight): the scroll runs from the first to the second
@@ -86,31 +90,32 @@ type Callout = {
   title: string; sub?: string; at: number[] | 'hero'; p: [number, number]; tone?: 'alert' | 'tag'; dyn?: 'gap';
   dir?: 'ne' | 'nw' | 'se' | 'sw'; wideOnly?: boolean; pPhone?: [number, number];
 };
+const C = TS.callouts;
 const callouts: Callout[] = [
   { title: short(s1.name), at: [s1.x, s1.y], p: [1.4, 2.1], dir: 'se' },
   { title: short(sEnd.name), at: [sEnd.x, sEnd.y], p: [1.46, 2.1] },
-  { title: `Ônibus ${D.hero.id}`, at: 'hero', p: [1.6, 3], tone: 'tag' },
-  { title: short(s14.name), sub: `passou às ${hm(s14.pass!)}`, at: [s14.x, s14.y], p: [pAt(3, s14.pass! - 20), pAt(3, s14.pass! + 480)], dir: 'se' },
-  { title: short(s33.name), sub: `passou às ${hm(s33.pass!)}`, at: [s33.x, s33.y], p: [pAt(3, s33.pass! - 20), pAt(3, s33.pass! + 480)], dir: 'se' },
+  { title: `${C.busPrefix} ${D.hero.id}`, at: 'hero', p: [1.6, 3], tone: 'tag' },
+  { title: short(s14.name), sub: `${C.passedAt} ${hm(s14.pass!)}`, at: [s14.x, s14.y], p: [pAt(3, s14.pass! - 20), pAt(3, s14.pass! + 480)], dir: 'se' },
+  { title: short(s33.name), sub: `${C.passedAt} ${hm(s33.pass!)}`, at: [s33.x, s33.y], p: [pAt(3, s33.pass! - 20), pAt(3, s33.pass! + 480)], dir: 'se' },
   // phones: only while the signal is missing (later the map is too small for it beside the others)
-  { title: 'Sem sinal de GPS', sub: 'há 1 min', at: [gapFix[0], gapFix[1]], p: [3.01, 4.02], dyn: 'gap', pPhone: [3.01, pAt(4, F.gap[1] + 60)] },
-  { title: 'Fora da rota, segundo a URBS', sub: `a ${km(F.maxDist)} do trajeto`, at: F.far, p: [pAt(4, farFix[2]), 5.04], tone: 'alert', dir: 'sw' },
+  { title: C.noSignal, sub: C.forMin, at: [gapFix[0], gapFix[1]], p: [3.01, 4.02], dyn: 'gap', pPhone: [3.01, pAt(4, F.gap[1] + 60)] },
+  { title: C.offRoute, sub: `${km(F.maxDist)} ${C.fromRoute}`, at: F.far, p: [pAt(4, farFix[2]), 5.04], tone: 'alert', dir: 'sw' },
   // phones: left out, there is no room for it beside the one above
-  { title: `Posição parada por ${frozenMin} min`, at: [frozenFix[0], frozenFix[1]], p: [pAt(4, F.frozen[0] + 120), 4.02], wideOnly: true },
-  { title: 'De volta ao trajeto', sub: hm(F.back), at: [backFix[0], backFix[1]], p: [pAt(4, F.back), 4.02] },
-  { title: 'Sem passagem', sub: cap(noPass), at: [sEnd.x, sEnd.y], p: [4.3, 5.04], tone: 'alert' },
-  { title: 'Leitura de GPS', sub: hms(f0[2]), at: [f0[0], f0[1]], p: [5.3, 5.56] },
-  { title: 'Em linha reta, corta a curva', at: chord, p: [5.36, 5.6], dir: 'se' },
-  { title: 'Na rua do trajeto', at: [fl[3], fl[4]], p: [5.82, 6.04] },
+  { title: `${C.frozen} ${frozenMin} min`, at: [frozenFix[0], frozenFix[1]], p: [pAt(4, F.frozen[0] + 120), 4.02], wideOnly: true },
+  { title: C.backOnRoute, sub: hm(F.back), at: [backFix[0], backFix[1]], p: [pAt(4, F.back), 4.02] },
+  { title: C.noPassage, sub: cap(noPass), at: [sEnd.x, sEnd.y], p: [4.3, 5.04], tone: 'alert' },
+  { title: C.gpsFix, sub: hms(f0[2]), at: [f0[0], f0[1]], p: [5.3, 5.56] },
+  { title: C.cutsCurve, at: chord, p: [5.36, 5.6], dir: 'se' },
+  { title: C.onStreet, at: [fl[3], fl[4]], p: [5.82, 6.04] },
   // step 7: the first stop (a reading nearby) and the estimated one; the others sit too close to them for a card
   ...MM.stops.map((q, i) => ({ q, i })).filter(({ q, i }) => i === 0 || !q.near).map(({ q, i }): Callout => {
     const s = stop(q.seq), [a, b] = around(q.t);
     return {
       title: short(s.name), at: [s.x, s.y], p: [6.14 + i * 0.14, 7.04], dir: q.near ? 'ne' : 'se',
-      sub: q.near ? `${hms(q.t)} · leitura a ${q.d} m` : `${hms(q.t)}, estimado entre as leituras de ${hms(a)} e ${hms(b)}`,
+      sub: q.near ? `${hms(q.t)} · ${C.readingAt} ${q.d} m` : `${hms(q.t)}, ${C.estBetween} ${hms(a)} ${C.andWord} ${hms(b)}`,
     };
   }),
-  { title: `Saída do ${short(stop(PF.slow).name)}`, sub: `${min1(slowSeg[1])} min em média`, at: slowMid, p: [7.45, 8.1] },
+  { title: `${C.leaving} ${short(stop(PF.slow).name)}`, sub: `${min1(slowSeg[1])} ${C.avgMin}`, at: slowMid, p: [7.45, 8.1] },
 ];
 
 // the end of the trip, where the finding is: the last stops and the detour
@@ -146,31 +151,31 @@ const miniTrack = track.upTo(F.back + 1);
 const miniStops = D.stops.filter((s) => s.seq >= 36);
 const miniOff = track.fx.filter((f) => f.f & OFF);
 
+const FL = TS.factsLabels;
+const LG = TS.legend;
 const facts = [
-  ['Linha', `${D.line.code} · ${D.line.name}`],
-  ['Ônibus', D.hero.id],
-  ['Dia', D.dayLabel],
-  ['Fora do trajeto', `${hm(F.off[0])} às ${hm(F.off[1])}, até ${km(F.maxDist)}`],
-  ['Marcação da URBS', `“fora da rota” em ${F.urbs[0]} de ${F.urbs[1]} leituras`],
-  ['Antes disso', `${gapMin} min sem sinal de GPS`],
-  ['Sem passagem', cap(noPass)],
+  [FL.line, `${D.line.code} · ${D.line.name}`],
+  [FL.bus, D.hero.id],
+  [FL.day, dayText],
+  [FL.off, `${hm(F.off[0])} ${FL.at} ${hm(F.off[1])}, ${FL.upTo} ${km(F.maxDist)}`],
+  [FL.urbs, `${FL.offFlag} ${F.urbs[0]} ${FL.ofReadings} ${F.urbs[1]} ${FL.readings}`],
+  [FL.before, `${gapMin} ${FL.noSignal}`],
+  [FL.noPass, cap(noPass)],
 ];
 const tags = TCC.tags.slice(0, 5), more = TCC.tags.slice(5);
-// on its own page (/projetos/...) the story's title is the page's h1
-const { page = false } = Astro.props as { page?: boolean };
 const H = page ? 'h1' : 'h3';
 ---
 <article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
-  <p class="text-sm text-pmuted">{TCC.role}</p>
-  <H class:list={["mt-2 font-pdisplay tracking-tight", page ? "text-3xl font-bold md:text-5xl md:leading-[1.05]" : "text-2xl font-semibold md:text-3xl"]}>{TCC.title}</H>
-  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{T.lede}</p>
+  <p class="text-sm text-pmuted">{TS.role}</p>
+  <H class:list={["mt-2 font-pdisplay tracking-tight", page ? "text-3xl font-bold md:text-5xl md:leading-[1.05]" : "text-2xl font-semibold md:text-3xl"]}>{TS.title}</H>
+  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{TS.lede}</p>
 
   <Scrolly steps={steps} initial={1} layout="stage">
     <figure data-tcc data-cfg={JSON.stringify(cfg)}>
       <div
         class="tcc-frame relative aspect-square overflow-hidden rounded-xl ring-1 ring-pline md:aspect-[16/10]"
         role="img"
-        aria-label={`Mapa de Curitiba desenhado só com o GPS dos ônibus, ${D.dayLabel}: a cidade das 4h às 7h, a linha ${D.line.code} e o ônibus ${D.hero.id} saindo do trajeto entre ${hm(F.off[0])} e ${hm(F.off[1])}`}
+        aria-label={`${TS.mapAriaPrefix} (${dayText}), ${D.line.code} · ${D.hero.id}`}
       >
         <picture>
           <source data-still-w media="(min-width: 768px)" srcset={stills[0].w} width="1600" height="1000" />
@@ -181,24 +186,24 @@ const H = page ? 'h1' : 'h3';
         <canvas data-ov class="tcc-live absolute inset-0 size-full" aria-hidden="true"></canvas>
         <div class="tcc-live" aria-hidden="true">
           <div data-clock class="tcc-clock pointer-events-none absolute left-[2.5%] top-[3.5%] z-[4]">
-            <span data-clock-t class="block font-mono text-[22px] font-semibold leading-none tabular-nums md:text-[34px]">4h00</span>
-            <span class="mt-1.5 block text-[12px] md:text-[13px]">{D.dayLabel}</span>
+            <span data-clock-t class="block font-mono text-[22px] font-semibold leading-none tabular-nums md:text-[34px]">{lang === 'en' ? '4:00' : '4h00'}</span>
+            <span class="mt-1.5 block text-[12px] md:text-[13px]">{dayText}</span>
           </div>
           <ul data-leg="trip" class="tcc-legend pointer-events-none absolute bottom-[3.5%] right-[2.5%] z-[4] flex flex-col items-end gap-1">
-            <li class="tcc-leg-wide"><span class="tcc-key tcc-key-route"></span>trajeto oficial</li>
-            <li><span class="tcc-key tcc-key-bus"></span>ônibus {D.hero.id}</li>
-            <li><span class="tcc-key tcc-key-off"></span>fora do trajeto</li>
-            <li><span class="tcc-key tcc-key-gap"></span>sem sinal</li>
+            <li class="tcc-leg-wide"><span class="tcc-key tcc-key-route"></span>{LG.route}</li>
+            <li><span class="tcc-key tcc-key-bus"></span>{LG.bus} {D.hero.id}</li>
+            <li><span class="tcc-key tcc-key-off"></span>{LG.off}</li>
+            <li><span class="tcc-key tcc-key-gap"></span>{LG.gap}</li>
           </ul>
           <ul data-leg="mm" class="tcc-legend pointer-events-none absolute bottom-[3.5%] right-[2.5%] z-[4] flex flex-col items-end gap-1">
-            <li><span class="tcc-key tcc-key-dot"></span>leitura de GPS</li>
-            <li><span class="tcc-key tcc-key-bus"></span>na rua</li>
-            <li><span class="tcc-key tcc-key-stop"></span>leitura perto</li>
-            <li><span class="tcc-key tcc-key-est"></span>estimada</li>
+            <li><span class="tcc-key tcc-key-dot"></span>{LG.fix}</li>
+            <li><span class="tcc-key tcc-key-bus"></span>{LG.street}</li>
+            <li><span class="tcc-key tcc-key-stop"></span>{LG.near}</li>
+            <li><span class="tcc-key tcc-key-est"></span>{LG.est}</li>
           </ul>
           <ul data-leg="perf" class="tcc-legend pointer-events-none absolute bottom-[3.5%] right-[2.5%] z-[4] flex flex-col items-end gap-1">
-            <li><span class="tcc-key tcc-key-ramp"></span>tempo médio: rápido → demorado</li>
-            <li><span class="tcc-key tcc-key-few"></span>menos de {PF.minN} viagens</li>
+            <li><span class="tcc-key tcc-key-ramp"></span>{LG.ramp}</li>
+            <li><span class="tcc-key tcc-key-few"></span>{LG.few} {PF.minN} {LG.trips}</li>
           </ul>
           {callouts.map((c) => (
             <div class:list={['tcc-pin', c.tone && `tcc-pin-${c.tone}`]}>
@@ -217,24 +222,24 @@ const H = page ? 'h1' : 'h3';
         </div>
       </div>
       <figcaption class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-pmuted">
-        <nav aria-label="Etapas da história" class="w-full md:w-auto">
+        <nav aria-label={TS.navAria} class="w-full md:w-auto">
           <ol class="tcc-rail flex w-full gap-2.5 md:w-auto md:items-center md:gap-4">
-            {T.groups.map((g) => (
+            {TS.groups.map((g) => (
               <li class="tcc-grp" data-g={g.steps.join(',')} style={`--n:${g.steps.length}`}>
                 <span class="tcc-grp-l">{g.label}</span>
                 <span class="flex flex-1 md:flex-none">
                   {g.steps.map((n) => (
-                    <button type="button" class="tcc-seg" data-go={n} aria-label={`Etapa ${nn(n)}: ${steps[n - 1].k}`}>
+                    <button type="button" class="tcc-seg" data-go={n} aria-label={`${TS.stepWord} ${nn(n)}: ${steps[n - 1].k}`}>
                       <span class="tcc-seg-bar"><span class="tcc-seg-fill"></span></span>
                     </button>
                   ))}
                 </span>
               </li>
             ))}
-            <li class="tcc-railend shrink-0"><a href="#tcc-achado" class="tcc-grp-l tcc-end inline-flex min-h-6 items-center hover:text-pfg">{T.railEnd}</a></li>
+            <li class="tcc-railend shrink-0"><a href="#tcc-achado" class="tcc-grp-l tcc-end inline-flex min-h-6 items-center hover:text-pfg">{TS.railEnd}</a></li>
           </ol>
         </nav>
-        <span class="ml-auto hidden md:inline">dados reais do GPS da URBS</span>
+        <span class="ml-auto hidden md:inline">{TS.realData}</span>
       </figcaption>
       <div data-tcc-card class="tcc-mcard on mt-3 rounded-xl bg-pbg p-4 ring-1 ring-pline md:hidden" aria-hidden="true">
         <p data-card-n class="font-mono text-xs text-plink">01</p>
@@ -246,10 +251,10 @@ const H = page ? 'h1' : 'h3';
   </Scrolly>
 
   <section id="tcc-achado" class="mt-10 scroll-mt-24" aria-labelledby="tcc-achado-t">
-    <p class="text-sm font-medium text-plink">{T.achadoLabel}</p>
+    <p class="text-sm font-medium text-plink">{TS.achadoLabel}</p>
     <div class="mt-3 overflow-hidden rounded-xl bg-pbg ring-1 ring-pline md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <figure class="tcc-mini flex flex-col justify-center">
-        <svg viewBox={`0 0 ${MW} ${MH}`} class="block h-auto w-full" role="img" aria-label={`O fim da viagem do ônibus ${D.hero.id}: em vermelho, o trecho fora do trajeto; tracejado, sem sinal; os anéis vermelhos são as paradas sem passagem`}>
+        <svg viewBox={`0 0 ${MW} ${MH}`} class="block h-auto w-full" role="img" aria-label={`${TS.miniAriaPrefix} ${D.hero.id}`}>
           <path d={poly(D.route)} fill="none" style="stroke:var(--tcc-route)" stroke-width="2.5" stroke-linejoin="round" />
           {miniTrack.filter((q) => !q.dashed).map((q) => <path d={poly(q.pts)} fill="none" style="stroke:var(--tcc-bg)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />)}
           {miniTrack.map((q) => (
@@ -264,35 +269,35 @@ const H = page ? 'h1' : 'h3';
           })}
         </svg>
         <figcaption class="tcc-mini-cap flex flex-wrap gap-x-4 gap-y-1 px-4 pb-3 pt-2 text-[12px]">
-          <span><span class="tcc-key tcc-key-off"></span>fora do trajeto</span>
-          <span><span class="tcc-key tcc-key-gap"></span>sem sinal</span>
-          <span><span class="tcc-key tcc-key-ring"></span>parada sem passagem</span>
+          <span><span class="tcc-key tcc-key-off"></span>{LG.off}</span>
+          <span><span class="tcc-key tcc-key-gap"></span>{LG.gap}</span>
+          <span><span class="tcc-key tcc-key-ring"></span>{LG.noPassStop}</span>
         </figcaption>
       </figure>
       <div class="p-5 md:p-7">
-        <h4 id="tcc-achado-t" class="font-pdisplay text-xl font-semibold">{T.achadoTitle}</h4>
+        <h4 id="tcc-achado-t" class="font-pdisplay text-xl font-semibold">{TS.achadoTitle}</h4>
         <dl class="mt-4 grid grid-cols-1 gap-x-5 text-[15px] leading-snug sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-2.5">
           {facts.map(([k, v]) => (<><dt class="text-[13px] text-pmuted sm:text-[15px]">{k}</dt><dd class="mb-2.5 font-medium sm:mb-0">{v}</dd></>))}
         </dl>
-        <p class="mt-5 border-t border-pline pt-4 text-[14px] leading-relaxed text-pmuted">{T.achadoHow}</p>
+        <p class="mt-5 border-t border-pline pt-4 text-[14px] leading-relaxed text-pmuted">{TS.achadoHow}</p>
       </div>
     </div>
   </section>
 
-  <p class="mt-8 max-w-2xl text-[17px] leading-relaxed text-pmuted">{TCC.platformLine}</p>
+  <p class="mt-8 max-w-2xl text-[17px] leading-relaxed text-pmuted">{TS.platformLine}</p>
   <details class="group mt-4">
-    <summary class="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full px-5 text-sm font-medium ring-1 ring-pline hover:bg-pbg">
-      <span class="group-open:hidden">Ver a plataforma em vídeo</span><span class="hidden group-open:inline">Esconder o vídeo</span>
+    <summary class="inline-flex min-h-10 cursor-pointer list-none items-center border border-pline px-5 text-sm font-medium hover:bg-pbg">
+      <span class="group-open:hidden">{TS.showVideo}</span><span class="hidden group-open:inline">{TS.hideVideo}</span>
     </summary>
-    <div class="mt-6"><ChapterVideo src={TCC.platform.src} poster={TCC.platform.poster} chapters={TCC.platform.chapters} label="Gravação das cinco telas da plataforma de auditoria do TCC" /></div>
+    <div class="mt-6"><ChapterVideo src={TCC.platform.src} poster={TCC.platform.poster} chapters={TS.chapters} label={TS.videoLabel} /></div>
   </details>
 
   <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
     <ul class="flex flex-wrap gap-2">
-      {tags.map((t) => <li class="rounded-full px-2.5 py-1 text-[13px] ring-1 ring-pline">{t}</li>)}
-      {more.length > 0 && <li class="rounded-full px-2.5 py-1 text-[13px] text-pmuted ring-1 ring-pline" title={more.join(', ')}>+{more.length}</li>}
+      {tags.map((t) => <li class="border border-pline px-2.5 py-1 font-mono text-[12px]">{t}</li>)}
+      {more.length > 0 && <li class="border border-pline px-2.5 py-1 font-mono text-[12px] text-pmuted" title={more.join(', ')}>+{more.length}</li>}
     </ul>
-    <a href={TCC.repo} class="inline-flex min-h-10 items-center font-medium text-plink hover:underline">Ver código →</a>
+    <a href={TCC.repo} class="inline-flex min-h-10 items-center font-medium text-plink hover:underline">{TS.viewCode}</a>
   </div>
 </article>
 

@@ -21,9 +21,9 @@ const STIFFNESS = 400, DAMPING = 45, MASS = 1; // Magic UI Smooth Cursor's sprin
 const SIZE = 156; // free square window (px)
 const WIDE_W = 280, WIDE_H = 186; // wider viewfinder over [data-lens-wide] (TCC map)
 const PAD = 6; // around a link or a button
-const REVEAL_PAD = 14; // generous architectural framing around [data-lens-reveal] blocks
+const REVEAL_PAD_X = 22, REVEAL_PAD_Y = 18; // balanced breathing room on all 4 sides of [data-lens-reveal] blocks
 const PROX = 12; // extra proximity margin so approaching a hidden block smoothly expands to frame it in full
-const MAX_W = 760, MAX_H = 260; // bigger targets (a whole picture) keep the free window
+const MAX_W = 1120, MAX_H = 260; // bigger targets (a whole picture) keep the free window
 const TARGETS = 'a[href], button, summary, [role="button"], label';
 const SKIP = 'script, style, noscript, template, link, iframe, canvas, video, audio, astro-island, source, [data-fnav]';
 
@@ -169,9 +169,11 @@ export default function ThemeLens() {
       const squeeze = pressed ? 6 : 0;
       if (locked) {
         const r = locked.getBoundingClientRect();
-        const pad = locked.hasAttribute('data-lens-reveal') ? REVEAL_PAD : PAD;
-        X.to = r.left - pad + squeeze / 2; Y.to = r.top - pad + squeeze / 2;
-        W.to = r.width + pad * 2 - squeeze; H.to = r.height + pad * 2 - squeeze;
+        const isRev = locked.hasAttribute('data-lens-reveal');
+        const pxPad = isRev ? REVEAL_PAD_X : PAD;
+        const pyPad = isRev ? REVEAL_PAD_Y : PAD;
+        X.to = r.left - pxPad + squeeze / 2; Y.to = r.top - pyPad + squeeze / 2;
+        W.to = r.width + pxPad * 2 - squeeze; H.to = r.height + pyPad * 2 - squeeze;
       } else {
         const w = (wide ? WIDE_W : SIZE) - squeeze;
         const h = (wide ? WIDE_H : SIZE) - squeeze;
@@ -226,7 +228,7 @@ export default function ThemeLens() {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-      if (a && a.target !== '_blank' && a.origin === location.origin && a.pathname.startsWith('/projetos/')) leave();
+      if (a && a.target !== '_blank' && a.origin === location.origin && (a.pathname.startsWith('/projetos/') || a.pathname.startsWith('/en/projects/'))) leave();
     };
     const onSwap = () => { leave(); box.classList.add('is-snap'); box.classList.remove('is-on'); shown = false; inside = false; };
     const onShow = (e: PageTransitionEvent) => { box.classList.remove('is-snap'); if (e.persisted) { clearTimeout(timer); setLeaving(false); } };

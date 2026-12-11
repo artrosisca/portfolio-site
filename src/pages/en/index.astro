@@ -1,0 +1,17 @@
+---
+import '@/components/prototype/prototype.css';
+import SiteHead from '@/components/prototype/SiteHead.astro';
+import Home from '@/components/prototype/Home.astro';
+import { getCopy } from '@/components/prototype/i18n';
+const { ui } = getCopy('en');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead lang="en" title={ui.pageTitle} description={ui.pageDesc} />
+    <link rel="expect" href="#plist-ready" blocking="render" />
+  </head>
+  <body class="antialiased">
+    <Home lang="en" />
+  </body>
+</html>

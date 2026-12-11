@@ -25,7 +25,10 @@
   --p-fg: #18181b;
   --p-muted: #57575f;
   --p-line: #e4e4e7;
-  --p-accent: #ff5c34; /* persimmon fill: dark text on it */
+  --p-accent: #ff5c34; /* persimmon accent for marks, dots & borders */
+  --p-cta-bg: #c83d16; /* deep vermilion CTA fill: 5.08:1 WCAG AA contrast with #ffffff */
+  --p-cta-hover: #b23411;
+  --p-cta-fg: #ffffff;
   --p-link: #c03a14;   /* persimmon dark enough for text on white */
   --p-cube-edge: #aeaeb8; /* sculpted architectural edges on light paper */
   --p-cube-face: #eeedea; /* faces subtly recessed below background so tiles catch light */
@@ -38,6 +41,9 @@
     --p-fg: #f4f4f5;
     --p-muted: #a1a1aa;
     --p-line: #27272b;
+    --p-cta-bg: #c83d16;
+    --p-cta-hover: #d8451c;
+    --p-cta-fg: #ffffff;
     --p-link: #ff7f5e;
     --p-cube-edge: #464650;
     --p-cube-face: #151519;
@@ -50,6 +56,9 @@
   --p-fg: #f4f4f5;
   --p-muted: #a1a1aa;
   --p-line: #27272b;
+  --p-cta-bg: #c83d16;
+  --p-cta-hover: #d8451c;
+  --p-cta-fg: #ffffff;
   --p-link: #ff7f5e;
   --p-cube-edge: #464650;
   --p-cube-face: #151519;
@@ -102,32 +111,32 @@ html.theme-portal .tw-lens { opacity: 0 !important; }
 
 html.theme-portal[data-portal-mode="expand"]::view-transition-old(root) { animation: none; z-index: 1; }
 html.theme-portal[data-portal-mode="expand"]::view-transition-new(root) {
-  animation: portal-expand 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: portal-expand 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
   mix-blend-mode: normal; z-index: 2;
 }
 html.theme-portal[data-portal-mode="fold"]::view-transition-new(root) { animation: none; z-index: 1; }
 html.theme-portal[data-portal-mode="fold"]::view-transition-old(root) {
-  animation: portal-fold 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: portal-fold 0.44s cubic-bezier(0.4, 0, 0.2, 1) both;
   mix-blend-mode: normal; z-index: 2;
 }
-/* Vector-crisp persimmon frame + corner ticks painted directly on the compositor group (never bitmap-stretched) */
+/* Bold vector-crisp persimmon brackets (44px × 3px) + hairline perimeter painted on the compositor group */
 html.theme-portal::view-transition-group(theme-portal) {
-  animation-duration: 0.42s;
+  animation-duration: 0.46s;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 3;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-accent) 45%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p-accent) 72%, transparent);
   background:
-    linear-gradient(var(--p-accent), var(--p-accent)) 0 0 / 18px 2px no-repeat,
-    linear-gradient(var(--p-accent), var(--p-accent)) 0 0 / 2px 18px no-repeat,
-    linear-gradient(var(--p-accent), var(--p-accent)) 100% 0 / 18px 2px no-repeat,
-    linear-gradient(var(--p-accent), var(--p-accent)) 100% 0 / 2px 18px no-repeat,
-    linear-gradient(var(--p-accent), var(--p-accent)) 0 100% / 18px 2px no-repeat,
-    linear-gradient(var(--p-accent), var(--p-accent)) 0 100% / 2px 18px no-repeat,
-    linear-gradient(var(--p-accent), var(--p-accent)) 100% 100% / 18px 2px no-repeat,
-    linear-gradient(var(--p-accent), var(--p-accent)) 100% 100% / 2px 18px no-repeat;
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 0 / 44px 3px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 0 / 3px 44px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 0 / 44px 3px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 0 / 3px 44px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 100% / 44px 3px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 100% / 3px 44px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 100% / 44px 3px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 100% / 3px 44px no-repeat;
 }
 html.theme-portal[data-portal-mode="fold"]::view-transition-group(theme-portal) {
-  animation-duration: 0.4s;
+  animation-duration: 0.44s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 html.theme-portal::view-transition-old(theme-portal),
@@ -218,17 +227,37 @@ section.pending.shown { opacity: 1; transform: none; }
 .tw-corner.br { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
 .tw-lens.is-hot .tw-corner { border-color: var(--p-accent); }
 
-/* Continuous secret layer revealed inside ThemeLens: everything inside the square appears naturally on sweep */
+/* Continuous secret layer revealed inside ThemeLens AND via touch/narrow-screen Behind-the-Scenes mode (html[data-xray="1"]) */
 .lens-only { opacity: 0; pointer-events: none; user-select: none; }
 [data-lens-copy] .lens-only { opacity: 1; }
 .lens-swap { position: relative; }
 .lens-swap > .lens-alt {
-  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+  position: absolute; inset: 0; display: grid; align-content: center;
   opacity: 0; pointer-events: none; user-select: none;
 }
-.lens-swap.lens-inline > .lens-alt { flex-direction: row; align-items: center; gap: inherit; padding: inherit; }
-[data-lens-copy] .lens-swap > .lens-base { opacity: 0; }
-[data-lens-copy] .lens-swap > .lens-alt { opacity: 1; }
+.lens-swap.lens-inline > .lens-alt { display: flex; flex-direction: row; align-items: center; gap: inherit; padding: inherit; }
+[data-lens-copy] .lens-swap > .lens-base,
+html[data-xray="1"] .lens-swap > .lens-base { opacity: 0; }
+[data-lens-copy] .lens-swap > .lens-alt,
+html[data-xray="1"] .lens-swap > .lens-alt { opacity: 1; }
+
+/* Touch / narrow-screen Behind-the-Scenes mode (0px height when OFF; cleanly revealed inline when html[data-xray="1"]) */
+.xray-only { display: none; }
+html[data-xray="1"] [data-home] {
+  background-image: radial-gradient(color-mix(in srgb, var(--p-fg) 13%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+html[data-xray="1"] .xray-only { display: block; }
+html[data-xray="1"] .lens-only.xray-reveal { display: block !important; opacity: 1 !important; }
+html[data-xray="1"] .career-sub.lens-only { opacity: 1 !important; }
+
+/* Show mouse discovery hint only on screens that actually run ThemeLens; show touch toggle everywhere else */
+.hint-mouse { display: none; }
+.hint-touch { display: inline-flex; }
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .hint-mouse { display: inline-flex; }
+  .hint-touch { display: none; }
+}
 
 /* ?cursor=smooth (CursorFx): the system cursor hides, except over text fields, where the arrow steps aside instead */
 html.smooth-cursor, html.smooth-cursor * { cursor: none !important; }
