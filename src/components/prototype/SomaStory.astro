@@ -9,6 +9,9 @@
 // the camera holds still. A rail under the video shows the six steps in two groups, then the repasse.
 // The video only loads when the story gets near; reduced motion shows one still per step, no growth.
 // The repasse is one line + a button after the scroll.
+// On its page (round 88): no box and no heading of its own (the page's header has them), and the stage's frame is
+// the page transition's target (project-soma): the home's cover is this frame, so a click carries it into the story.
+// Before the recording is ready the frame shows the recording's first frame (the cover's picture), not step 1's still.
 import Scrolly from './Scrolly.astro';
 import { SOMA } from './content';
 import { getCopy, type Lang } from './i18n';
@@ -20,23 +23,28 @@ const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
 const nn = (n: number) => String(n).padStart(2, '0');
 const H = page ? 'h1' : 'h3';
 ---
-<article class="rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10">
-  <p class="text-sm text-pmuted">{SS.role}</p>
-  <H class:list={["mt-2 font-pdisplay tracking-tight", page ? "text-3xl font-bold md:text-5xl md:leading-[1.05]" : "text-2xl font-semibold md:text-3xl"]}>{SS.title}</H>
-  <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{SS.lede}</p>
+<article class:list={[!page && 'rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10']}>
+  {!page && (
+    <Fragment>
+      <p class="text-sm text-pmuted">{SS.role}</p>
+      <H class="mt-2 font-pdisplay text-2xl font-semibold tracking-tight md:text-3xl">{SS.title}</H>
+      <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{SS.lede}</p>
+    </Fragment>
+  )}
 
-  <Scrolly steps={steps} initial={1} layout="stage">
+  <Scrolly steps={steps} initial={1} layout="stage" flush={page}>
     <figure
       data-soma
       data-marks={JSON.stringify(F.chapters)}
       data-duration={F.duration}
       data-stills={JSON.stringify(SS.stills)}
+      data-poster={JSON.stringify({ src: F.poster, alt: SS.posterAlt })}
       data-caps={JSON.stringify(steps.map((s) => s.k))}
       data-texts={JSON.stringify(steps.map((s) => s.v))}
       data-corners={JSON.stringify(steps.map((s) => [[0, s.corner], ...(s.moves ?? [])]))}
     >
-      <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-pline">
-        <img data-soma-still src={SS.stills[0].src} alt={SS.stills[0].alt} width="1280" height="800" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />
+      <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-pline" style={page ? 'view-transition-name: project-soma' : undefined}>
+        <img data-soma-still src={F.poster} alt={SS.posterAlt} width="1280" height="800" loading={page ? 'eager' : 'lazy'} fetchpriority={page ? 'high' : undefined} decoding="async" class="absolute inset-0 size-full object-cover" />
         <video data-soma-video muted playsinline disablepictureinpicture preload="none" poster={F.poster} aria-hidden="true" tabindex="-1" class="soma-video absolute inset-0 size-full object-cover">
           <source data-src={F.webm} type="video/webm" />
           <source data-src={F.mp4} type="video/mp4" />
@@ -91,6 +99,7 @@ const H = page ? 'h1' : 'h3';
       </div>
     </figure>
   </Scrolly>
+  {page && <span id="cover-ready" hidden></span>}
 
   <dialog class="soma-dialog m-auto max-h-[92vh] w-[min(96vw,1280px)] rounded-xl bg-psurface p-0 ring-1 ring-pline backdrop:bg-black/60">
     <form method="dialog" class="flex items-center gap-3 border-b border-pline px-4 py-2 text-sm">
@@ -99,7 +108,7 @@ const H = page ? 'h1' : 'h3';
       <button class="ml-auto inline-flex min-h-10 items-center border border-pline px-4 hover:bg-pbg">{SS.close}</button>
     </form>
     <!-- on phones the frame opens wider than the viewport so the text is readable; drag sideways to see it all -->
-    <div class="max-h-[calc(92vh-6rem)] overflow-auto overscroll-contain md:max-h-[calc(92vh-3.5rem)]">
+    <div data-lenis-prevent class="max-h-[calc(92vh-6rem)] overflow-auto overscroll-contain md:max-h-[calc(92vh-3.5rem)]">
       <img class="soma-dialog-img block h-auto w-full min-w-[820px] md:min-w-0" alt="" width="1280" height="800" />
     </div>
     <p class="border-t border-pline px-4 py-2 text-[13px] text-pmuted md:hidden">{SS.dragHint}</p>
@@ -149,6 +158,7 @@ const H = page ? 'h1' : 'h3';
     const ch: number[] = JSON.parse(fig.dataset.marks!);
     const end = Number(fig.dataset.duration) - 0.05;
     const stills: { src: string; alt: string }[] = JSON.parse(fig.dataset.stills!);
+    const poster: { src: string; alt: string } = JSON.parse(fig.dataset.poster!);
     const caps: string[] = JSON.parse(fig.dataset.caps!);
     const texts: string[] = JSON.parse(fig.dataset.texts!);
     // per step: [time in the recording, corner] from the step's start; the still is the step's last frame
@@ -246,8 +256,11 @@ const H = page ? 'h1' : 'h3';
       const motion = !reduce.matches, L = lead();
       const g = L ? clamp(P / L) : 1;
       fig.style.setProperty('--gs', String(0.7 + 0.3 * (1 - (1 - g) ** 3)));
-      const s = stills[step - 1];
-      if (still.dataset.step !== String(step)) { still.dataset.step = String(step); still.src = s.src; still.alt = s.alt; }
+      // step 1 before the recording is ready: its first frame (what the home's cover showed); otherwise the step's still
+      const first = motion && !ready && step === 1;
+      const s = first ? poster : stills[step - 1];
+      const key = first ? 'poster' : String(step);
+      if (still.dataset.step !== key) { still.dataset.step = key; still.src = s.src; still.alt = s.alt; }
       fig.classList.toggle('video-on', motion && ready);
       syncCard();
       card.classList.toggle('on', !L || P >= L * 0.85);

@@ -52,7 +52,7 @@ export const JOBS = [
     // the stack on a discreet line, and the months for the career ruler ('YYYY-MM'; to: null = until now)
     short: 'Soma',
     lead: 'Construí o funil de vendas e a implantação de clientes da plataforma.',
-    rest: 'A proposta e o contrato saem da própria negociação e, quando o cliente assina, o projeto de implantação já abre sozinho. Também integrei pagamentos e assinatura digital por webhooks e migrei os dados do CRM antigo.',
+    rest: 'Integrei pagamentos e assinatura digital por webhooks e migrei os dados do CRM antigo.',
     stack: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'APIs REST e webhooks'],
     from: '2026-06',
     to: null as string | null,

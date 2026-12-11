@@ -9,8 +9,10 @@
 // --stage-top / --stage-hfull (wide) and --stage-mtop (phones: where the visual sticks) from the visual's own
 // script; its reading line is mid-screen at every size.
 // Without JS the visual shows `initial`. Reduced motion: same steps, no transitions.
+// `flush` (round 88): the story sits straight on the page (its project page), not in a padded surface box, so the
+// phones' opaque strip under the nav bleeds to the page's own padding (px-4) in the page's colour.
 interface Step { k: string; v?: string; part?: string; tags?: string[] }
-const { steps, initial = 1, layout = 'columns' } = Astro.props as { steps: Step[]; initial?: number; layout?: 'columns' | 'stage' };
+const { steps, initial = 1, layout = 'columns', flush = false } = Astro.props as { steps: Step[]; initial?: number; layout?: 'columns' | 'stage'; flush?: boolean };
 const stage = layout === 'stage';
 ---
 <div data-scrolly data-layout={layout} data-step={initial} class:list={['relative mt-8', stage ? 'grid grid-cols-1' : 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8']}>
@@ -18,7 +20,8 @@ const stage = layout === 'stage';
        never covers the drawing while it moves; the step animates while its card crosses the free area below.
        The stage keeps the visual and the step's text together in the sticky block instead -->
   <div data-scrolly-visual class:list={[
-    'sticky z-20 -mx-6 self-start bg-psurface px-6 pb-3 pt-2 md:z-0 md:mx-0 md:bg-transparent md:p-0',
+    'sticky z-20 self-start pb-3 pt-2 md:z-0 md:mx-0 md:bg-transparent md:p-0',
+    flush ? '-mx-4 bg-pbg px-4' : '-mx-6 bg-psurface px-6',
     stage ? 'col-start-1 row-start-1 top-[var(--stage-mtop,4rem)] md:top-[var(--stage-top,5rem)] md:flex md:min-h-[var(--stage-hfull,auto)] md:flex-col md:justify-center' : 'top-16 md:order-2 md:top-[max(5rem,calc(50vh-15rem))]',
   ]}>
     <slot />
@@ -85,8 +88,12 @@ const stage = layout === 'stage';
       if (!s) return;
       const r = s.getBoundingClientRect();
       const into = e.detail.at != null ? e.detail.at * r.height : Math.min(24, r.height * 0.04);
+      const top = scrollY + r.top - mid() + into;
+      // with the site's smooth scroll on (SmoothScroll.astro), it glides the same way as the anchors
+      const lenis = (window as { __lenis?: { scrollTo: (y: number, o: object) => void } | null }).__lenis;
+      if (lenis) { lenis.scrollTo(top, { duration: 1.25, easing: (t: number) => (1 - Math.cos(Math.PI * t)) / 2 }); return; }
       const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scrollTo({ top: scrollY + r.top - mid() + into, behavior: smooth ? 'smooth' : 'auto' });
+      scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
     }) as EventListener);
     measure();
   });

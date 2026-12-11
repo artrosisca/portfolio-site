@@ -26,9 +26,12 @@
   --p-muted: #57575f;
   --p-line: #e4e4e7;
   --p-accent: #ff5c34; /* persimmon accent for marks, dots & borders */
-  --p-cta-bg: #c83d16; /* deep vermilion CTA fill: 5.08:1 WCAG AA contrast with #ffffff */
-  --p-cta-hover: #b23411;
-  --p-cta-fg: #ffffff;
+  /* the main button (round 88, Arthur): the site's one orange with near-black text, in both themes. #1a0d08 on
+     #ff5c34 is 6.2:1; the hover goes lighter (7.2:1), never darker */
+  --p-cta-bg: #ff5c34;
+  --p-cta-hover: #ff7650;
+  --p-cta-fg: #1a0d08;
+  --p-plate: #f0efeb;  /* the projects' covers (ProjectPlate): a little darker than the page */
   --p-link: #c03a14;   /* persimmon dark enough for text on white */
   --p-cube-edge: #aeaeb8; /* sculpted architectural edges on light paper */
   --p-cube-face: #eeedea; /* faces subtly recessed below background so tiles catch light */
@@ -41,9 +44,10 @@
     --p-fg: #f4f4f5;
     --p-muted: #a1a1aa;
     --p-line: #27272b;
-    --p-cta-bg: #c83d16;
-    --p-cta-hover: #d8451c;
-    --p-cta-fg: #ffffff;
+    --p-cta-bg: #ff5c34;
+    --p-cta-hover: #ff7650;
+    --p-cta-fg: #1a0d08;
+    --p-plate: #141417;
     --p-link: #ff7f5e;
     --p-cube-edge: #464650;
     --p-cube-face: #151519;
@@ -56,14 +60,18 @@
   --p-fg: #f4f4f5;
   --p-muted: #a1a1aa;
   --p-line: #27272b;
-  --p-cta-bg: #c83d16;
-  --p-cta-hover: #d8451c;
-  --p-cta-fg: #ffffff;
+  --p-cta-bg: #ff5c34;
+  --p-cta-hover: #ff7650;
+  --p-cta-fg: #1a0d08;
+  --p-plate: #141417;
   --p-link: #ff7f5e;
   --p-cube-edge: #464650;
   --p-cube-face: #151519;
   --p-crosshair: #ff7f5e94;
 }
+
+/* text selected with the mouse (round 88): the site's orange with near-black text, the same in both themes */
+::selection { background: #ff5c34; color: #1a0d08; }
 
 /* Dry architectural theme control: half-filled square mark echoing ThemeLens (pure CSS, flips in .tw-dark / .tw-light) */
 .theme-btn .theme-mark {
@@ -183,15 +191,18 @@ section.pending.shown { opacity: 1; transform: none; }
    words stay in the page). In forced colours the canvas goes and the h2 is the title again. */
 [data-tech-title][data-tech-on] > h2 { color: transparent; }
 
-/* the page transition between the home's project list and a project's page (ProjectList → ProjectCover): the
-   browser's own cross-document view transition, shared names project-<slug> (Astro transition:name). With reduced
-   motion it is off: the page just changes. Also inlined in SiteHead.astro so Chromium always sees @view-transition
-   at pagereveal before external stylesheets flush into StyleEngine. */
+/* the page transition between the home's project list and a project's page (round 88: ProjectPlate → the story's
+   stage): the browser's own cross-document view transition. Shared names: project-<slug> (the cover's frame becomes
+   the story's first frame) and project-<slug>-name (the big name becomes the page's title). With reduced motion it is
+   off: the page just changes. Also inlined in SiteHead.astro so Chromium always sees @view-transition at pagereveal
+   before external stylesheets flush into StyleEngine. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 }
 ::view-transition-group(project-soma),
-::view-transition-group(project-tcc) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.2, 0.75, 0.15, 1); }
+::view-transition-group(project-tcc),
+::view-transition-group(project-soma-name),
+::view-transition-group(project-tcc-name) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.2, 0.75, 0.15, 1); }
 ::view-transition-old(project-soma), ::view-transition-new(project-soma),
 ::view-transition-old(project-tcc), ::view-transition-new(project-tcc) { width: 100%; height: 100%; object-fit: cover; }
 ::view-transition-old(project-soma), ::view-transition-new(project-soma) { object-position: left top; }

@@ -1,5 +1,5 @@
 // PROTOTYPE (G, 2026-12-10): the TCC bus loop's playback, for every [data-bus-loop] box on the page (BusLoop.astro:
-// the home's TCC row, the cover of /projetos/tcc; never the cursor window's still copy of the page). A box plays only while it is shown and at least
+// the home's TCC cover, ProjectPlate; never the cursor window's still copy of the page). A box plays only while it is shown and at least
 // half on screen, never with reduced motion or a hidden tab, and never while the TCC story's map is on screen (the
 // buses never move twice at once). Light or dark recording by the theme; a pause button per box.
 const setPauseButton = (b: HTMLButtonElement, paused: boolean) => {

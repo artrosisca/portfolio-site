@@ -73,12 +73,10 @@ export function getCopy(lang: Lang) {
 
   const about = en
     ? [
-        'B.S. in Computer Science from UTFPR. Currently interning at Soma Tecnologia, building the internal sales and client-onboarding platform.',
-        'I like working end to end — from database modeling to the final interface — as in my thesis, where I processed 37 million city-bus GPS readings.',
+        'B.S. in Computer Science from UTFPR. I like working end to end — from database modeling to the final interface — as in my thesis, where I processed 37 million city-bus GPS readings.',
       ]
     : [
-        'Formado em Ciência da Computação pela UTFPR. Estagio na Soma Tecnologia, construindo a plataforma interna de vendas e implantação de clientes.',
-        'Gosto de resolver problemas de ponta a ponta — da modelagem do banco à interface final — como no meu TCC, em que processei 37 milhões de leituras de GPS de ônibus.',
+        'Formado em Ciência da Computação pela UTFPR. Gosto de resolver problemas de ponta a ponta — da modelagem do banco à interface final — como no meu TCC, em que processei 37 milhões de leituras de GPS de ônibus.',
       ];
 
   const stack = en
@@ -102,7 +100,7 @@ export function getCopy(lang: Lang) {
           role: 'Full-Stack Developer (intern)',
           when: 'Jun 2026 — present',
           lead: 'Built the sales pipeline and client-onboarding flow of the platform.',
-          rest: 'Proposals and contracts are generated straight from the deal; once the client signs, the onboarding project opens automatically. Also integrated billing and e-signature webhooks and migrated data from the legacy CRM.',
+          rest: 'Integrated billing and e-signature through webhooks and migrated the data from the legacy CRM.',
           stack: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'REST APIs & webhooks'],
           flow: 'pipeline → PDF proposal → ZapSign → onboarding → settlement',
           now: true,
@@ -142,7 +140,7 @@ export function getCopy(lang: Lang) {
           line: 'A client crosses the company without anyone retyping data: from negotiation to onboarding and monthly franchisee payouts.',
           href: r.soma,
           cta: 'Read the full story',
-          privateNote: 'Fictional data · proprietary company code',
+          privateNote: 'Proprietary company code',
           preview: {
             kind: 'image' as const,
             src: CARDS.soma.shots[0].src,
@@ -193,7 +191,7 @@ export function getCopy(lang: Lang) {
       ]
     : PROJECTS.map((p) => ({
         ...p,
-        privateNote: p.slug === 'soma' ? 'Dados fictícios · código privado da empresa' : undefined,
+        privateNote: p.slug === 'soma' ? 'Código privado da empresa' : undefined,
         method:
           p.slug === 'idss' ? 'FastAPI · SQL Server · ANS · Recharts'
             : p.slug === 'dcnt' ? 'pandas · K-Means · Random Forest'
@@ -260,6 +258,7 @@ export function getCopy(lang: Lang) {
           { src: SOMA.flow.stills[5].src, alt: 'Onboarding started: first task is underway with title, due date, and timeline' },
         ],
         fictional: 'fictional data',
+        posterAlt: 'The sales pipeline: the deals in each stage, from new lead to closing. Fictional data.',
         zoom: 'Zoom',
         close: 'Close',
         dragHint: 'Drag sideways to view the full screen.',
@@ -282,6 +281,7 @@ export function getCopy(lang: Lang) {
         callouts: SOMA.flow.callouts,
         stills: SOMA.flow.stills,
         fictional: 'dados fictícios',
+        posterAlt: 'O funil de vendas: as negociações em cada etapa, do lead novo ao fechamento. Dados fictícios.',
         zoom: 'Ampliar',
         close: 'Fechar',
         dragHint: 'Arraste para os lados para ver a tela inteira.',
@@ -493,7 +493,6 @@ export function getCopy(lang: Lang) {
         contactLinks: [
           { num: '01', name: 'LinkedIn', handle: '/in/artrosisca', href: PROFILE.linkedin, arrow: '↗' },
           { num: '02', name: 'GitHub', handle: '/artrosisca', href: PROFILE.github, arrow: '↗' },
-          { num: '03', name: cvLabel, handle: cvMeta, href: cvHref, arrow: '↓' },
         ],
         rails: {
           sobre: { k: 'How I work', a: 'Understand who uses it before picking the tool.', b: 'End-to-end delivery: UI, API, database & tests.' },
@@ -557,7 +556,6 @@ export function getCopy(lang: Lang) {
         contactLinks: [
           { num: '01', name: 'LinkedIn', handle: '/in/artrosisca', href: PROFILE.linkedin, arrow: '↗' },
           { num: '02', name: 'GitHub', handle: '/artrosisca', href: PROFILE.github, arrow: '↗' },
-          { num: '03', name: cvLabel, handle: cvMeta, href: cvHref, arrow: '↓' },
         ],
         rails: {
           sobre: { k: 'Como trabalho', a: 'Entender quem usa antes de escolher a ferramenta.', b: 'Entrega inteira: tela, API, banco e teste.' },
