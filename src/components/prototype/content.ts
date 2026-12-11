@@ -1,5 +1,4 @@
-// PROTOTYPE (prototype/clean-portfolio): the content every variant renders, from the new CV
-// (Dec 2026) and docs/PROJETOS.md. Throwaway; the real site gets its own data module.
+// The site's content in Portuguese (from the Dec 2026 CV); i18n.ts builds the English copy on top of it.
 
 export const PROFILE = {
   name: 'Arthur Rosisca',
@@ -12,7 +11,6 @@ export const PROFILE = {
   linkedin: 'https://www.linkedin.com/in/artrosisca/',
   github: 'https://github.com/artrosisca',
   cv: '/arthur_resume_pt-br.pdf',
-  photo: '/profile-hero.png',
 };
 
 export const NAV = [
@@ -83,29 +81,9 @@ export const EDUCATION = [
 ];
 
 export const TCC = {
-  eyebrow: 'TCC · UTFPR · 2026',
   title: 'Auditoria do transporte público de Curitiba',
-  oneLiner:
-    'Plataforma que mostra ao fiscal onde um ônibus fugiu do trajeto.',
-  story:
-    'Acompanho os ônibus de Curitiba pelo GPS e transformo esses dados na história de cada viagem, para o fiscal ver rápido onde a linha saiu do itinerário. Analisei 37 milhões de leituras e vi que muitas paradas que parecem puladas são falha do dado, não do motorista.',
   role: 'Autor · TCC, UTFPR · 2026',
   platformLine: 'Para olhar os resultados, fiz uma plataforma web: uma API em FastAPI e uma interface em React com mapas.',
-  stats: [
-    { value: '37,2 mi', label: 'leituras de GPS coletadas a cada 20 s' },
-    { value: '5 telas', label: 'de auditoria em React + Deck.gl' },
-    { value: '0,4 → 0,7', label: 'fitness médio com a coleta de 20 s' },
-    { value: '81', label: 'testes automatizados' },
-  ],
-  problem:
-    'A telemetria da frota chega com ruído e falhas. Nesse formato não dá para saber se um ônibus passou por todas as paradas, e o fiscal não tem uma triagem baseada em dados.',
-  built: [
-    'Coletor 24/7 em Python na API da URBS (~1.500 ônibus por consulta).',
-    'Pipeline com map matching (HMM), interpolação PCHIP e log de eventos XES.',
-    'API em FastAPI com streaming SSE; front em React, Vite e Deck.gl.',
-  ],
-  found:
-    'Paradas que “somem” em até 98% das viagens são culpa do próprio dado, não do motorista. A plataforma separa essas omissões sistemáticas das isoladas, que são as que o fiscal deve conferir.',
   // scrollytelling "trilhas" (2026-12-09): one real day of buses drawn as trails, the scroll moves the clock; the
   // camera follows bus JB609 of line 050 through its detour. Plain words, no volume numbers. {tokens} are filled from
   // the facts computed by scripts/prep-tcc-trilhas.py (tcc-trilhas.json), never typed by hand. corner = where the
@@ -137,7 +115,6 @@ export const TCC = {
   },
   tags: ['Python', 'FastAPI', 'React', 'Deck.gl', 'PM4Py', 'Pytest'],
   repo: 'https://github.com/artrosisca/tcc-urbs',
-  replayStill: '/projetos/tcc/replay.webp',
   platform: {
     src: '/projetos/tcc/plataforma.webm',
     poster: '/projetos/tcc/plataforma-poster.webp',
@@ -151,53 +128,13 @@ export const TCC = {
   },
 };
 
-export const LAB = {
-  title: 'Lab: uma sala 3D',
-  line: 'Do lado criativo: modelei meu quarto no Blender, assei a luz em texturas e o navegador só desenha. Astro + React Three Fiber.',
-  href: '/lab',
-};
-
 // where a step's text card sits over the Soma video
 type Corner = 'bl' | 'br' | 'tl' | 'tr';
 
 // round 5: the work at Soma as a case study without product screenshots (from the user's 512 commits, jun–dez 2026)
 export const SOMA = {
-  eyebrow: 'Soma Tecnologia · estágio · 2026',
   title: 'Soma: vendas, implantação e repasse numa plataforma só',
   role: 'Desenvolvedor Full-Stack (estágio) · 2026',
-  oneLiner:
-    'Sistema que acompanha o cliente da venda até a implantação e calcula o repasse aos franqueados. Construí e mantenho essas três áreas, usadas no dia a dia da empresa.',
-  stats: [
-    { value: '512', label: 'commits em 6 meses' },
-    { value: '3', label: 'módulos de ponta a ponta' },
-    { value: 'Laravel', label: 'Vue, PostgreSQL e MySQL' },
-  ],
-  modules: [
-    {
-      name: 'Comercial',
-      shot: '/projetos/soma/comercial.webp',
-      video: '/projetos/soma/comercial.webm',
-      poster: '/projetos/soma/comercial-poster.webp',
-      line: 'O time comercial acompanha cada negociação, monta a proposta e gera o contrato para assinatura digital sem sair do sistema.',
-      points: [],
-    },
-    {
-      name: 'Implantação',
-      shot: '/projetos/soma/implantacao.webp',
-      video: '/projetos/soma/implantacao.webm',
-      poster: '/projetos/soma/implantacao-poster.webp',
-      line: 'Quando um cliente fecha, o sistema abre um projeto com as etapas da implantação, tarefas e chamados, num quadro que o time acompanha.',
-      points: [],
-    },
-    {
-      name: 'Franquias',
-      shot: '/projetos/soma/franquias.webp',
-      video: '/projetos/soma/franquias.webm',
-      poster: '/projetos/soma/franquias-poster.webp',
-      line: 'Calcula o repasse mensal de cada franqueado a partir dos pagamentos recebidos; o franqueado acompanha o próprio saldo numa tela só de consulta.',
-      points: [],
-    },
-  ],
   // the automation story: one client crossing the company without anyone retyping it (draft, to confirm)
   journey: {
     title: 'O caminho de um cliente, sem ninguém redigitar nada',
@@ -256,7 +193,6 @@ export const SOMA = {
     ],
   },
   tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'Webhooks', 'Sanctum', 'PHPUnit'],
-  tagsShown: 5,
   private: 'Gravado no ambiente local, com nomes de clientes trocados por fictícios. Código privado da empresa.',
 };
 
@@ -299,11 +235,6 @@ export const CARDS = {
     href: '/projetos/soma',
     eyebrow: 'No trabalho · Soma Tecnologia · 2026',
     line: 'O cliente atravessa a empresa sem ninguém redigitar nada: da negociação à implantação e ao repasse do franqueado.',
-    shots: [
-      { name: 'Comercial', src: '/projetos/soma/comercial.webp', alt: 'Tela de uma negociação no funil comercial: estágios, valores, produtos e histórico. Dados fictícios.' },
-      { name: 'Implantação', src: '/projetos/soma/implantacao.webp', alt: 'Projeto de implantação com etapas, tarefas, responsáveis e prazos. Dados fictícios.' },
-      { name: 'Franquias', src: '/projetos/soma/franquias.webp', alt: 'Painel de um franqueado com o repasse do mês e os clientes ativos. Dados fictícios.' },
-    ],
   },
   tcc: {
     href: '/projetos/tcc',
@@ -313,17 +244,11 @@ export const CARDS = {
     alt: 'Animação: os ônibus de Curitiba circulando de madrugada, cada um deixando um rastro no mapa.',
   },
   more: 'Ver a história completa',
-  dataTitle: 'Projetos de dados',
 };
 
 // The home's projects (ProjectList; round 15, 2026-12-10: two levels). featured = a protagonist: a wide row with its
 // picture, its own page and the shared-image page transition (name: project-<slug>). The others are a quiet list of
 // text (they have nothing to show). One entry per project, in this order; a new project is one more entry here.
-// 'loop' = the TCC bus loop; 'image' = a plain picture.
-type Preview =
-  | { kind: 'image'; src: string; alt: string }
-  | { kind: 'loop'; webm: string; mp4: string; poster: string; alt: string }
-  | { kind: 'text' };
 export interface Project {
   slug: string;
   name: string;
@@ -337,22 +262,18 @@ export interface Project {
   note?: string;
   repo?: string | null;
   featured: boolean;
-  preview: Preview;
 }
 export const PROJECTS: Project[] = [
   {
     slug: 'soma', name: 'Soma', meta: CARDS.soma.eyebrow, title: SOMA.title, line: CARDS.soma.line,
     href: CARDS.soma.href, page: true, featured: true, cta: CARDS.more, tags: SOMA.tags.slice(0, 4),
-    preview: { kind: 'image', src: CARDS.soma.shots[0].src, alt: CARDS.soma.shots[0].alt },
   },
   {
     slug: 'tcc', name: 'TCC', meta: CARDS.tcc.eyebrow, title: TCC.title, line: CARDS.tcc.line,
     href: CARDS.tcc.href, page: true, featured: true, cta: CARDS.more, repo: TCC.repo, tags: TCC.tags.slice(0, 4),
-    preview: { kind: 'loop', ...CARDS.tcc.video, alt: CARDS.tcc.alt },
   },
   ...SMALL.map((p, i): Project => ({
     slug: ['idss', 'dcnt', 'dw'][i] ?? `dados-${i}`, name: p.short, meta: p.eyebrow, title: p.title, line: p.line,
     href: p.repo, page: false, featured: false, cta: p.repo ? 'Ver código' : '', tags: p.tags, note: p.note, repo: p.repo,
-    preview: { kind: 'text' },
   })),
 ];

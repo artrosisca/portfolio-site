@@ -141,11 +141,6 @@ export function getCopy(lang: Lang) {
           href: r.soma,
           cta: 'Read the full story',
           privateNote: 'Proprietary company code',
-          preview: {
-            kind: 'image' as const,
-            src: CARDS.soma.shots[0].src,
-            alt: 'Deal screen in the sales pipeline: stages, pricing, products, and timeline. Fictional data.',
-          },
         },
         {
           ...PROJECTS[1],
@@ -155,11 +150,6 @@ export function getCopy(lang: Lang) {
           line: 'Curitiba buses drawn from GPS data I collected, tracing the pipeline all the way to trips an inspector should review.',
           href: r.tcc,
           cta: 'Read the full story',
-          preview: {
-            ...CARDS.tcc.video,
-            kind: 'loop' as const,
-            alt: 'Animation: Curitiba buses running before dawn, each leaving a GPS trail across the map.',
-          },
         },
         {
           ...PROJECTS[2],

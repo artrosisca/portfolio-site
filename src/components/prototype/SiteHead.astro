@@ -1,7 +1,7 @@
 ---
 // The <head> of the site's pages (G is the home since 2026-12-10): title, description, canonical, the browser bar's
 // colour per scheme and the share card (og.png: name and role on the old site's dark, still true). noindex only where
-// a page asks for it (/prototipo keeps its own head).
+// a page asks for it.
 import { altPath, type Lang } from './i18n';
 interface Props { title: string; description: string; noindex?: boolean; lang?: Lang }
 const { title, description, noindex = false, lang = 'pt' } = Astro.props;
@@ -46,8 +46,6 @@ const ogImage = new URL('/og.png', site).href;
 <script is:inline>
   (() => {
     const p = new URLSearchParams(location.search);
-    // ?menu=staggered: the phones' menu on a wide screen too (a test, 2026-12-10; see GHeader)
-    if (p.get('menu') === 'staggered') document.documentElement.dataset.menu = 'staggered';
     // Saved or URL-forced theme before first paint (no flash). Default follows prefers-color-scheme.
     let saved = null;
     try { saved = localStorage.getItem('theme'); } catch {}
