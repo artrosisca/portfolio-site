@@ -2,10 +2,11 @@
 // Round 89 (2026-12-11): the TCC's bus loop and the Soma's pipeline loop share it, and only one of them moves at a
 // time: of the boxes at least half on screen, the one most on screen plays and the others wait on their still (nothing
 // moves alongside the buses). Never with reduced motion or a hidden tab, and never while the TCC story's map is on
-// screen. The TCC has a light and a dark recording (data-themed); each box has its own pause button.
+// screen. The TCC has a light and a dark recording (data-themed); each box has its own pause button, on its plate.
 const setPauseButton = (b: HTMLButtonElement, paused: boolean) => {
   b.setAttribute('aria-pressed', String(paused));
-  b.querySelector('[data-label]')!.textContent = (paused ? b.dataset.playLabel : b.dataset.pauseLabel) ?? '';
+  b.setAttribute('aria-label', (paused ? b.dataset.playLabel : b.dataset.pauseLabel) ?? '');
+  b.querySelector('[data-label]')!.textContent = (paused ? b.dataset.playText : b.dataset.pauseText) ?? '';
   b.querySelector<SVGElement>('[data-icon="pause"]')!.toggleAttribute('hidden', paused);
   b.querySelector<SVGElement>('[data-icon="play"]')!.toggleAttribute('hidden', !paused);
 };
@@ -33,7 +34,8 @@ export function initLoops() {
   document.querySelectorAll<HTMLElement>('[data-loop]').forEach((el) => {
     if (el.closest('[data-lens-copy]')) return;
     const video = el.querySelector<HTMLVideoElement>('[data-loop-video]')!;
-    const pause = el.querySelector<HTMLButtonElement>('[data-loop-pause]')!;
+    // the plate's (under the picture, round 90)
+    const pause = el.closest('[data-plate]')!.querySelector<HTMLButtonElement>('[data-loop-pause]')!;
     const source = el.querySelector<HTMLSourceElement>('[data-loop-source]');
     const themed = el.hasAttribute('data-themed');
     let loaded = '';

@@ -12,7 +12,11 @@
 // On its page (round 88): no box and no heading of its own (the page's header has them), and the stage's frame is
 // the page transition's target (project-soma): the home's cover is this frame, so a click carries it into the story.
 // Before the recording is ready the frame shows the recording's first frame (the cover's picture), not step 1's still.
+// Round 90 (Arthur: watch it calmly, without a light hand): each callout gets at least half a screen of scroll of its
+// own (`holds`, Scrolly schedules the room), the step nav sits in the caption row ("‹ Etapa 2 de 6 ›", ← →), and the
+// step card and the callouts are square with a hairline, no shadow or blur, like the rest of the site.
 import Scrolly from './Scrolly.astro';
+import StepNav from './StepNav.astro';
 import { SOMA } from './content';
 import { getCopy, type Lang } from './i18n';
 const { page = false, lang = 'pt' } = Astro.props as { page?: boolean; lang?: Lang };
@@ -22,6 +26,18 @@ const steps = SS.steps;
 const tags = SOMA.tags.slice(0, 5), more = SOMA.tags.slice(5);
 const nn = (n: number) => String(n).padStart(2, '0');
 const H = page ? 'h1' : 'h3';
+// the cards over the video (callouts), as progress p: Scrolly gives each of them its own scroll room (round 90).
+// Step n spans chapter n; on wide screens the first LEAD of step 1 grows the stage (the same as the script's)
+const LEAD = 0.3, ch = F.chapters, endT = F.duration - 0.05;
+const pOf = (t: number, lead: number) => {
+  let s = ch.length - 1;
+  while (s > 0 && t < ch[s]) s--;
+  const a = ch[s], b = s + 1 < ch.length ? ch[s + 1] : endT;
+  const k = (t - a) / (b - a);
+  return s + (s === 0 && lead ? lead + k * (1 - lead) : k);
+};
+const win = (lead: number) => SS.callouts.map((c): [number, number] => [pOf(c.t[0], lead), pOf(c.t[1], lead)]);
+const holds = { wide: win(LEAD), phone: win(0) };
 ---
 <article class:list={[!page && 'rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10']}>
   {!page && (
@@ -32,7 +48,7 @@ const H = page ? 'h1' : 'h3';
     </Fragment>
   )}
 
-  <Scrolly steps={steps} initial={1} layout="stage" flush={page}>
+  <Scrolly steps={steps} initial={1} flush={page} holds={holds}>
     <figure
       data-soma
       data-marks={JSON.stringify(F.chapters)}
@@ -62,7 +78,7 @@ const H = page ? 'h1' : 'h3';
             </div>
           ))}
         </div>
-        <div data-soma-card data-corner={steps[0].corner} class="soma-card on hidden rounded-xl bg-psurface/95 p-4 shadow-lg ring-1 ring-pline backdrop-blur md:block" aria-hidden="true">
+        <div data-soma-card data-corner={steps[0].corner} class="soma-card on hidden border border-pline border-l-2 border-l-paccent bg-pbg p-4 md:block" aria-hidden="true">
           <p data-card-n class="font-mono text-xs text-plink">01</p>
           <p data-card-k class="mt-1 font-pdisplay text-[17px] font-semibold leading-snug">{steps[0].k}</p>
           <p data-card-v class="mt-1.5 text-[14px] leading-snug text-pmuted">{steps[0].v}</p>
@@ -86,13 +102,15 @@ const H = page ? 'h1' : 'h3';
             <li class="shrink-0"><a href="#soma-repasse" class="soma-grp-l soma-rep inline-flex min-h-6 items-center hover:text-pfg">{SS.repasseLabel}</a></li>
           </ol>
         </nav>
+        <StepNav total={steps.length} lang={lang} />
         <span class="ml-auto">{SS.fictional}</span>
-        <button type="button" class="soma-zoom inline-flex min-h-10 shrink-0 items-center gap-1.5 border border-pline px-3.5 font-medium text-pfg hover:bg-pbg" aria-haspopup="dialog">
+        <!-- phones: the icon only, beside the step nav (round 90) -->
+        <button type="button" class="soma-zoom inline-flex size-8 shrink-0 items-center justify-center gap-1.5 border border-pline font-medium text-pfg hover:bg-pbg md:size-auto md:min-h-10 md:px-3.5" aria-haspopup="dialog">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5M7 4.5v5M4.5 7h5"/></svg>
-          {SS.zoom}
+          <span class="sr-only md:not-sr-only">{SS.zoom}</span>
         </button>
       </figcaption>
-      <div data-soma-card class="soma-mcard on mt-3 rounded-xl bg-pbg p-4 ring-1 ring-pline md:hidden" aria-hidden="true">
+      <div data-soma-card class="soma-mcard on mt-3 border border-pline border-l-2 border-l-paccent bg-pbg p-4 md:hidden" aria-hidden="true">
         <p data-card-n class="font-mono text-xs text-plink">01</p>
         <p data-card-k class="mt-1 font-pdisplay text-lg font-semibold leading-snug">{steps[0].k}</p>
         <p data-card-v class="mt-1.5 text-[15px] leading-relaxed text-pmuted">{steps[0].v}</p>
@@ -169,11 +187,14 @@ const H = page ? 'h1' : 'h3';
     // wide screens: the first LEAD of step 1 grows the stage (the video holds its first frame meanwhile)
     const LEAD = 0.3, NAV = 64;
     const lead = () => (wide.matches && !reduce.matches ? LEAD : 0);
+    // Scrolly's landing for step 1 (its nav, the rail, the soft stop): once the stage has grown
+    const setLead = () => { scrolly.dataset.lead = String(lead()); };
 
     // the stage's full size: the whole width, unless the screen is too short for it; it sticks centred under the nav
     // phones: the block (video, rail, card) sticks centred in the screen; the card keeps the height of the longest
     // step's text, so the block never changes size between steps
     const layout = () => {
+      setLead();
       if (!wide.matches) {
         fig.style.removeProperty('--stage-w');
         scrolly.style.removeProperty('--stage-top'); scrolly.style.removeProperty('--stage-hfull');
@@ -277,7 +298,7 @@ const H = page ? 'h1' : 'h3';
     scrolly.addEventListener('scrolly', ((e: CustomEvent<{ p: number; step: number }>) => {
       P = e.detail.p; step = e.detail.step; render();
     }) as EventListener);
-    reduce.addEventListener('change', render);
+    reduce.addEventListener('change', () => { setLead(); render(); });
     const relayout = () => { layout(); render(); };
     addEventListener('resize', relayout);
     wide.addEventListener('change', relayout);
@@ -287,7 +308,7 @@ const H = page ? 'h1' : 'h3';
     // the rail: a step's mark scrolls the page to where that step begins (step 1: once the stage has grown)
     segs.forEach((b) => b.addEventListener('click', () => {
       const n = Number(b.dataset.go);
-      scrolly.dispatchEvent(new CustomEvent('scrolly:go', { detail: { step: n, at: n === 1 ? lead() + 0.02 : 0.02 } }));
+      scrolly.dispatchEvent(new CustomEvent('scrolly:go', { detail: { step: n } }));
     }));
 
     // load the recording only when the story gets near (and never with reduced motion)
@@ -350,10 +371,10 @@ const H = page ? 'h1' : 'h3';
   .soma-card[data-corner="tl"] { left: 2.5%; top: 3.5%; }
   .soma-card[data-corner="tr"] { right: 2.5%; top: 3.5%; }
 
-  /* callouts: drawn like the handoff cards of step 4, so they read as part of the recording (light in both themes) */
+  /* callouts: white like the recording's own cards, so they read as part of it (light in both themes); square, a
+     hairline and no shadow, like the rest of the site (round 90) */
   .soma-callout { position: absolute; z-index: 5; width: max-content; max-width: 36%; pointer-events: none;
-    padding: .5em .8em .55em; border-radius: .6em; background: #fff; color: #111827;
-    box-shadow: 0 .5em 1.5em rgb(15 23 42 / .2), 0 0 0 1px rgb(15 23 42 / .08);
+    padding: .5em .8em .55em; background: #fff; color: #111827; border: 1px solid rgb(15 23 42 / .22);
     font-size: clamp(10px, 1.5cqw, 14px); line-height: 1.25;
     opacity: 0; transform: translateY(.4em) scale(.97); transform-origin: top left;
     transition: opacity .25s ease, transform .25s ease; }

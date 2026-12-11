@@ -32,8 +32,7 @@ const mono = 'font-mono text-[10px] uppercase tracking-[0.14em] md:text-[11px]';
     <span class="hidden shrink-0 sm:inline">{cap.data}</span>
   </p>
 
-  <!-- over the plate's link but transparent to the pointer, so a click on the picture opens the page; only the bus
-       loop's pause button takes clicks -->
+  <!-- over the plate's link but transparent to the pointer, so a click on the picture opens the page -->
   <div class="plate-win pointer-events-none absolute left-[10%] top-[13%] z-[2] w-[80%]">
     <LoopBox kind={slug} name={`project-${slug}`} class="aspect-[16/10] rounded-xl shadow-sm ring-1 ring-pline" lang={lang} eager={eager} />
   </div>
@@ -53,6 +52,16 @@ const mono = 'font-mono text-[10px] uppercase tracking-[0.14em] md:text-[11px]';
     ))}
     <li class="hidden shrink-0 items-center gap-1.5 sm:flex">{rail.end}<span class="size-[7px] rounded-full border border-current"></span></li>
   </ol>
+
+  <!-- the loop's pause button (LoopBox/loopBox.ts): under the picture, in the plate's bottom row (round 90, Arthur: over
+       the picture it covered a corner of it); shown once the loop has played -->
+  <button type="button" data-loop-pause aria-pressed="false" hidden aria-label={cap.pause[0]}
+    data-pause-label={cap.pause[0]} data-play-label={cap.pause[1]} data-pause-text={plates.pauseText[0]} data-play-text={plates.pauseText[1]}
+    class={`${mono} absolute bottom-1.5 right-3 z-[3] inline-flex min-h-8 items-center gap-1.5 px-1 text-pmuted hover:text-pfg md:bottom-2.5 md:right-4`}>
+    <svg data-icon="pause" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
+    <svg data-icon="play" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" hidden><path fill="currentColor" d="M5 3l8 5-8 5z" /></svg>
+    <span data-label aria-hidden="true">{plates.pauseText[0]}</span>
+  </button>
 
   <!-- the cursor window's notes, on the picture: a layer with the window's geometry (never inside the window itself,
        which flies to the project's page) -->
@@ -75,7 +84,6 @@ const mono = 'font-mono text-[10px] uppercase tracking-[0.14em] md:text-[11px]';
   [data-feature]:has(:focus-visible) .plate .plate-win > * { translate: 0 -4px; box-shadow: 0 14px 30px -18px rgb(0 0 0 / .35); }
   .plate:hover .plate-fill,
   [data-feature]:has(:focus-visible) .plate .plate-fill { transform: scaleX(1); }
-  .plate [data-loop-pause] { pointer-events: auto; }
   @media (prefers-reduced-motion: reduce) {
     .plate .plate-win > *, .plate .plate-fill { transition: none; }
     .plate:hover .plate-win > *, [data-feature]:has(:focus-visible) .plate .plate-win > * { translate: none; }

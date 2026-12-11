@@ -9,6 +9,7 @@
 //   from the keyboard (click with detail 0) jumps as usual, so focus follows. Links to another page are untouched,
 //   so the cross-document view transitions run as before.
 // - Paused while a dialog is open (the Soma zoom), so the page under it does not move.
+// - The scroll stories may cut a strong wheel gesture short at a step's start (Scrolly.astro, round 90).
 ---
 <script>
   import Lenis from 'lenis';
@@ -39,7 +40,13 @@
 
   const on = () => {
     if (lenis) return;
-    lenis = new Lenis({ autoRaf: true, lerp: 0.09, wheelMultiplier: 0.9 });
+    // the scroll stories may hold a strong wheel gesture at a step's start (Scrolly.astro, round 90): each registered
+    // gate sees the wheel's delta first and may shorten it, or drop the event (it then cancels it itself)
+    const gates = (window as Window & { __lenisGates?: Set<(d: { deltaY: number; event: Event }) => boolean> });
+    lenis = new Lenis({
+      autoRaf: true, lerp: 0.09, wheelMultiplier: 0.9,
+      virtualScroll: (d) => { for (const g of gates.__lenisGates ?? []) if (g(d) === false) return false; return true; },
+    });
     w.__lenis = lenis;
     // Lenis moves the page inside its own frame callback; what follows the page on screen (the cursor's window,
     // ThemeLens) hears it at that moment, so it is painted with the same scroll as the page (round 89)

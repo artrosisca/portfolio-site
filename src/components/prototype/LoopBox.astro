@@ -5,7 +5,8 @@
 //   runs). data-lens-wide: the cursor's window opens wider over the map.
 // - soma: the sales pipeline, a deal dragged to Fechamento (SOMA.cover). The app is light in both themes.
 // Playback: loopBox.ts (one loop moves at a time, never with reduced motion). `name` is the page transition's shared
-// name: the box flies into the project page's story stage.
+// name: the box flies into the project page's story stage. Its pause button is the plate's (ProjectPlate, round 90:
+// under the picture, not over a corner of it).
 import { CARDS, SOMA } from './content';
 import { getCopy, type Lang } from './i18n';
 interface Props { kind: 'soma' | 'tcc'; name: string; class?: string; eager?: boolean; lang?: Lang }
@@ -14,7 +15,6 @@ const { plates, tccMapAlt } = getCopy(lang);
 const themed = kind === 'tcc';
 const V = kind === 'tcc' ? CARDS.tcc.video : SOMA.cover;
 const alt = kind === 'tcc' ? tccMapAlt : plates.soma.alt;
-const [pauseLabel, playLabel] = plates[kind].pause;
 const dark = (u: string) => u.replace(/\.(\w+)$/, '-dark.$1');
 ---
 <div data-loop={kind} data-themed={themed ? '' : undefined} data-lens-wide={themed ? '' : undefined}
@@ -25,12 +25,6 @@ const dark = (u: string) => u.replace(/\.(\w+)$/, '-dark.$1');
   </picture>
   <video data-loop-video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500"
     data-light-webm={V.webm} data-light-mp4={V.mp4} data-dark-webm={themed ? dark(V.webm) : undefined} data-dark-mp4={themed ? dark(V.mp4) : undefined}></video>
-  <button type="button" data-loop-pause aria-pressed="false" hidden data-pause-label={pauseLabel} data-play-label={playLabel}
-    class="absolute bottom-3 right-3 z-[2] grid size-10 place-items-center border border-pline bg-pbg/95 text-pfg hover:bg-psurface">
-    <span class="sr-only" data-label>{pauseLabel}</span>
-    <svg data-icon="pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
-    <svg data-icon="play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden><path fill="currentColor" d="M5 3l8 5-8 5z" /></svg>
-  </button>
 </div>
 <script>
   import { initLoops } from './loopBox';

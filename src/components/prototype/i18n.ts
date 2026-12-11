@@ -214,10 +214,13 @@ export function getCopy(lang: Lang) {
     ? {
         soma: { k: 'Sales pipeline', v: 'a deal moves to Closing', data: 'fictional data', alt: 'Screen recording: a deal is dragged to the Closing stage, the system asks only for the payment method, and the deal lands in Closing. Fictional data.', pause: ['Pause the recording', 'Resume the recording'] },
         tcc: { k: 'Bus GPS', v: `${tccDate}, 4 to 7 a.m.`, data: 'real URBS data', pause: ['Pause bus animation', 'Resume bus animation'] },
+        pauseText: ['Pause', 'Play'],
       }
     : {
         soma: { k: 'Funil de vendas', v: 'a venda passa para Fechamento', data: 'dados fictícios', alt: 'Gravação da tela: uma negociação é arrastada para Fechamento, o sistema pede só a forma de pagamento e a negociação entra em Fechamento. Dados fictícios.', pause: ['Pausar a gravação', 'Continuar a gravação'] },
         tcc: { k: 'GPS dos ônibus', v: `${tccDate}, das 4h às 7h`, data: 'dados reais da URBS', pause: ['Pausar a animação dos ônibus', 'Continuar a animação dos ônibus'] },
+        // round 90: the pause button sits under the picture, with a short visible word (the long one is its name)
+        pauseText: ['Pausar', 'Continuar'],
       };
   const tccMapAlt = en
     ? 'Animation: Curitiba buses running before dawn, each leaving a GPS trail across the map.'
@@ -406,7 +409,7 @@ export function getCopy(lang: Lang) {
         achadoHow: TCC.trilhas.achadoHow,
         platformLine: TCC.platformLine,
         chapters: TCC.platform.chapters,
-        realData: 'dados reais do GPS da URBS',
+        realData: 'dados reais da URBS', // as on the home's cover (round 90: the step nav needs the room)
         showVideo: 'Ver a plataforma em vídeo',
         hideVideo: 'Esconder o vídeo',
         videoLabel: 'Gravação das cinco telas da plataforma de auditoria do TCC',
@@ -528,6 +531,8 @@ export function getCopy(lang: Lang) {
           cv: 'CV',
           email: 'Email',
         },
+        // the scroll stories' step nav (StepNav, round 90)
+        stepNav: { label: 'Steps', step: 'Step', of: 'of', prev: 'Previous step', next: 'Next step' },
         projectPage: {
           navLabel: 'Project navigation',
           back: 'Back',
@@ -593,6 +598,8 @@ export function getCopy(lang: Lang) {
           cv: 'CV',
           email: 'E-mail',
         },
+        // the scroll stories' step nav (StepNav, round 90)
+        stepNav: { label: 'Etapas', step: 'Etapa', of: 'de', prev: 'Etapa anterior', next: 'Próxima etapa' },
         projectPage: {
           navLabel: 'Navegação entre projetos',
           back: 'Voltar',

@@ -16,7 +16,11 @@
 // when the story gets near. Reduced motion (or no WebGL2): one still per step, no animation.
 // On its page (round 88): no box and no heading of its own (the page's header has them), and the stage's frame is
 // the page transition's target (project-tcc): the home's cover (the bus loop on a plate) flies into it.
+// Round 90 (Arthur: watch it calmly, without a light hand): each card pinned to the map gets at least half a screen of
+// scroll of its own (`holds`, Scrolly schedules the room), the step nav sits in the caption row ("‹ Etapa 3 de 8 ›",
+// ← →), and the step card and the callouts are square with a hairline, no shadow or blur, like the rest of the site.
 import Scrolly from './Scrolly.astro';
+import StepNav from './StepNav.astro';
 import ChapterVideo from './ChapterVideo.astro';
 import { TCC } from './content';
 import { getCopy, type Lang } from './i18n';
@@ -166,6 +170,13 @@ const facts = [
 ];
 const tags = TCC.tags.slice(0, 5), more = TCC.tags.slice(5);
 const H = page ? 'h1' : 'h3';
+// the cards pinned to the map, as progress p: Scrolly gives each of them its own scroll room (round 90). They show
+// from p 1.55 on (the script's), phones use pPhone and leave the wide-only ones out
+const shown = ([a, b]: [number, number]): [number, number] => [Math.max(a, 1.55), b];
+const holds = {
+  wide: callouts.map((c) => shown(c.p)),
+  phone: callouts.filter((c) => !c.wideOnly).map((c) => shown(c.pPhone ?? c.p)),
+};
 ---
 <article class:list={[!page && 'rounded-2xl bg-psurface p-6 ring-1 ring-pline md:p-10']}>
   {!page && (
@@ -176,7 +187,7 @@ const H = page ? 'h1' : 'h3';
     </Fragment>
   )}
 
-  <Scrolly steps={steps} initial={1} layout="stage" flush={page}>
+  <Scrolly steps={steps} initial={1} flush={page} holds={holds}>
     <figure data-tcc data-cfg={JSON.stringify(cfg)}>
       <div
         class="tcc-frame relative aspect-square overflow-hidden rounded-xl ring-1 ring-pline md:aspect-[16/10]"
@@ -221,7 +232,7 @@ const H = page ? 'h1' : 'h3';
             </div>
           ))}
         </div>
-        <div data-tcc-card data-corner={steps[0].corner} class="tcc-card on hidden rounded-xl bg-psurface/95 p-4 shadow-lg ring-1 ring-pline backdrop-blur md:block" aria-hidden="true">
+        <div data-tcc-card data-corner={steps[0].corner} class="tcc-card on hidden border border-pline border-l-2 border-l-paccent bg-pbg p-4 md:block" aria-hidden="true">
           <p data-card-n class="font-mono text-xs text-plink">01</p>
           <p data-card-k class="mt-1 font-pdisplay text-[17px] font-semibold leading-snug">{steps[0].k}</p>
           <p data-card-tag class="tcc-tag mt-1.5" hidden></p>
@@ -246,9 +257,10 @@ const H = page ? 'h1' : 'h3';
             <li class="tcc-railend shrink-0"><a href="#tcc-achado" class="tcc-grp-l tcc-end inline-flex min-h-6 items-center hover:text-pfg">{TS.railEnd}</a></li>
           </ol>
         </nav>
+        <StepNav total={steps.length} lang={lang} />
         <span class="ml-auto hidden md:inline">{TS.realData}</span>
       </figcaption>
-      <div data-tcc-card class="tcc-mcard on mt-3 rounded-xl bg-pbg p-4 ring-1 ring-pline md:hidden" aria-hidden="true">
+      <div data-tcc-card class="tcc-mcard on mt-3 border border-pline border-l-2 border-l-paccent bg-pbg p-4 md:hidden" aria-hidden="true">
         <p data-card-n class="font-mono text-xs text-plink">01</p>
         <p data-card-k class="mt-1 font-pdisplay text-lg font-semibold leading-snug">{steps[0].k}</p>
         <p data-card-tag class="tcc-tag mt-1.5" hidden></p>
@@ -445,6 +457,8 @@ const H = page ? 'h1' : 'h3';
     // wide screens: the first LEAD of step 1 grows the stage (the clock waits at 4h00 meanwhile)
     const LEAD = 0.3, NAV = 64;
     const lead = () => (wide.matches && !reduce.matches ? LEAD : 0);
+    // Scrolly's landing for step 1 (its nav, the rail, the soft stop): once the stage has grown
+    const setLead = () => { scrolly.dataset.lead = String(lead()); };
 
     // ---------- the step's text: a card over the map (wide) and one under the rail (phones) ----------
     const fillText = (el: HTMLElement, n: number) => {
@@ -470,6 +484,7 @@ const H = page ? 'h1' : 'h3';
 
     // ---------- the stage's size (as the Soma story) ----------
     const layout = () => {
+      setLead();
       if (!wide.matches) {
         fig.style.removeProperty('--stage-w');
         scrolly.style.removeProperty('--stage-top'); scrolly.style.removeProperty('--stage-hfull');
@@ -859,7 +874,7 @@ const H = page ? 'h1' : 'h3';
     scrolly.addEventListener('scrolly', ((e: CustomEvent<{ p: number; step: number }>) => {
       P = e.detail.p; step = e.detail.step; render();
     }) as EventListener);
-    reduce.addEventListener('change', () => { if (!reduce.matches) load(); render(); });
+    reduce.addEventListener('change', () => { setLead(); if (!reduce.matches) load(); render(); });
 
     // the canvases follow the frame's size (it grows with the stage)
     const resize = () => {
@@ -881,7 +896,7 @@ const H = page ? 'h1' : 'h3';
     // the rail: a step's mark scrolls the page to where that step begins (step 1: once the stage has grown)
     segs.forEach((b) => b.addEventListener('click', () => {
       const n = Number(b.dataset.go);
-      scrolly.dispatchEvent(new CustomEvent('scrolly:go', { detail: { step: n, at: n === 1 ? lead() + 0.02 : 0.02 } }));
+      scrolly.dispatchEvent(new CustomEvent('scrolly:go', { detail: { step: n } }));
     }));
 
     // the data loads only when the story gets near (and never with reduced motion)
@@ -982,12 +997,11 @@ const H = page ? 'h1' : 'h3';
   .tcc-pin-tag::before { display: none; }
   .tcc-pin-alert::before { border-color: var(--tcc-red); }
   .tcc-callout { position: absolute; left: 10px; bottom: 10px; width: max-content; max-width: min(16rem, 44cqw);
-    padding: .5em .8em .55em; border-radius: .6em; background: #fff; color: #111827;
-    box-shadow: 0 .4em 1.2em rgb(0 0 0 / .22), 0 0 0 1px rgb(15 23 42 / .12);
+    padding: .5em .8em .55em; background: #fff; color: #111827; border: 1px solid rgb(15 23 42 / .22);
     font-size: clamp(11px, 1.15cqw, 14px); line-height: 1.25; }
   .tcc-pin.fx .tcc-callout { left: auto; right: 10px; }
   .tcc-pin.fy .tcc-callout { bottom: auto; top: 10px; }
-  .tcc-pin-tag .tcc-callout { left: 9px; bottom: 9px; padding: .25em .65em .3em; border-radius: 999px; font-size: 12px; }
+  .tcc-pin-tag .tcc-callout { left: 9px; bottom: 9px; padding: .25em .65em .3em; font-size: 12px; }
   .tcc-pin-tag.fx .tcc-callout { right: 9px; }
   .tcc-pin-tag.fy .tcc-callout { top: 9px; }
   .tcc-callout-t { font-weight: 700; }
