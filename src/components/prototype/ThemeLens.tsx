@@ -3,7 +3,7 @@
 // the other theme, with that theme's real colours (not an inversion): a copy of the page in the other theme's tokens
 // (.tw-light / .tw-dark in prototype.css), lined up with the page and kept in step with the scroll and with the
 // page's own changes (sections fading in, the lit nav link). Over a link or a button it closes around it, with
-// persimmon corner brackets (the Crosshair's way of showing what is clickable).
+// persimmon corner brackets, to show what is clickable.
 // - Light: the copy is made once, when the page is idle, as static DOM (no scripts, islands, canvases or videos; the
 //   bus loop's still in the other theme), inert and aria-hidden. The window is a small box, so only its own area is
 //   painted, and its loop sleeps whenever nothing moves.
