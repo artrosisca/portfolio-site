@@ -11,11 +11,11 @@ const month = (ym: string) => { const [y, m] = ym.split('-').map(Number); return
 const now = new Date();
 const nowYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 const pct = (m: number) => `${Math.max(0, Math.min(100, (m / SPAN) * 100)).toFixed(3)}%`;
-type Bar = { key: string; label: string; from: number; to: number; open?: boolean; kind: 'study' | 'work' | 'point' };
-const bar = (key: string, label: string, from: string, to: string | null, kind: Bar['kind']): Bar =>
-  ({ key, label, from: month(from), to: month(to ?? nowYm) + 1, open: to === null, kind });
-const study = EDUCATION.map((e) => bar(e.short, e.from === e.to ? e.short : `${e.short} · Ciência da Computação`, e.from, e.to, e.from === e.to ? 'point' : 'study'));
-const work = [...JOBS].reverse().map((j) => bar(j.short, j.short, j.from, j.to, 'work'));
+type Bar = { key: string; label: string; from: number; to: number; open?: boolean; kind: 'study' | 'work' | 'point'; note?: string };
+const bar = (key: string, label: string, from: string, to: string | null, kind: Bar['kind'], note?: string): Bar =>
+  ({ key, label, from: month(from), to: month(to ?? nowYm) + 1, open: to === null, kind, note });
+const study = EDUCATION.map((e) => bar(e.short, e.from === e.to ? e.short : `${e.short} · Ciência da Computação`, e.from, e.to, e.from === e.to ? 'point' : 'study', e.from === e.to ? 'certificado' : '4 anos · BCC'));
+const work = [...JOBS].reverse().map((j) => bar(j.short, j.short, j.from, j.to, 'work', j.to === null ? 'em curso' : '5 meses'));
 const years = Array.from({ length: YEARS + 1 }, (_, i) => START + i);
 ---
 <div class="career" aria-hidden="true">
@@ -30,6 +30,7 @@ const years = Array.from({ length: YEARS + 1 }, (_, i) => START + i);
         ) : (
           <span data-bar={b.key} class:list={['career-bar', `is-${b.kind}`, { 'is-open': b.open }]} style={`left:${pct(b.from)};width:calc(${pct(b.to - b.from)})`}>
             <span class:list={['career-label', { 'is-end': b.open }]}>{b.label}{b.open && <span class="career-now"> · agora</span>}</span>
+            {b.note && <span class:list={['career-sub lens-only', { 'is-end': b.open }]}>{b.note}</span>}
           </span>
         ))}
       </div>
@@ -51,6 +52,8 @@ const years = Array.from({ length: YEARS + 1 }, (_, i) => START + i);
   .career-label { position: absolute; bottom: calc(100% + 0.45rem); left: 0; white-space: nowrap; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.06em; color: var(--p-fg); }
   .career-label.is-end { left: auto; right: 0; }
   .career-label.is-mid { left: 50%; transform: translateX(-50%); bottom: calc(100% + 0.3rem); }
+  .career-sub { position: absolute; top: calc(100% + 0.4rem); left: 0; white-space: nowrap; font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-link); }
+  .career-sub.is-end { left: auto; right: 0; }
   .career-now { color: var(--p-link); }
   @media (max-width: 639px) {
     .career-label { font-size: 10px; letter-spacing: 0.02em; }

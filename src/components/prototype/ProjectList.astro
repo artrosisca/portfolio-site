@@ -10,15 +10,35 @@
 // - data-lens-off: the cursor's window (ThemeLens) steps aside over the pictures, which answer the mouse themselves.
 // Replaces round 14's list of big names with one preview that followed the mouse.
 import { PROJECTS } from './content';
-import SomaCoverFx from './SomaCoverFx';
 import BusLoop from './BusLoop.astro';
 const featured = PROJECTS.filter((p) => p.featured);
 const others = PROJECTS.filter((p) => !p.featured);
 const nn = (n: number) => String(n).padStart(2, '0');
 const btn = 'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors';
 const media = 'relative block aspect-[3/2] overflow-hidden rounded-2xl ring-1 ring-pline';
-const FX = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
 const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
+const SOMA_NOTES = [
+  {
+    pos: 'left-5 top-5',
+    k: '01 / PROPOSTA',
+    v: 'PDF montado direto dos itens da negociação, sem redigitar.',
+  },
+  {
+    pos: 'right-5 top-[42%]',
+    k: '02 / ZAPSIGN',
+    v: 'Contrato assinado dispara o projeto de implantação sozinho.',
+  },
+  {
+    pos: 'left-5 bottom-5',
+    k: '03 / ASAAS',
+    v: 'Pagamentos via webhook fecham o repasse mensal do franqueado.',
+  },
+] as const;
+const OTHER_NOTES: Record<string, string> = {
+  idss: 'FastAPI · SQL Server · ANS · Recharts',
+  dcnt: 'pandas · K-Means · Random Forest',
+  dw: 'SQL Server · T-SQL · Bronze → Gold',
+};
 ---
 <div data-plist class="mt-12 md:mt-16">
   <ol class="space-y-20 md:space-y-28" aria-label="Projetos em destaque">
@@ -27,13 +47,20 @@ const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
         <div class:list={['lg:col-span-7', { 'lg:order-2': i % 2 === 1 }]}>
           {p.preview.kind === 'loop' ? (
             <BusLoop name={`project-${p.slug}`} class={`${media} rounded-2xl`} href={p.href ?? undefined} />
-          ) : p.preview.kind === 'fx' || p.preview.kind === 'image' ? (
-            <a href={p.href ?? undefined} tabindex="-1" aria-hidden="true" data-lens-off class:list={[media, 'bg-pbg']}>
-              <img src={p.preview.src} alt="" width="1400" height="933" decoding="async" loading={i === 0 ? 'eager' : 'lazy'}
-                class="absolute inset-0 size-full rounded-2xl object-cover object-left-top"
-                transition:name={`project-${p.slug}`} transition:animate="initial" />
-              {p.preview.kind === 'fx' && <SomaCoverFx client:media={FX} src={p.preview.src} />}
-            </a>
+          ) : p.preview.kind === 'image' ? (
+            <div class="relative">
+              <a href={p.href ?? undefined} tabindex="-1" aria-hidden="true" class:list={[media, 'group bg-pbg']}>
+                <img src={p.preview.src} alt="" width="1400" height="933" decoding="async" loading={i === 0 ? 'eager' : 'lazy'}
+                  class="absolute inset-0 size-full rounded-2xl object-cover object-left-top transition-transform duration-500 group-hover:scale-[1.015]"
+                  transition:name={`project-${p.slug}`} transition:animate="initial" />
+              </a>
+              {p.slug === 'soma' && SOMA_NOTES.map((note) => (
+                <div data-lens-reveal class:list={['lens-only absolute z-[2] hidden w-[232px] border border-pline border-l-2 border-l-paccent bg-pbg/96 px-3.5 py-2.5 md:block', note.pos]} aria-hidden="true">
+                  <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-plink">{note.k}</p>
+                  <p class="mt-1 text-xs leading-snug text-pfg">{note.v}</p>
+                </div>
+              ))}
+            </div>
           ) : null}
         </div>
         <div class:list={['lg:col-span-5', { 'lg:order-1': i % 2 === 1 }]}>
@@ -59,7 +86,14 @@ const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
       <ul class="grid gap-x-10 gap-y-10 md:grid-cols-3 lg:col-span-9">
         {others.map((p) => (
           <li class="border-t border-pline pt-5">
-            <p class={mono}>{p.meta}</p>
+            {OTHER_NOTES[p.slug] ? (
+              <div data-lens-reveal class="lens-swap">
+                <p class={`lens-base ${mono}`}>{p.meta}</p>
+                <p class="lens-alt font-mono text-[10.5px] leading-snug text-plink" aria-hidden="true">{OTHER_NOTES[p.slug]}</p>
+              </div>
+            ) : (
+              <p class={mono}>{p.meta}</p>
+            )}
             <h4 class="mt-3 font-pdisplay text-lg font-semibold">{p.name}</h4>
             <p class="mt-1 text-[15px] leading-snug">{p.title}</p>
             <p class="mt-2 text-sm leading-relaxed text-pmuted">{p.line}</p>

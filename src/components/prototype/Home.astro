@@ -12,7 +12,7 @@
 // - The mouse (wide screens with a mouse, no reduced motion): CursorFx, by default the window to the other theme.
 // /prototipo shows this same component as its variant G.
 import { PROFILE, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION } from './content';
-import GHeader from './GHeader.astro';
+import FoldingNav from './FoldingNav.astro';
 import HeroCubes from './HeroCubes';
 import ProjectList from './ProjectList.astro';
 import SectionTitle from './SectionTitle.astro';
@@ -28,31 +28,68 @@ const grid = 'grid gap-y-5 lg:grid-cols-12 lg:gap-x-14';
 const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
 const SECTIONS = { sobre: ['01', 'Sobre'], experiencia: ['02', 'Experiência'], projetos: ['03', 'Projetos'], contato: ['04', 'Contato'] } as const;
 const rail = (id: keyof typeof SECTIONS) => SECTIONS[id];
+const STACK_NOTES = [
+  'Vue (Soma) · Angular (Onikode) · React + Deck.gl (TCC)',
+  'Laravel + webhooks (Soma) · FastAPI + SSE (TCC)',
+  'Modelagem relacional, migrações, repasse e ETL em SQL',
+  'Git, PRs revisados, Docker, Linux, Pytest e Postman',
+] as const;
+const JOB_FLOWS: Record<string, string> = {
+  Soma: 'funil → proposta PDF → ZapSign → projeto → repasse',
+  Onikode: 'contrato de API → componentes Angular → entrega',
+};
 const CUBES = '(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
 const MOUSE = '(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
 const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
 ---
 <div data-home data-variant={vkey} data-a-root class="is-on relative min-h-screen bg-pbg font-pbody text-pfg" style={`--p-display:${A4.display};--p-body:${A4.body}`}>
   <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">Pular para o conteúdo</a>
-  <GHeader wide />
+  <FoldingNav afterHero />
 
   <main id="conteudo">
-    <!-- hero: the first screen -->
+    <!-- hero: full screen, no sticky header bar above it; dry in-flow top strip + clickable cubes -->
     <section data-hero class="relative isolate overflow-hidden">
-      <div data-tw-cubes class="hero-field pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden="true">
-        <HeroCubes client:media={CUBES} />
+      <div data-tw-cubes="hero" class="hero-field pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden="true">
+        <HeroCubes client:media={CUBES} variant="hero" />
       </div>
-      <div class={`${wrap} flex min-h-[calc(100svh-4rem)] flex-col pb-8 pt-6 md:pb-10 md:pt-8`}>
-        <div class="flex items-center justify-between gap-4">
-          <p class="inline-flex items-center gap-2 rounded-full border border-pline bg-pbg px-3 py-1 text-xs text-pmuted">
-            <span class="size-1.5 rounded-full bg-emerald-500"></span>{PROFILE.location} · {PROFILE.availability}
-          </p>
-          <a href="#sobre" class={`${mono} hidden min-h-10 items-center gap-3 rounded-md bg-pbg px-2 hover:text-pfg md:inline-flex`}>Rolar <span aria-hidden="true" class="block h-px w-8 bg-current"></span></a>
+      <div class={`${wrap} flex min-h-[100svh] flex-col pb-8 pt-5 md:pb-10 md:pt-7`}>
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-pline/70 pb-4">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <a href="#conteudo" class="font-pdisplay text-[15px] font-semibold tracking-tight text-pfg">{PROFILE.name}</a>
+            <p data-lens-reveal class="lens-swap lens-inline hidden font-mono text-[11px] uppercase tracking-[0.12em] text-pmuted sm:inline-flex">
+              <span class="lens-base">{PROFILE.location} · {PROFILE.availability} · <span class="text-pfg">PT / EN (C1)</span></span>
+              <span class="lens-alt whitespace-nowrap text-plink" aria-hidden="true">22°21'S 48°46'W · disponibilidade imediata</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-4">
+            <p data-lens-reveal class="lens-swap lens-inline hidden font-mono text-[11px] uppercase tracking-[0.14em] text-pmuted lg:inline-flex">
+              <span class="lens-base">[ ] o quadrado revela bastidores · clique nos cubos</span>
+              <span class="lens-alt whitespace-nowrap text-plink" aria-hidden="true">[■] passe pela página para explorar</span>
+            </p>
+            <button
+              type="button"
+              data-theme-toggle
+              aria-label="Alternar tema"
+              class="theme-btn inline-flex min-h-10 cursor-pointer items-center gap-2 border border-pline bg-pbg/90 px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-pmuted transition-colors hover:border-pmuted/60 hover:text-pfg"
+            >
+              <span class="theme-mark" aria-hidden="true"></span>
+              <span class="theme-lbl-dark">Escuro</span>
+              <span class="theme-lbl-light">Claro</span>
+            </button>
+            <a href="#sobre" class={`${mono} hidden min-h-10 items-center gap-3 bg-pbg/90 px-2 hover:text-pfg md:inline-flex`}>Rolar <span aria-hidden="true" class="block h-px w-7 bg-current"></span></a>
+          </div>
         </div>
+        <p class="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-pmuted sm:hidden">
+          {PROFILE.location} · {PROFILE.availability} · <span class="text-pfg">PT / EN (C1)</span>
+        </p>
+
         <div class="mt-auto pt-16">
           <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
             <h1 class="font-pdisplay text-[clamp(3.5rem,12.5vw,13.5rem)] font-bold leading-[0.86] tracking-[-0.05em]">Arthur<br />Rosisca<span class="text-paccent">.</span></h1>
-            <p class="font-pdisplay text-2xl font-semibold leading-tight text-plink md:text-3xl lg:mb-[0.35em] lg:text-right xl:text-4xl">Desenvolvedor<br class="hidden lg:block" /> Full-Stack &amp; Dados</p>
+            <p data-lens-reveal class="lens-swap font-pdisplay text-2xl font-semibold leading-tight text-plink md:text-3xl lg:mb-[0.35em] lg:text-right xl:text-4xl">
+              <span class="lens-base block">Desenvolvedor<br class="hidden lg:block" /> Full-Stack &amp; Dados</span>
+              <span class="lens-alt text-pfg lg:items-end lg:text-right" aria-hidden="true">Da interface ao<br class="hidden lg:block" /> banco de dados<span class="text-paccent">.</span></span>
+            </p>
           </div>
           <div class="mt-8 grid gap-6 border-t border-pline pt-6 md:grid-cols-12 md:items-end md:gap-8">
             <div class="md:col-span-7 lg:col-span-6">
@@ -70,30 +107,49 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
     </section>
 
     <!-- 01 sobre -->
-    <section data-reveal id="sobre" class={`${wrap} scroll-mt-16`}>
+    <section data-reveal id="sobre" class={`${wrap} scroll-mt-20`}>
       <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
         <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('sobre')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('sobre')[1]}</p>
         <div class="lg:col-span-9"><SectionTitle class={h2} text="Quem eu sou" tech /></div>
+        <aside data-lens-reveal class="lens-only mt-6 hidden self-start border-l border-paccent/70 pl-4 pr-2 font-mono text-[11px] leading-relaxed text-pmuted lg:col-span-3 lg:block" aria-hidden="true">
+          <p class="uppercase tracking-[0.16em] text-plink">Como trabalho</p>
+          <p class="mt-2 text-pfg">Entender quem usa antes de escolher a ferramenta.</p>
+          <p class="mt-1">Entrega inteira: tela, API, banco e teste.</p>
+        </aside>
         <div class="mt-6 grid gap-12 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-16 lg:col-span-9 lg:col-start-4">
           <div class="space-y-5 text-lg leading-relaxed text-pmuted md:text-xl">{ABOUT.map((p, i) => <p class:list={{ 'text-pfg': i === 0 }}>{p}</p>)}</div>
           <div>
-            {STACK.map((s) => (
-              <div class="border-t border-pline py-4 first:border-t-0 first:pt-1">
-                <p class={mono}>{s.group}</p>
-                <p class="mt-1.5 text-[15px]">{s.items.join(' · ')}</p>
+            {STACK.map((s, idx) => (
+              <div data-lens-reveal class="lens-swap border-t border-pline py-4 first:border-t-0 first:pt-1">
+                <div class="lens-base">
+                  <p class={mono}>{s.group}</p>
+                  <p class="mt-1.5 text-[15px]">{s.items.join(' · ')}</p>
+                </div>
+                <div class="lens-alt py-4 first:pt-1" aria-hidden="true">
+                  <p class="font-mono text-[10.5px] uppercase tracking-[0.16em] text-plink">{s.group} · em produção</p>
+                  <p class="mt-1.5 text-[14px] leading-snug text-pfg">{STACK_NOTES[idx]}</p>
+                </div>
               </div>
             ))}
-            <p class="border-t border-pline pt-4 text-sm text-pmuted">{LANGUAGES}</p>
+            <div class="border-t border-pline pt-4">
+              <p class={mono}>Idiomas</p>
+              <p class="mt-1.5 text-[15px] font-medium text-pfg">{LANGUAGES}</p>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- 02 experiência -->
-    <section data-reveal id="experiencia" class={`${wrap} scroll-mt-16`}>
+    <section data-reveal id="experiencia" class={`${wrap} scroll-mt-20`}>
       <div data-career class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
         <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('experiencia')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('experiencia')[1]}</p>
         <div class="lg:col-span-9"><SectionTitle class={h2} text="Onde trabalhei" tech /></div>
+        <aside data-lens-reveal class="lens-only mt-10 hidden self-start border-l border-paccent/70 pl-4 pr-2 font-mono text-[11px] leading-relaxed text-pmuted lg:col-span-3 lg:block" aria-hidden="true">
+          <p class="uppercase tracking-[0.16em] text-plink">Rotina em time</p>
+          <p class="mt-2 text-pfg">Pull requests revisados, testes e documentação.</p>
+          <p class="mt-1">Integrações por webhook e manutenção em produção.</p>
+        </aside>
         <div class="mt-10 lg:col-span-9 lg:col-start-4">
           <CareerRuler />
           <ol class="mt-6">
@@ -103,6 +159,12 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
                   <p class={`${mono} flex items-center gap-2`}>{j.now && <span class="size-1.5 rounded-full bg-paccent" aria-hidden="true"></span>}{j.when}</p>
                   <h3 class="mt-3 font-pdisplay text-3xl font-bold tracking-[-0.035em] md:text-[2.5rem] md:leading-[1.05]">{j.company}</h3>
                   <p class="mt-2 text-pmuted">{j.role}</p>
+                  {JOB_FLOWS[j.short] && (
+                    <div data-lens-reveal class="lens-only mt-5 hidden border-l border-paccent/70 pl-3 font-mono text-[11px] leading-relaxed text-pmuted md:block" aria-hidden="true">
+                      <p class="uppercase tracking-[0.14em] text-plink">Fluxo</p>
+                      <p class="mt-0.5 text-pfg">{JOB_FLOWS[j.short]}</p>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <p class="font-pdisplay text-xl font-medium leading-snug md:text-2xl">{j.lead}</p>
@@ -128,7 +190,7 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
     </section>
 
     <!-- 03 projetos -->
-    <section data-reveal id="projetos" class={`${wrap} scroll-mt-16`}>
+    <section data-reveal id="projetos" class={`${wrap} scroll-mt-20`}>
       <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
         <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('projetos')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('projetos')[1]}</p>
         <div class="lg:col-span-9"><SectionTitle class={h2} text="O que construí" tech /></div>
@@ -137,10 +199,15 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
     </section>
 
     <!-- 04 contato -->
-    <section data-reveal id="contato" class={`${wrap} scroll-mt-16`}>
+    <section data-reveal id="contato" class={`${wrap} scroll-mt-20`}>
       <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
         <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('contato')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('contato')[1]}</p>
         <div class="lg:col-span-9"><SectionTitle class={h2} text="Vamos conversar" tech /></div>
+        <aside data-lens-reveal class="lens-only mt-4 hidden self-start border-l border-paccent/70 pl-4 pr-2 font-mono text-[11px] leading-relaxed text-pmuted lg:col-span-3 lg:block" aria-hidden="true">
+          <p class="uppercase tracking-[0.16em] text-plink">Contato direto</p>
+          <p class="mt-2 text-pfg">Sem formulário: respondo rápido por e-mail.</p>
+          <p class="mt-1">Posso mostrar código e demos ao vivo.</p>
+        </aside>
         <div class="mt-4 lg:col-span-9 lg:col-start-4">
           <p class="max-w-xl text-lg text-pmuted md:text-xl">Estou procurando uma vaga full-stack, remota ou híbrida. O jeito mais rápido de falar comigo é por e-mail.</p>
           <a href={`mailto:${PROFILE.email}`} class="mt-8 inline-block font-pdisplay text-[clamp(1.4rem,6.2vw,3rem)] font-semibold tracking-[-0.03em] text-plink underline-offset-[0.15em] [overflow-wrap:anywhere] hover:underline">{PROFILE.email}</a>
@@ -154,10 +221,40 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
     </section>
   </main>
   <CursorFx client:media={MOUSE} />
-  <footer class="border-t border-pline">
-    <div class={`${wrap} flex flex-wrap items-center justify-between gap-3 py-8 text-[13px] text-pmuted`}>
-      <span>{PROFILE.name} · {PROFILE.location}</span>
-      <a href="#conteudo" class="inline-flex min-h-10 items-center hover:text-pfg">Voltar ao topo <span aria-hidden="true">&nbsp;↑</span></a>
+
+  <!-- closing breather: open editorial typography directly over clickable cubes (no card box), bookending the hero -->
+  <footer data-closing class="relative isolate overflow-hidden border-t border-pline">
+    <div data-tw-cubes="closing" class="closing-field pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden="true">
+      <HeroCubes client:visible variant="closing" />
+    </div>
+    <div class="closing-mobile-bg pointer-events-none absolute inset-0 -z-10 md:hidden" aria-hidden="true"></div>
+    <div class={`${wrap} flex min-h-[26rem] flex-col justify-between pb-24 pt-10 md:min-h-[36rem] md:py-14`}>
+      <div class="flex items-center justify-between gap-4">
+        <p class={mono}><span class="text-plink">FIM</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{PROFILE.location}</p>
+        <p class={`${mono} hidden md:block`}>Clique nos cubos</p>
+      </div>
+      <div class="my-auto flex justify-center py-10 text-center md:py-14">
+        <div data-lens-reveal class="lens-swap max-w-xl px-4 py-3">
+          <div class="lens-base">
+            <p class={mono}>Até logo</p>
+            <p class="mt-3 font-pdisplay text-[clamp(2rem,4.6vw,3.5rem)] font-bold leading-[1.02] tracking-[-0.04em]">Obrigado pela visita<span class="text-paccent">.</span></p>
+            <p class="mt-3 text-sm text-pmuted md:text-base">Se o perfil fizer sentido para o time, fico à disposição.</p>
+          </div>
+          <div class="lens-alt items-center px-4 py-3" aria-hidden="true">
+            <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-plink">Bastidores</p>
+            <p class="mt-3 font-pdisplay text-[clamp(2rem,4.6vw,3.5rem)] font-bold leading-[1.02] tracking-[-0.04em]">Feito peça por peça<span class="text-paccent">.</span></p>
+            <p class="mt-3 font-mono text-xs text-pmuted">Astro · TypeScript · WebGL · View Transitions</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-pline/80 pt-6 text-[13px] text-pmuted">
+        <span>{PROFILE.name} · {PROFILE.location}</span>
+        <div class="flex items-center gap-5">
+          <a href={PROFILE.github} class="inline-flex min-h-10 items-center hover:text-pfg">GitHub</a>
+          <a href={PROFILE.linkedin} class="inline-flex min-h-10 items-center hover:text-pfg">LinkedIn</a>
+          <a href="#conteudo" class="inline-flex min-h-10 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-pfg hover:text-plink">Topo <span aria-hidden="true">&nbsp;↑</span></a>
+        </div>
+      </div>
     </div>
   </footer>
 </div>
@@ -188,6 +285,27 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
   .hero-field {
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 48%, rgb(0 0 0 / 0.28) 88%, rgb(0 0 0 / 0.2) 100%);
     mask-image: linear-gradient(to bottom, #000 0%, #000 48%, rgb(0 0 0 / 0.28) 88%, rgb(0 0 0 / 0.2) 100%);
+  }
+  /* the closing cubes: emerge softly from Contato and dip slightly behind the open farewell typography for crisp legibility */
+  .closing-field {
+    -webkit-mask-image:
+      radial-gradient(ellipse 46% 34% at 50% 50%, rgb(0 0 0 / 0.24) 0%, #000 100%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0%, #000 28%, #000 78%, rgb(0 0 0 / 0.42) 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      radial-gradient(ellipse 46% 34% at 50% 50%, rgb(0 0 0 / 0.24) 0%, #000 100%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0%, #000 28%, #000 78%, rgb(0 0 0 / 0.42) 100%);
+    mask-composite: intersect;
+  }
+  /* mobile closing breather: crisp architectural tile pattern with warm persimmon accent gradient (no dull grey grid) */
+  .closing-mobile-bg {
+    background-image:
+      radial-gradient(ellipse 80% 55% at 50% 44%, color-mix(in srgb, var(--p-accent) 18%, transparent) 0%, transparent 72%),
+      linear-gradient(to right, color-mix(in srgb, var(--p-fg) 11%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--p-fg) 11%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0%, #000 24%, #000 84%, rgb(0 0 0 / 0.5) 100%);
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0%, #000 24%, #000 84%, rgb(0 0 0 / 0.5) 100%);
   }
   /* Experiência: a persimmon line runs along the top of the row under the mouse, and its bar on the ruler stays lit */
   .job::before {

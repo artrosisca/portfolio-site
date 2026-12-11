@@ -10,13 +10,19 @@ const { name, class: cls = '', eager = false, href } = Astro.props;
 const B = CARDS.tcc.video;
 const dark = (u: string) => u.replace(/\.(\w+)$/, '-dark.$1');
 ---
-<div data-bus-loop data-lens-off class:list={['relative overflow-hidden', cls]} style="background: var(--bus-bg)" transition:name={name} transition:animate="initial">
+<div data-bus-loop data-lens-wide class:list={['relative overflow-hidden', cls]} style="background: var(--bus-bg)" transition:name={name} transition:animate="initial">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset={dark(B.poster)} />
+    <source data-bus-source media="(prefers-color-scheme: dark)" srcset={dark(B.poster)} />
     <img data-bus-still src={B.poster} alt={CARDS.tcc.alt} width="1200" height="800" loading={eager ? 'eager' : 'lazy'} decoding="async" class="absolute inset-0 h-full w-full object-cover" />
   </picture>
   <video data-bus-video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500"
     data-light-webm={B.webm} data-light-mp4={B.mp4} data-dark-webm={dark(B.webm)} data-dark-mp4={dark(B.mp4)}></video>
+  {href && (
+    <div data-lens-reveal class="lens-only absolute left-5 top-5 z-[2] hidden w-[256px] border border-pline border-l-2 border-l-paccent bg-pbg/94 px-3.5 py-2.5 md:block" aria-hidden="true">
+      <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-plink">Linha 050 · Ônibus JB609</p>
+      <p class="mt-1 text-xs leading-snug text-pfg">Coleta 24/7 → map matching HMM → interpolação PCHIP → XES.</p>
+    </div>
+  )}
   {href && <a href={href} tabindex="-1" aria-hidden="true" class="absolute inset-0 z-[1]"></a>}
   <button type="button" data-bus-pause aria-pressed="false" hidden class="absolute bottom-3 right-3 z-[2] grid size-10 place-items-center rounded-full bg-pbg/85 text-pfg ring-1 ring-pline backdrop-blur hover:bg-pbg">
     <span class="sr-only" data-label>Pausar a animação dos ônibus</span>

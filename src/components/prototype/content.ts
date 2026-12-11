@@ -319,9 +319,9 @@ export const CARDS = {
 // The home's projects (ProjectList; round 15, 2026-12-10: two levels). featured = a protagonist: a wide row with its
 // picture, its own page and the shared-image page transition (name: project-<slug>). The others are a quiet list of
 // text (they have nothing to show). One entry per project, in this order; a new project is one more entry here.
-// 'fx' = the Soma image with the Dither/Halftone veil; 'loop' = the TCC bus loop; 'image' = a plain picture.
+// 'loop' = the TCC bus loop; 'image' = a plain picture.
 type Preview =
-  | { kind: 'fx' | 'image'; src: string; alt: string }
+  | { kind: 'image'; src: string; alt: string }
   | { kind: 'loop'; webm: string; mp4: string; poster: string; alt: string }
   | { kind: 'text' };
 export interface Project {
@@ -343,7 +343,7 @@ export const PROJECTS: Project[] = [
   {
     slug: 'soma', name: 'Soma', meta: CARDS.soma.eyebrow, title: SOMA.title, line: CARDS.soma.line,
     href: CARDS.soma.href, page: true, featured: true, cta: CARDS.more, tags: SOMA.tags.slice(0, 4),
-    preview: { kind: 'fx', src: CARDS.soma.shots[0].src, alt: CARDS.soma.shots[0].alt },
+    preview: { kind: 'image', src: CARDS.soma.shots[0].src, alt: CARDS.soma.shots[0].alt },
   },
   {
     slug: 'tcc', name: 'TCC', meta: CARDS.tcc.eyebrow, title: TCC.title, line: CARDS.tcc.line,

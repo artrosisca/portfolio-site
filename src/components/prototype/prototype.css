@@ -27,8 +27,8 @@
   --p-line: #e4e4e7;
   --p-accent: #ff5c34; /* persimmon fill: dark text on it */
   --p-link: #c03a14;   /* persimmon dark enough for text on white */
-  --p-cube-edge: #c4c4ca; /* the hero's cubes (G): edges a step darker than the lines (lighter since they fill the hero) */
-  --p-cube-face: #f2f2f0; /* faces ~3% under the background, so the field reads as a surface */
+  --p-cube-edge: #aeaeb8; /* sculpted architectural edges on light paper */
+  --p-cube-face: #eeedea; /* faces subtly recessed below background so tiles catch light */
   --p-crosshair: #c03a14a8; /* the home's Crosshair (G): persimmon, a thin line that still shows (2026-12-10: was 45%) */
 }
 @media (prefers-color-scheme: dark) {
@@ -39,8 +39,8 @@
     --p-muted: #a1a1aa;
     --p-line: #27272b;
     --p-link: #ff7f5e;
-    --p-cube-edge: #3d3d45;
-    --p-cube-face: #141417;
+    --p-cube-edge: #464650;
+    --p-cube-face: #151519;
     --p-crosshair: #ff7f5e94;
   }
 }
@@ -51,9 +51,115 @@
   --p-muted: #a1a1aa;
   --p-line: #27272b;
   --p-link: #ff7f5e;
-  --p-cube-edge: #3d3d45;
-  --p-cube-face: #141417;
+  --p-cube-edge: #464650;
+  --p-cube-face: #151519;
   --p-crosshair: #ff7f5e94;
+}
+
+/* Dry architectural theme control: half-filled square mark echoing ThemeLens (pure CSS, flips in .tw-dark / .tw-light) */
+.theme-btn .theme-mark {
+  position: relative; display: inline-block; width: 12px; height: 12px; flex: none;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(135deg, currentColor 50%, transparent 50%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.theme-btn .theme-lbl-light { display: none; }
+.theme-btn .theme-lbl-dark { display: inline; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-btn .theme-mark { transform: rotate(180deg); }
+  :root:not([data-theme="light"]) .theme-btn .theme-lbl-dark { display: none; }
+  :root:not([data-theme="light"]) .theme-btn .theme-lbl-light { display: inline; }
+}
+:root[data-theme="dark"] .theme-btn .theme-mark,
+.tw-dark .theme-btn .theme-mark { transform: rotate(180deg) !important; }
+:root[data-theme="dark"] .theme-btn .theme-lbl-dark,
+.tw-dark .theme-btn .theme-lbl-dark { display: none !important; }
+:root[data-theme="dark"] .theme-btn .theme-lbl-light,
+.tw-dark .theme-btn .theme-lbl-light { display: inline !important; }
+.tw-light .theme-btn .theme-mark { transform: rotate(0deg) !important; }
+.tw-light .theme-btn .theme-lbl-dark { display: inline !important; }
+.tw-light .theme-btn .theme-lbl-light { display: none !important; }
+
+/* Square-portal theme transition (themeWipe.ts): the ThemeLens square itself expands out of the clicked button
+   to unveil Dark, and folds back into the button to reveal Light. Strictly scoped to html.theme-portal. */
+html.theme-portal * { view-transition-name: none !important; }
+html.theme-portal *, html.theme-portal *::before, html.theme-portal *::after { transition: none !important; }
+html.theme-portal [data-portal-frame] { view-transition-name: theme-portal !important; }
+html.theme-portal .tw-lens { opacity: 0 !important; }
+
+.theme-portal-frame {
+  position: fixed; z-index: 9999; pointer-events: none; background: transparent;
+}
+
+@keyframes portal-expand {
+  from { clip-path: inset(var(--portal-inset)); }
+  to   { clip-path: inset(0px 0px 0px 0px); }
+}
+@keyframes portal-fold {
+  from { clip-path: inset(0px 0px 0px 0px); }
+  to   { clip-path: inset(var(--portal-inset)); }
+}
+
+html.theme-portal[data-portal-mode="expand"]::view-transition-old(root) { animation: none; z-index: 1; }
+html.theme-portal[data-portal-mode="expand"]::view-transition-new(root) {
+  animation: portal-expand 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  mix-blend-mode: normal; z-index: 2;
+}
+html.theme-portal[data-portal-mode="fold"]::view-transition-new(root) { animation: none; z-index: 1; }
+html.theme-portal[data-portal-mode="fold"]::view-transition-old(root) {
+  animation: portal-fold 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+  mix-blend-mode: normal; z-index: 2;
+}
+/* Vector-crisp persimmon frame + corner ticks painted directly on the compositor group (never bitmap-stretched) */
+html.theme-portal::view-transition-group(theme-portal) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-accent) 45%, transparent);
+  background:
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 0 / 18px 2px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 0 / 2px 18px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 0 / 18px 2px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 0 / 2px 18px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 100% / 18px 2px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 100% / 2px 18px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 100% / 18px 2px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 100% / 2px 18px no-repeat;
+}
+html.theme-portal[data-portal-mode="fold"]::view-transition-group(theme-portal) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+html.theme-portal::view-transition-old(theme-portal),
+html.theme-portal::view-transition-new(theme-portal) { animation: none; opacity: 0; }
+
+/* Legacy header button support (kept only for /prototipo's GHeader) */
+.theme-toggle .theme-icon-sun,
+.theme-toggle .theme-label-light { display: none; }
+.theme-toggle .theme-icon-moon { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .theme-icon-moon,
+  :root:not([data-theme="light"]) .theme-toggle .theme-label-dark { display: none; }
+  :root:not([data-theme="light"]) .theme-toggle .theme-icon-sun { display: block; }
+  @media (min-width: 1024px) {
+    :root:not([data-theme="light"]) .theme-toggle .theme-label-light { display: inline; }
+  }
+}
+:root[data-theme="dark"] .theme-toggle .theme-icon-moon,
+:root[data-theme="dark"] .theme-toggle .theme-label-dark,
+.tw-dark .theme-toggle .theme-icon-moon,
+.tw-dark .theme-toggle .theme-label-dark { display: none !important; }
+:root[data-theme="dark"] .theme-toggle .theme-icon-sun,
+.tw-dark .theme-toggle .theme-icon-sun { display: block !important; }
+@media (min-width: 1024px) {
+  :root[data-theme="dark"] .theme-toggle .theme-label-light,
+  .tw-dark .theme-toggle .theme-label-light { display: inline !important; }
+}
+.tw-light .theme-toggle .theme-icon-sun,
+.tw-light .theme-toggle .theme-label-light { display: none !important; }
+.tw-light .theme-toggle .theme-icon-moon { display: block !important; }
+@media (min-width: 1024px) {
+  .tw-light .theme-toggle .theme-label-dark { display: inline !important; }
 }
 
 html { background: var(--p-bg); color: var(--p-fg); scrollbar-width: auto; }
@@ -82,19 +188,28 @@ section.pending.shown { opacity: 1; transform: none; }
 ::view-transition-old(project-soma), ::view-transition-new(project-soma) { object-position: left top; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
 
-/* the cursor's window to the other theme (ThemeLens): a small fixed box that only takes its own area to paint, the
-   copy of the page inside it, and the corner brackets (persimmon around a link or a button) */
+/* the cursor's window to the other theme (ThemeLens): an architectural X-ray loupe showing the opposite theme,
+   persimmon-tinted cube edges, a faint blueprint grid on whitespace, and hidden .lens-only / .lens-swap layers */
 .tw-lens {
   position: fixed; left: 0; top: 0; z-index: 45; width: 0; height: 0; overflow: hidden; pointer-events: none;
   contain: strict; opacity: 0; transition: opacity 0.18s ease; background: var(--p-bg); color: var(--p-fg);
-  box-shadow: 0 14px 36px -14px rgb(0 0 0 / 0.5);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-fg) 14%, transparent), 0 18px 40px -18px rgb(0 0 0 / 0.42);
+}
+.tw-lens.tw-dark {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-accent) 26%, var(--p-line)), 0 18px 42px -18px rgb(0 0 0 / 0.36);
 }
 .tw-lens.is-on { opacity: 1; }
 .tw-lens.is-snap { transition: none; }
-.tw-copy { position: absolute; left: 0; top: 0; }
+.tw-copy {
+  position: absolute; left: 0; top: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--p-fg) 14%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.tw-dark [data-lens-copy] { --p-cube-edge: #a64a32; --p-cube-face: #16151a; }
+.tw-light [data-lens-copy] { --p-cube-edge: #c85c3d; --p-cube-face: #f1efea; }
 .tw-copy .sticky { position: relative !important; top: auto !important; }
 .tw-corner {
-  position: absolute; z-index: 1; width: 12px; height: 12px; border: 0 solid color-mix(in srgb, var(--p-fg) 60%, transparent);
+  position: absolute; z-index: 2; width: 12px; height: 12px; border: 0 solid color-mix(in srgb, var(--p-accent) 68%, var(--p-fg));
   transition: border-color 0.2s ease;
 }
 .tw-corner.tl { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
@@ -102,6 +217,18 @@ section.pending.shown { opacity: 1; transform: none; }
 .tw-corner.bl { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
 .tw-corner.br { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
 .tw-lens.is-hot .tw-corner { border-color: var(--p-accent); }
+
+/* Continuous secret layer revealed inside ThemeLens: everything inside the square appears naturally on sweep */
+.lens-only { opacity: 0; pointer-events: none; user-select: none; }
+[data-lens-copy] .lens-only { opacity: 1; }
+.lens-swap { position: relative; }
+.lens-swap > .lens-alt {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+  opacity: 0; pointer-events: none; user-select: none;
+}
+.lens-swap.lens-inline > .lens-alt { flex-direction: row; align-items: center; gap: inherit; padding: inherit; }
+[data-lens-copy] .lens-swap > .lens-base { opacity: 0; }
+[data-lens-copy] .lens-swap > .lens-alt { opacity: 1; }
 
 /* ?cursor=smooth (CursorFx): the system cursor hides, except over text fields, where the arrow steps aside instead */
 html.smooth-cursor, html.smooth-cursor * { cursor: none !important; }

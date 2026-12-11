@@ -1,0 +1,287 @@
+---
+// Architectural folding navigation (Round 18, 2026-12-11):
+// - On the home page (`afterHero`), stays hidden while the hero is in view and unfolds once the visitor scrolls past it.
+// - Desktop: sharp rectilinear horizontal strip anchored top-center that unfolds from a central crease (`clip-path`),
+//   with hairline dividers between wordmark, numbered sections, CV, and the square-bracket theme toggle.
+// - Mobile: compact bottom architectural strip (not a bubble) showing the active section + theme toggle + fold button;
+//   tapping unfolds the section panels upward like a folded paper sheet with crisp hairline creases.
+import { PROFILE, NAV } from './content';
+
+interface Props {
+  base?: string;
+  afterHero?: boolean;
+}
+
+const { base = '', afterHero = false } = Astro.props;
+const items = NAV.map((n, i) => ({
+  num: String(i + 1).padStart(2, '0'),
+  id: n.href.replace('#', ''),
+  label: n.label,
+  href: `${base}${n.href}`,
+}));
+const links = [
+  { label: 'Currículo', href: PROFILE.cv },
+  { label: 'GitHub', href: PROFILE.github },
+  { label: 'LinkedIn', href: PROFILE.linkedin },
+  { label: 'E-mail', href: `mailto:${PROFILE.email}` },
+];
+---
+<div data-fnav data-lens-off data-after-hero={afterHero ? '1' : undefined} class:list={['fnav-root', { 'is-shown': !afterHero }]}>
+  <!-- Desktop: top-center unfolding rectilinear bar -->
+  <nav aria-label="Navegação principal" class="fnav-desk hidden md:flex">
+    <a href={base || '#conteudo'} class="fnav-brand font-pdisplay text-sm font-semibold tracking-tight text-pfg hover:text-plink">
+      AR<span class="text-paccent">.</span>
+    </a>
+    <span class="fnav-crease" aria-hidden="true"></span>
+    <div class="flex items-center">
+      {items.map((it) => (
+        <a
+          href={it.href}
+          data-a-nav
+          data-sec-id={it.id}
+          class="fnav-link relative inline-flex h-11 items-center gap-1.5 px-3 text-[13px] text-pmuted transition-colors hover:text-pfg [&.on]:text-pfg"
+        >
+          <span class="font-mono text-[10px] text-plink/80">{it.num}</span>
+          <span>{it.label}</span>
+        </a>
+      ))}
+    </div>
+    <span class="fnav-crease" aria-hidden="true"></span>
+    <a href={PROFILE.cv} class="inline-flex h-11 items-center px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-pmuted transition-colors hover:text-pfg">
+      CV
+    </a>
+    <span class="fnav-crease" aria-hidden="true"></span>
+    <button
+      type="button"
+      data-theme-toggle
+      aria-label="Alternar tema"
+      class="theme-btn inline-flex h-11 cursor-pointer items-center gap-2 px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-pmuted transition-colors hover:text-pfg"
+    >
+      <span class="theme-mark" aria-hidden="true"></span>
+      <span class="theme-lbl-dark">Escuro</span>
+      <span class="theme-lbl-light">Claro</span>
+    </button>
+  </nav>
+
+  <!-- Mobile: bottom architectural strip that folds & unfolds upward like paper panels -->
+  <div class="fnav-mob md:hidden" data-fnav-mob>
+    <div id="fnav-sheet" class="fnav-sheet" data-fnav-sheet aria-hidden="true" inert>
+      <div class="fnav-sheet-inner bg-pbg">
+        <nav aria-label="Seções da página">
+          <ol class="divide-y divide-pline">
+            {items.map((it, idx) => (
+              <li class="fnav-panel" style={`--i:${items.length - 1 - idx}`}>
+                <a href={it.href} data-fnav-link class="flex min-h-12 items-center justify-between px-4 text-pfg active:bg-psurface">
+                  <span class="flex items-baseline gap-3">
+                    <span class="font-mono text-[11px] text-plink">{it.num}</span>
+                    <span class="font-pdisplay text-lg font-semibold tracking-[-0.02em]">{it.label}</span>
+                  </span>
+                  <span class="font-mono text-xs text-pmuted" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div class="fnav-panel flex flex-wrap items-center justify-between gap-2 border-t border-pline bg-psurface/70 px-4 py-2.5" style="--i:0">
+          {links.map((l) => (
+            <a href={l.href} data-fnav-link class="inline-flex min-h-10 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-pmuted active:text-pfg">
+              {l.label}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="fnav-bar flex h-12 items-stretch border-t border-pline bg-pbg/96 backdrop-blur-md">
+      <button
+        type="button"
+        data-fnav-toggle
+        aria-expanded="false"
+        aria-controls="fnav-sheet"
+        class="flex flex-1 cursor-pointer items-center justify-between px-4 text-left"
+      >
+        <span class="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em]">
+          <span data-fnav-num class="text-plink">{afterHero ? '01' : '←'}</span>
+          <span aria-hidden="true" class="inline-block h-px w-4 bg-pline"></span>
+          <span data-fnav-label class="text-pfg">{afterHero ? 'Sobre' : 'Início'}</span>
+        </span>
+        <span class="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-pmuted">
+          <span data-fnav-verb>Abrir</span>
+          <span class="fnav-caret" aria-hidden="true"></span>
+        </span>
+      </button>
+      <span class="w-px self-stretch bg-pline" aria-hidden="true"></span>
+      <button
+        type="button"
+        data-theme-toggle
+        aria-label="Alternar tema"
+        class="theme-btn inline-flex min-w-12 cursor-pointer items-center justify-center px-3 text-pmuted active:text-pfg"
+      >
+        <span class="theme-mark" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initThemeToggles } from './themeWipe';
+
+  initThemeToggles();
+
+  document.querySelectorAll<HTMLElement>('[data-fnav]').forEach((wrap) => {
+    if (wrap.closest('[data-lens-copy]') || wrap.dataset.bound) return;
+    wrap.dataset.bound = '1';
+
+    const afterHero = wrap.dataset.afterHero === '1';
+    const mob = wrap.querySelector<HTMLElement>('[data-fnav-mob]');
+    const sheet = wrap.querySelector<HTMLElement>('[data-fnav-sheet]');
+    const toggle = wrap.querySelector<HTMLButtonElement>('[data-fnav-toggle]');
+    const verb = wrap.querySelector<HTMLElement>('[data-fnav-verb]');
+    const numEl = wrap.querySelector<HTMLElement>('[data-fnav-num]');
+    const lblEl = wrap.querySelector<HTMLElement>('[data-fnav-label]');
+
+    let open = false;
+    const setOpen = (next: boolean) => {
+      if (open === next || !mob || !sheet || !toggle) return;
+      open = next;
+      mob.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      sheet.setAttribute('aria-hidden', String(!open));
+      if (open) sheet.removeAttribute('inert');
+      else sheet.setAttribute('inert', '');
+      if (verb) verb.textContent = open ? 'Dobrar' : 'Abrir';
+    };
+
+    toggle?.addEventListener('click', () => setOpen(!open));
+    wrap.querySelectorAll<HTMLElement>('[data-fnav-link]').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && open) { setOpen(false); toggle?.focus(); }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (open && mob && !mob.contains(e.target as Node)) setOpen(false);
+    });
+
+    // Show / unfold only after scrolling past the hero on the home page
+    if (afterHero) {
+      const hero = document.querySelector<HTMLElement>('[data-hero]');
+      if (hero) {
+        const io = new IntersectionObserver(([entry]) => {
+          const past = !entry.isIntersecting;
+          wrap.classList.toggle('is-shown', past);
+          if (!past && open) setOpen(false);
+        }, { threshold: 0.25 });
+        io.observe(hero);
+      }
+
+      // Keep mobile strip's active section indicator synced with scroll
+      const labels: Record<string, [string, string]> = {
+        sobre: ['01', 'Sobre'],
+        experiencia: ['02', 'Experiência'],
+        projetos: ['03', 'Projetos'],
+        contato: ['04', 'Contato'],
+      };
+      const secs = [...document.querySelectorAll<HTMLElement>('section[data-reveal][id]')];
+      if (secs.length) {
+        const secIo = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (!e.isIntersecting) return;
+            const hit = labels[e.target.id];
+            if (hit && numEl && lblEl) {
+              numEl.textContent = hit[0];
+              lblEl.textContent = hit[1];
+            }
+          });
+        }, { rootMargin: '-45% 0px -50% 0px' });
+        secs.forEach((s) => secIo.observe(s));
+      }
+    }
+  });
+</script>
+
+<style>
+  /* Desktop: sharp architectural strip unfolding horizontally from a center crease */
+  .fnav-desk {
+    position: fixed; left: 50%; top: 1rem; z-index: 40;
+    align-items: center;
+    border: 1px solid var(--p-line);
+    background: color-mix(in srgb, var(--p-bg) 94%, transparent);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.28);
+    transform: translate3d(-50%, -10px, 0);
+    clip-path: inset(0 50% 0 50%);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      clip-path 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+  .fnav-root.is-shown .fnav-desk {
+    transform: translate3d(-50%, 0, 0);
+    clip-path: inset(0 0% 0 0%);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .fnav-brand {
+    display: inline-flex; height: 2.75rem; align-items: center; padding: 0 0.9rem;
+  }
+  .fnav-crease {
+    display: block; width: 1px; height: 2.75rem; background: var(--p-line); flex: none;
+  }
+  .fnav-link::after {
+    content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0; height: 2px;
+    background: var(--p-accent); transform: scaleX(0); transform-origin: left;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fnav-link.on::after { transform: scaleX(1); }
+
+  /* Mobile: sharp bottom architectural strip that folds / unfolds upward like paper panels */
+  .fnav-mob {
+    position: fixed; left: 0.875rem; right: 0.875rem; bottom: calc(0.875rem + env(safe-area-inset-bottom, 0px)); z-index: 40;
+    border: 1px solid var(--p-line);
+    background: color-mix(in srgb, var(--p-bg) 96%, transparent);
+    box-shadow: 0 14px 36px -16px rgb(0 0 0 / 0.36);
+    transform: translate3d(0, calc(100% + 1.5rem), 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  }
+  .fnav-root.is-shown .fnav-mob {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .fnav-sheet {
+    display: grid;
+    grid-template-rows: 0fr;
+    perspective: 900px;
+    transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fnav-mob.is-open .fnav-sheet { grid-template-rows: 1fr; }
+  .fnav-sheet-inner { overflow: hidden; }
+  .fnav-panel {
+    transform-origin: bottom center;
+    transform: rotateX(-55deg);
+    opacity: 0;
+    transition:
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 28ms),
+      opacity 0.22s ease calc(var(--i, 0) * 28ms);
+  }
+  .fnav-mob.is-open .fnav-panel {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+  .fnav-caret {
+    display: inline-block; width: 7px; height: 7px;
+    border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor;
+    transform: translateY(2px) rotate(-45deg);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fnav-mob.is-open .fnav-caret { transform: translateY(-2px) rotate(135deg); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fnav-desk, .fnav-mob, .fnav-sheet, .fnav-panel, .fnav-caret, .fnav-link::after { transition: none; }
+    .fnav-panel { transform: none; }
+  }
+</style>

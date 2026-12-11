@@ -672,8 +672,12 @@ export const Cubes = ({
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      if (!settingsRef.current.rippleOnClick) return;
+      if ((event.target as Element | null)?.closest?.('a, button, summary, [role="button"]')) return;
       const rect = container.getBoundingClientRect();
-      ripple(event.clientX - rect.left, event.clientY - rect.top);
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (x >= 0 && y >= 0 && x <= rect.width && y <= rect.height) ripple(x, y);
     };
 
     const onVisibility = () => {
@@ -693,7 +697,7 @@ export const Cubes = ({
     intersection.observe(container);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
-    container.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
     resize();
 
@@ -723,7 +727,7 @@ export const Cubes = ({
       intersection.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
-      container.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('visibilitychange', onVisibility);
       gl.deleteBuffer(vertexBuffer);
       gl.deleteBuffer(indexBuffer);

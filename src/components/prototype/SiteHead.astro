@@ -13,8 +13,8 @@ const ogImage = new URL('/og.png', site).href;
 <title>{title}</title>
 <meta name="description" content={description} />
 {noindex && <meta name="robots" content="noindex" />}
-<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" data-theme-color="light" />
+<meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)" data-theme-color="dark" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="canonical" href={canonical} />
 <meta property="og:title" content={title} />
@@ -39,6 +39,19 @@ const ogImage = new URL('/og.png', site).href;
   }
 </style>
 <script is:inline>
-  // ?menu=staggered: the phones' menu on a wide screen too (a test, 2026-12-10; see GHeader)
-  if (new URLSearchParams(location.search).get('menu') === 'staggered') document.documentElement.dataset.menu = 'staggered';
+  (() => {
+    const p = new URLSearchParams(location.search);
+    // ?menu=staggered: the phones' menu on a wide screen too (a test, 2026-12-10; see GHeader)
+    if (p.get('menu') === 'staggered') document.documentElement.dataset.menu = 'staggered';
+    // Saved or URL-forced theme before first paint (no flash). Default follows prefers-color-scheme.
+    let saved = null;
+    try { saved = localStorage.getItem('theme'); } catch {}
+    const q = p.get('theme');
+    const t = q === 'light' || q === 'dark' ? q : saved === 'light' || saved === 'dark' ? saved : null;
+    if (t) {
+      document.documentElement.dataset.theme = t;
+      const bg = t === 'dark' ? '#0c0c0e' : '#fafaf9';
+      document.querySelectorAll('meta[data-theme-color]').forEach((m) => m.setAttribute('content', bg));
+    }
+  })();
 </script>

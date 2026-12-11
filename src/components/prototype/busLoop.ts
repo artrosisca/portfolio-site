@@ -24,7 +24,13 @@ export function initBusLoops() {
     if (box.closest('[data-lens-copy]')) return;
     const video = box.querySelector<HTMLVideoElement>('[data-bus-video]')!;
     const pause = box.querySelector<HTMLButtonElement>('[data-bus-pause]')!;
+    const source = box.querySelector<HTMLSourceElement>('[data-bus-source]');
     let shown = 0, userPaused = false, loaded = '', seen = false;
+    const syncStill = () => {
+      if (!source) return;
+      const explicit = document.documentElement.dataset.theme;
+      source.media = explicit === 'dark' ? 'all' : explicit === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
+    };
     const load = () => {
       const t = isDark() ? 'dark' : 'light';
       if (loaded === t) return;
@@ -40,11 +46,14 @@ export function initBusLoops() {
       video.load();
     };
     const sync = () => {
+      syncStill();
       const run = seen && shown >= 0.5 && !mapOn && !userPaused && !reduce.matches && !document.hidden;
       pause.hidden = reduce.matches || !loaded;
       if (run) { load(); pause.hidden = false; video.play().catch(() => {}); } else video.pause();
       if (reduce.matches) video.classList.add('opacity-0');
     };
+    const onTheme = () => { syncStill(); if (loaded) loaded = ''; sync(); };
+    syncStill();
     video.addEventListener('playing', () => { box.dataset.playing = '1'; video.classList.remove('opacity-0'); });
     video.addEventListener('pause', () => { delete box.dataset.playing; });
     pause.addEventListener('click', () => { userPaused = !userPaused; setPauseButton(pause, userPaused); sync(); });
@@ -52,7 +61,8 @@ export function initBusLoops() {
       { threshold: [0, 0.25, 0.5, 0.75, 1] }).observe(box);
     syncs.push(sync);
     reduce.addEventListener('change', sync);
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (loaded) loaded = ''; sync(); });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onTheme);
+    new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     document.addEventListener('visibilitychange', sync);
   });
 }

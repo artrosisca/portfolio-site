@@ -18,11 +18,14 @@ import { createPortal } from 'react-dom';
 import HeroCubes from './HeroCubes';
 
 const STIFFNESS = 400, DAMPING = 45, MASS = 1; // Magic UI Smooth Cursor's spring
-const SIZE = 132; // the free window (px)
+const SIZE = 156; // free square window (px)
+const WIDE_W = 280, WIDE_H = 186; // wider viewfinder over [data-lens-wide] (TCC map)
 const PAD = 6; // around a link or a button
-const MAX_W = 760, MAX_H = 180; // bigger targets (a whole picture) keep the free window
+const REVEAL_PAD = 14; // generous architectural framing around [data-lens-reveal] blocks
+const PROX = 12; // extra proximity margin so approaching a hidden block smoothly expands to frame it in full
+const MAX_W = 760, MAX_H = 260; // bigger targets (a whole picture) keep the free window
 const TARGETS = 'a[href], button, summary, [role="button"], label';
-const SKIP = 'script, style, noscript, template, link, iframe, canvas, video, audio, astro-island, source';
+const SKIP = 'script, style, noscript, template, link, iframe, canvas, video, audio, astro-island, source, [data-fnav]';
 
 type Theme = 'light' | 'dark';
 type Spring = { x: number; v: number; to: number };
@@ -46,7 +49,7 @@ const lightFile = (u: string) => u.replace(/-dark\.(\w+)$/, '.$1');
 export default function ThemeLens() {
   const boxRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const [slot, setSlot] = useState<Element | null>(null);
+  const [slots, setSlots] = useState<{ el: Element; variant: 'hero' | 'closing' }[]>([]);
   const [other, setOther] = useState<Theme>(() => (isDark() ? 'light' : 'dark'));
   const [leaving, setLeaving] = useState(false);
 
@@ -59,8 +62,9 @@ export default function ThemeLens() {
     let copy: HTMLElement | null = null;
     let pairs = new Map<Element, Element>();
     let stickies: { real: Element; twin: HTMLElement; offset: number }[] = [];
+    let reveals: HTMLElement[] = [];
     const X = spring(), Y = spring(), W = spring(), H = spring();
-    let px = 0, py = 0, inside = false, keyboard = false, off = false, pressed = false;
+    let px = 0, py = 0, inside = false, keyboard = false, off = false, pressed = false, wide = false;
     let locked: Element | null = null;
     let shown = false, hiddenAt = 0, raf = 0, last = 0, scrolled = false;
 
@@ -101,11 +105,19 @@ export default function ThemeLens() {
       copy = document.adoptNode(twin);
       inner.replaceChildren(copy);
       stickies = sticky.filter((s) => s.twin?.isConnected).map((s) => ({ ...s, offset: 0 }));
+      reveals = [...root.querySelectorAll<HTMLElement>('[data-lens-reveal]')];
       paint(theme());
       measure();
       wake();
-      // the copy's cubes (a WebGL context) in a later idle moment, so the two costs never add up in one task
-      later(() => { if (alive && copy) setSlot(copy.querySelector('[data-tw-cubes]')); });
+      // the copy's cubes (hero + closing) in a later idle moment, so the two costs never add up in one task
+      later(() => {
+        if (!alive || !copy) return;
+        const found = [...copy.querySelectorAll<HTMLElement>('[data-tw-cubes]')].map((el) => ({
+          el,
+          variant: (el.dataset.twCubes === 'closing' ? 'closing' : 'hero') as 'hero' | 'closing',
+        }));
+        setSlots(found);
+      });
     };
     const idle = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     const ids: number[] = [];
@@ -127,22 +139,44 @@ export default function ThemeLens() {
     ro.observe(root);
 
     // ---- where the window goes -------------------------------------------------------------------------------
-    const busy = () => !!document.querySelector('[data-bus-loop][data-playing]:not([data-lens-copy] *)');
+    // Continuous spatial discovery: anything inside the square shows immediately, and whenever the free square
+    // overlaps or approaches a [data-lens-reveal] block, it smoothly expands to frame the entire block unclipped.
+    const findReveal = (): HTMLElement | null => {
+      const half = SIZE / 2 + PROX;
+      const l = px - half, r = px + half, t = py - half, b = py + half;
+      let best: HTMLElement | null = null;
+      let bestDist = Infinity;
+      for (const el of reveals) {
+        const rc = el.getBoundingClientRect();
+        if (rc.width <= 0 || rc.height <= 0 || rc.width > MAX_W || rc.height > MAX_H) continue;
+        if (rc.right < l || rc.left > r || rc.bottom < t || rc.top > b) continue;
+        const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+        const d = Math.hypot(px - cx, py - cy);
+        if (d < bestDist) { bestDist = d; best = el; }
+      }
+      return best;
+    };
     const aim = (t: Element | null) => {
-      off = !t || !!t.closest('[data-lens-off]') || busy();
+      off = !t || !!t.closest('[data-lens-off]');
+      if (off) { locked = null; wide = false; return; }
       const hit = t?.closest(TARGETS) ?? null;
       const r = hit?.getBoundingClientRect();
-      locked = hit && r && r.width > 0 && r.width <= MAX_W && r.height <= MAX_H ? hit : null;
+      const targetLock = hit && r && r.width > 0 && r.width <= MAX_W && r.height <= MAX_H ? hit : null;
+      locked = targetLock ?? findReveal();
+      wide = !locked && !!t?.closest('[data-lens-wide]');
     };
     const goal = () => {
       const squeeze = pressed ? 6 : 0;
       if (locked) {
         const r = locked.getBoundingClientRect();
-        X.to = r.left - PAD + squeeze / 2; Y.to = r.top - PAD + squeeze / 2;
-        W.to = r.width + PAD * 2 - squeeze; H.to = r.height + PAD * 2 - squeeze;
+        const pad = locked.hasAttribute('data-lens-reveal') ? REVEAL_PAD : PAD;
+        X.to = r.left - pad + squeeze / 2; Y.to = r.top - pad + squeeze / 2;
+        W.to = r.width + pad * 2 - squeeze; H.to = r.height + pad * 2 - squeeze;
       } else {
-        X.to = px - SIZE / 2 + squeeze / 2; Y.to = py - SIZE / 2 + squeeze / 2;
-        W.to = H.to = SIZE - squeeze;
+        const w = (wide ? WIDE_W : SIZE) - squeeze;
+        const h = (wide ? WIDE_H : SIZE) - squeeze;
+        X.to = px - w / 2; Y.to = py - h / 2;
+        W.to = w; H.to = h;
       }
     };
 
@@ -229,7 +263,7 @@ export default function ThemeLens() {
       clearTimeout(timer);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       inner.replaceChildren();
-      setSlot(null);
+      setSlots([]);
     };
   }, []);
 
@@ -239,7 +273,7 @@ export default function ThemeLens() {
     <div ref={boxRef} className="tw-lens" aria-hidden="true" inert hidden={leaving}>
       <div ref={innerRef} />
       <span className="tw-corner tl" /><span className="tw-corner tr" /><span className="tw-corner bl" /><span className="tw-corner br" />
-      {slot && !leaving && createPortal(<HeroCubes key={other} />, slot)}
+      {!leaving && slots.map((s) => createPortal(<HeroCubes key={`${s.variant}-${other}`} variant={s.variant} />, s.el))}
     </div>,
     document.body,
   );
