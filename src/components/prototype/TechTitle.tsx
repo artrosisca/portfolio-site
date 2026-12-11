@@ -87,10 +87,10 @@ export default function TechTitle({ text }: { text: string }) {
     const theme = new MutationObserver(measure);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-    // nothing moves alongside the buses
+    // nothing moves alongside the buses (nor alongside the covers' loops)
     const watched = [
       ...document.querySelectorAll('[data-tcc]'),
-      ...[...document.querySelectorAll('[data-bus-loop]')].map((el) => el.closest('article') ?? el),
+      ...[...document.querySelectorAll('[data-loop]')].map((el) => el.closest('article') ?? el),
     ];
     const seen = new Set<Element>();
     const io = new IntersectionObserver((es) => {

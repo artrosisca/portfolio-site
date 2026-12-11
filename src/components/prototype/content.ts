@@ -192,6 +192,10 @@ export const SOMA = {
       { src: '/projetos/soma/fluxo-6.webp', alt: 'O projeto de implantação iniciado: a primeira tarefa começa e mostra o nome, o prazo e as datas' },
     ],
   },
+  // the home's cover (round 89): the flow's first moment as a loop, cut from fluxo.webm (4.0–19.6 s at 1.6x, the end
+  // dissolving into the start): the deal is dragged to Fechamento, the system asks only for the payment method, the
+  // deal lands in Fechamento. The still is its last frame (the deal outlined in Fechamento).
+  cover: { webm: '/projetos/soma/funil-loop.webm', mp4: '/projetos/soma/funil-loop.mp4', poster: '/projetos/soma/funil-loop.webp' },
   tags: ['Laravel', 'Vue', 'PostgreSQL', 'MySQL', 'Webhooks', 'Sanctum', 'PHPUnit'],
   private: 'Gravado no ambiente local, com nomes de clientes trocados por fictícios. Código privado da empresa.',
 };

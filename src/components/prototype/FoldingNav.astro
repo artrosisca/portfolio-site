@@ -267,6 +267,7 @@ const secMap = Object.fromEntries(nav.map((n) => [n.id, [n.num, n.label]]));
   /* Desktop: pure opaque Swiss paper bar (ZERO blur, ZERO shadow). Unfolds from center crease after hero and stays open. */
   .fnav-desk {
     position: fixed; left: 50%; top: 1rem; z-index: 40;
+    view-transition-name: site-nav; /* stays put through the page transition (prototype.css) */
     align-items: center;
     border: 1px solid var(--p-line);
     background: var(--p-bg);
@@ -301,6 +302,7 @@ const secMap = Object.fromEntries(nav.map((n) => [n.id, [n.num, n.label]]));
   /* Mobile: pure opaque bottom strip (ZERO blur, ZERO shadow) unfolding panels upward like folded paper */
   .fnav-mob {
     position: fixed; left: 0.875rem; right: 0.875rem; bottom: calc(0.875rem + env(safe-area-inset-bottom, 0px)); z-index: 40;
+    view-transition-name: site-nav-mob;
     border: 1px solid var(--p-line);
     background: var(--p-bg);
     transform: translate3d(0, calc(100% + 1.5rem), 0);

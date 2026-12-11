@@ -6,6 +6,11 @@
 // page opens with the card's own words (number and meta, the big name, the title, the lede) and the story's stage
 // right under them; the card's frame flies into the stage and its name into this h1 (shared names project-<slug> and
 // project-<slug>-name). The stage's frame is the marker the first paint waits for (#cover-ready, in the story).
+// Round 89 (2026-12-11, Arthur): the end of the page is a pair, back on the left and the next project on the right,
+// in the same shape; both ways back say "Todos os projetos". And back means back to where the visitor was on the
+// home: through the history when the home is behind this page in the tab (the browser restores the exact spot),
+// otherwise to the home with the spot it was left at (Home.astro saves it, SiteHead/Home restore it before the
+// first paint); with neither, to the projects.
 import './prototype.css';
 import FoldingNav from './FoldingNav.astro';
 import SiteHead from './SiteHead.astro';
@@ -36,7 +41,7 @@ const projectsHash = `${HOME}#${sections.projetos.id}`;
       <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">{ui.skip}</a>
       <FoldingNav base={HOME} lang={lang} />
       <main id="conteudo" class="mx-auto max-w-5xl px-4 pb-24 pt-6 md:px-6 md:pt-20">
-        <a href={projectsHash} class="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm text-pmuted hover:text-pfg"><span aria-hidden="true">←</span> {ui.projectPage.allProjects}</a>
+        <a href={projectsHash} data-back-home class="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm text-pmuted hover:text-pfg"><span aria-hidden="true">←</span> {ui.projectPage.allProjects}</a>
         <header class="mt-6 md:mt-10">
           <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted"><span class="text-plink">{num}</span><span aria-hidden="true"> — </span><span class="sr-only">: </span>{p.meta}</p>
           <h1 class="mt-4 w-fit font-pdisplay text-5xl font-bold leading-[0.95] tracking-[-0.045em] md:text-6xl" transition:name={`project-${slug}-name`} transition:animate="initial">{p.name}<span class="text-paccent" aria-hidden="true">.</span></h1>
@@ -45,11 +50,14 @@ const projectsHash = `${HOME}#${sections.projetos.id}`;
           <p class="mt-4 font-mono text-[12px] text-pmuted">{story.role}</p>
         </header>
         <slot />
-        <nav aria-label={ui.projectPage.nextProject} class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-pline pt-8">
-          <a href={projectsHash} class="inline-flex min-h-10 items-center text-sm text-pmuted hover:text-pfg">{ui.projectPage.backHome}</a>
-          <a href={next.href} class="group inline-flex min-h-10 flex-col items-end">
+        <nav aria-label={ui.projectPage.navLabel} class="mt-12 grid grid-cols-2 gap-4 border-t border-pline pt-8">
+          <a href={projectsHash} data-back-home class="group inline-flex min-h-10 flex-col items-start justify-self-start">
+            <span class="text-[13px] text-pmuted">{ui.projectPage.back}</span>
+            <span class="font-pdisplay text-lg font-semibold group-hover:text-plink"><span aria-hidden="true">← </span>{ui.projectPage.allProjects}</span>
+          </a>
+          <a href={next.href} class="group inline-flex min-h-10 flex-col items-end justify-self-end text-right">
             <span class="text-[13px] text-pmuted">{ui.projectPage.nextProject}</span>
-            <span class="font-pdisplay text-lg font-semibold group-hover:text-plink">{next.label} <span aria-hidden="true">→</span></span>
+            <span class="font-pdisplay text-lg font-semibold group-hover:text-plink">{next.label}<span aria-hidden="true"> →</span></span>
           </a>
         </nav>
       </main>
@@ -58,5 +66,24 @@ const projectsHash = `${HOME}#${sections.projetos.id}`;
       </footer>
     </div>
     <SmoothScroll />
+    <script>
+      // back to the home where the visitor left it (see the header comment)
+      type Entry = { key: string; url: string | null; index: number };
+      type Nav = { entries(): Entry[]; currentEntry: Entry | null; traverseTo(key: string): unknown };
+      document.querySelectorAll<HTMLAnchorElement>('a[data-back-home]').forEach((a) => a.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const home = new URL(a.href).pathname;
+        const nav = (window as Window & { navigation?: Nav }).navigation;
+        const here = nav?.currentEntry?.index ?? -1;
+        const entry = here > 0 ? nav!.entries().slice(0, here).reverse().find((x) => x.url && new URL(x.url).pathname === home) : undefined;
+        if (entry) { e.preventDefault(); nav!.traverseTo(entry.key); return; }
+        try {
+          if (sessionStorage.getItem(`home-y:${home}`) === null) return;
+          sessionStorage.setItem('home-restore', home);
+        } catch { return; }
+        e.preventDefault();
+        location.assign(home);
+      }));
+    </script>
   </body>
 </html>

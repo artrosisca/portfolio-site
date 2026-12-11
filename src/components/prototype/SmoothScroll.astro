@@ -41,6 +41,9 @@
     if (lenis) return;
     lenis = new Lenis({ autoRaf: true, lerp: 0.09, wheelMultiplier: 0.9 });
     w.__lenis = lenis;
+    // Lenis moves the page inside its own frame callback; what follows the page on screen (the cursor's window,
+    // ThemeLens) hears it at that moment, so it is painted with the same scroll as the page (round 89)
+    lenis.on('scroll', () => dispatchEvent(new Event('smoothscroll')));
     document.addEventListener('click', onClick);
     dialogs = new MutationObserver(pauseForDialogs);
     dialogs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });

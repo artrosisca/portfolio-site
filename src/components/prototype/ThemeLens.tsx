@@ -11,6 +11,10 @@
 //   mouse; it only draws while the window is over the hero (its own visibility check).
 // - It steps aside ([data-lens-off]) over what already answers the mouse (the Tech Text titles, the Soma veil, the bus
 //   loop), while the buses play (nothing moves with the buses), and from a key press until the mouse moves again.
+// - Round 89 (2026-12-11, Arthur: the window and the covers' notes should read as one thing, scrolling too): a note
+//   that is a card (data-lens-reveal="card") is framed edge to edge, with no margin of the picture around it; and
+//   while the window holds on something, it moves with it when the page scrolls (only its own approach springs), so
+//   it never trails behind the card it frames, with the smooth scroll or without.
 // - The system cursor is never hidden and nothing here takes pointer events. CursorFx loads this only on wide
 //   screens with a mouse, without reduced motion and without forced colours.
 import { useEffect, useRef, useState } from 'react';
@@ -22,6 +26,7 @@ const SIZE = 156; // free square window (px)
 const WIDE_W = 280, WIDE_H = 186; // wider viewfinder over [data-lens-wide] (TCC map)
 const PAD = 6; // around a link or a button
 const REVEAL_PAD_X = 22, REVEAL_PAD_Y = 18; // balanced breathing room on all 4 sides of [data-lens-reveal] blocks
+const CARD_PAD = 0; // a card (data-lens-reveal="card") is framed by its own edges
 const PROX = 12; // extra proximity margin so approaching a hidden block smoothly expands to frame it in full
 const MAX_W = 1120, MAX_H = 260; // bigger targets (a whole picture) keep the free window
 const TARGETS = 'a[href], button, summary, [role="button"], label';
@@ -66,6 +71,7 @@ export default function ThemeLens() {
     const X = spring(), Y = spring(), W = spring(), H = spring();
     let px = 0, py = 0, inside = false, keyboard = false, off = false, pressed = false, wide = false;
     let locked: Element | null = null;
+    let held: { el: Element; x: number; y: number } | null = null; // where the held target was on the last frame
     let shown = false, hiddenAt = 0, raf = 0, last = 0, scrolled = false;
 
     // ---- the copy of the page --------------------------------------------------------------------------------
@@ -73,10 +79,10 @@ export default function ThemeLens() {
     const paint = (t: Theme) => {
       box.classList.toggle('tw-light', t === 'light');
       box.classList.toggle('tw-dark', t === 'dark');
-      copy?.querySelectorAll<HTMLImageElement>('img[data-bus-still]').forEach((img) => {
+      copy?.querySelectorAll<HTMLImageElement>('[data-loop][data-themed] img[data-loop-still]').forEach((img) => {
         img.src = t === 'dark' ? darkFile(img.getAttribute('src')!) : lightFile(img.getAttribute('src')!);
       });
-      copy?.querySelectorAll<HTMLElement>('[data-bus-loop]').forEach((el) => el.style.setProperty('--bus-bg', t === 'dark' ? '#0b0e14' : '#f2f0eb'));
+      copy?.querySelectorAll<HTMLElement>('[data-loop][data-themed]').forEach((el) => el.style.setProperty('--loop-bg', t === 'dark' ? '#0b0e14' : '#f2f0eb'));
     };
     const measure = () => {
       if (!copy) return;
@@ -169,9 +175,9 @@ export default function ThemeLens() {
       const squeeze = pressed ? 6 : 0;
       if (locked) {
         const r = locked.getBoundingClientRect();
-        const isRev = locked.hasAttribute('data-lens-reveal');
-        const pxPad = isRev ? REVEAL_PAD_X : PAD;
-        const pyPad = isRev ? REVEAL_PAD_Y : PAD;
+        const rev = locked.getAttribute('data-lens-reveal');
+        const pxPad = rev === 'card' ? CARD_PAD : rev !== null ? REVEAL_PAD_X : PAD;
+        const pyPad = rev === 'card' ? CARD_PAD : rev !== null ? REVEAL_PAD_Y : PAD;
         X.to = r.left - pxPad + squeeze / 2; Y.to = r.top - pyPad + squeeze / 2;
         W.to = r.width + pxPad * 2 - squeeze; H.to = r.height + pyPad * 2 - squeeze;
       } else {
@@ -193,6 +199,13 @@ export default function ThemeLens() {
       if (want && !shown && now - hiddenAt > 120) { goal(); [X, Y, W, H].forEach(snap); }
       if (want !== shown) { shown = want; if (!want) hiddenAt = now; box.classList.toggle('is-on', want); }
       box.classList.toggle('is-hot', !!locked);
+      // held on the same target as on the last frame: the window moves with it (scroll, layout), rigidly; the spring
+      // only carries the approach
+      if (locked) {
+        const lr = locked.getBoundingClientRect();
+        if (held && held.el === locked) { X.x += lr.left - held.x; Y.x += lr.top - held.y; }
+        held = { el: locked, x: lr.left, y: lr.top };
+      } else held = null;
       goal();
       [X, Y, W, H].forEach((s) => advance(s, dt));
       // reads, then writes
@@ -219,6 +232,9 @@ export default function ThemeLens() {
     const onUp = () => { pressed = false; wake(); };
     const onKey = (e: KeyboardEvent) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { keyboard = true; wake(); } };
     const onScroll = () => { scrolled = true; wake(); };
+    // the smooth scroll moves the page inside its own frame callback, which can come after this window's: follow it
+    // right there, so the window and the page are painted with the same scroll
+    const onSmooth = () => { scrolled = true; if (raf) { cancelAnimationFrame(raf); raf = 0; } frame(performance.now()); };
     const onTheme = () => { const t = theme(); setOther(t); paint(t); };
     // leaving for a project's page: the copy's cubes (a WebGL canvas) go on the click, as the Soma veil does (a canvas
     // drawn moments before the page transition's snapshot can make Chrome skip it), and come back if no page change
@@ -241,6 +257,7 @@ export default function ThemeLens() {
     addEventListener('pointerup', onUp, { passive: true });
     addEventListener('keydown', onKey);
     addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('smoothscroll', onSmooth);
     addEventListener('blur', onLeave);
     addEventListener('pageswap', onSwap);
     addEventListener('pageshow', onShow);
@@ -258,6 +275,7 @@ export default function ThemeLens() {
       removeEventListener('pointerup', onUp);
       removeEventListener('keydown', onKey);
       removeEventListener('scroll', onScroll);
+      removeEventListener('smoothscroll', onSmooth);
       removeEventListener('blur', onLeave);
       removeEventListener('pageswap', onSwap);
       removeEventListener('pageshow', onShow);

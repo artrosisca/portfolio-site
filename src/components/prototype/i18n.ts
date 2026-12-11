@@ -2,6 +2,7 @@
 // Checks at Astro build time whether public/arthur_resume_en.pdf exists; while absent, English pages
 // fall back cleanly to the PT-BR PDF labeled honestly so there is never a broken link.
 import { PROFILE, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION, TCC, SOMA, SMALL, CARDS, PROJECTS } from './content';
+import D from './tcc-trilhas.json';
 
 export type Lang = 'pt' | 'en';
 
@@ -191,19 +192,33 @@ export function getCopy(lang: Lang) {
 
   const somaNotes = en
     ? [
-        { pos: 'left-5 top-5', k: '01 / PROPOSAL', v: 'PDF generated straight from deal items — zero retyping.' },
-        { pos: 'right-5 top-[42%]', k: '02 / ZAPSIGN', v: 'Signed contract opens the onboarding project automatically.' },
-        { pos: 'left-5 bottom-5', k: '03 / ASAAS', v: 'Webhook payments close each franchisee’s monthly settlement.' },
+        { pos: 'left-3 top-3', k: '01 / PROPOSAL', v: 'PDF generated straight from deal items — zero retyping.' },
+        { pos: 'right-3 top-1/2 -translate-y-1/2', k: '02 / ZAPSIGN', v: 'Signed contract opens the onboarding project automatically.' },
+        { pos: 'left-3 bottom-3', k: '03 / ASAAS', v: 'Webhook payments close each franchisee’s monthly settlement.' },
       ]
     : [
-        { pos: 'left-5 top-5', k: '01 / PROPOSTA', v: 'PDF montado direto dos itens da negociação, sem redigitar.' },
-        { pos: 'right-5 top-[42%]', k: '02 / ZAPSIGN', v: 'Contrato assinado dispara o projeto de implantação sozinho.' },
-        { pos: 'left-5 bottom-5', k: '03 / ASAAS', v: 'Pagamentos via webhook fecham o repasse mensal do franqueado.' },
+        { pos: 'left-3 top-3', k: '01 / PROPOSTA', v: 'PDF montado direto dos itens da negociação, sem redigitar.' },
+        { pos: 'right-3 top-1/2 -translate-y-1/2', k: '02 / ZAPSIGN', v: 'Contrato assinado dispara o projeto de implantação sozinho.' },
+        { pos: 'left-3 bottom-3', k: '03 / ASAAS', v: 'Pagamentos via webhook fecham o repasse mensal do franqueado.' },
       ];
 
   const tccNote = en
     ? { k: 'LINE 050 · BUS JB609', v: '24/7 collection → HMM map matching → PCHIP interpolation → XES.' }
     : { k: 'LINHA 050 · ÔNIBUS JB609', v: 'Coleta 24/7 → map matching HMM → interpolação PCHIP → XES.' };
+  // the covers' captions (round 89, Arthur: "01 / 06" and "4h00 → 7h00" read as a count and as an event's time):
+  // what the picture is, then what the data is
+  const tccDate = en
+    ? new Date(`${D.day}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : D.day.split('-').reverse().join('/');
+  const plates = en
+    ? {
+        soma: { k: 'Sales pipeline', v: 'a deal moves to Closing', data: 'fictional data', alt: 'Screen recording: a deal is dragged to the Closing stage, the system asks only for the payment method, and the deal lands in Closing. Fictional data.', pause: ['Pause the recording', 'Resume the recording'] },
+        tcc: { k: 'Bus GPS', v: `${tccDate}, 4 to 7 a.m.`, data: 'real URBS data', pause: ['Pause bus animation', 'Resume bus animation'] },
+      }
+    : {
+        soma: { k: 'Funil de vendas', v: 'a venda passa para Fechamento', data: 'dados fictícios', alt: 'Gravação da tela: uma negociação é arrastada para Fechamento, o sistema pede só a forma de pagamento e a negociação entra em Fechamento. Dados fictícios.', pause: ['Pausar a gravação', 'Continuar a gravação'] },
+        tcc: { k: 'GPS dos ônibus', v: `${tccDate}, das 4h às 7h`, data: 'dados reais da URBS', pause: ['Pausar a animação dos ônibus', 'Continuar a animação dos ônibus'] },
+      };
   const tccMapAlt = en
     ? 'Animation: Curitiba buses running before dawn, each leaving a GPS trail across the map.'
     : CARDS.tcc.alt;
@@ -483,6 +498,7 @@ export function getCopy(lang: Lang) {
         contactLinks: [
           { num: '01', name: 'LinkedIn', handle: '/in/artrosisca', href: PROFILE.linkedin, arrow: '↗' },
           { num: '02', name: 'GitHub', handle: '/artrosisca', href: PROFILE.github, arrow: '↗' },
+          { num: '03', name: cvLabel, handle: cvMeta, href: cvHref, arrow: '↓' },
         ],
         rails: {
           sobre: { k: 'How I work', a: 'Understand who uses it before picking the tool.', b: 'End-to-end delivery: UI, API, database & tests.' },
@@ -513,8 +529,9 @@ export function getCopy(lang: Lang) {
           email: 'Email',
         },
         projectPage: {
+          navLabel: 'Project navigation',
+          back: 'Back',
           allProjects: 'All projects',
-          backHome: 'Back to home',
           nextProject: 'Next project',
         },
       }
@@ -546,6 +563,7 @@ export function getCopy(lang: Lang) {
         contactLinks: [
           { num: '01', name: 'LinkedIn', handle: '/in/artrosisca', href: PROFILE.linkedin, arrow: '↗' },
           { num: '02', name: 'GitHub', handle: '/artrosisca', href: PROFILE.github, arrow: '↗' },
+          { num: '03', name: cvLabel, handle: cvMeta, href: cvHref, arrow: '↓' },
         ],
         rails: {
           sobre: { k: 'Como trabalho', a: 'Entender quem usa antes de escolher a ferramenta.', b: 'Entrega inteira: tela, API, banco e teste.' },
@@ -576,11 +594,12 @@ export function getCopy(lang: Lang) {
           email: 'E-mail',
         },
         projectPage: {
+          navLabel: 'Navegação entre projetos',
+          back: 'Voltar',
           allProjects: 'Todos os projetos',
-          backHome: 'Voltar para a página inicial',
           nextProject: 'Próximo projeto',
         },
       };
 
-  return { lang, routes: r, sections, nav, profile, about, stack, jobs, education, projects, somaNotes, tccNote, tccMapAlt, somaStory, tccStory, ui };
+  return { lang, routes: r, sections, nav, profile, about, stack, jobs, education, projects, somaNotes, tccNote, tccMapAlt, plates, somaStory, tccStory, ui };
 }

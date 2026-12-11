@@ -174,7 +174,18 @@ section.pending.shown { opacity: 1; transform: none; }
 ::view-transition-old(project-soma), ::view-transition-new(project-soma),
 ::view-transition-old(project-tcc), ::view-transition-new(project-tcc) { width: 100%; height: 100%; object-fit: cover; }
 ::view-transition-old(project-soma), ::view-transition-new(project-soma) { object-position: left top; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
+/* round 89 (Arthur: "O que construí" showed over "Soma." for an instant): the page being left goes at once and only
+   the shared frame and name travel; the new page fades in under them a beat later (so the flying name never crosses
+   its text, on the phone it rises past the subtitle); the menu (FoldingNav, its own names) stays put instead of
+   blinking. The theme portal sets its own. */
+::view-transition-old(root) { animation: none; opacity: 0; }
+::view-transition-new(root) { animation-duration: 0.3s; animation-delay: 0.15s; }
+/* the other project's cover and name (on the home, not on the page) leave with the page and come back with it */
+::view-transition-old(project-soma):only-child, ::view-transition-old(project-tcc):only-child,
+::view-transition-old(project-soma-name):only-child, ::view-transition-old(project-tcc-name):only-child { animation: none; opacity: 0; }
+::view-transition-new(project-soma):only-child, ::view-transition-new(project-tcc):only-child,
+::view-transition-new(project-soma-name):only-child, ::view-transition-new(project-tcc-name):only-child { animation-duration: 0.3s; animation-delay: 0.15s; }
+::view-transition-group(site-nav), ::view-transition-group(site-nav-mob) { animation-duration: 0.3s; }
 
 /* the cursor's window to the other theme (ThemeLens): an architectural X-ray loupe showing the opposite theme,
    persimmon-tinted cube edges, a faint blueprint grid on whitespace, and hidden .lens-only / .lens-swap layers */

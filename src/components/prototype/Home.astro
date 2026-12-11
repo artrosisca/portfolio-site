@@ -280,11 +280,44 @@ const MOUSE = '(min-width: 768px) and (hover: hover) and (pointer: fine) and (pr
     </div>
   </footer>
 </div>
+<script is:inline>
+  // The home puts its own scroll in place before the first paint (SiteHead holds the paint until #home-end, right
+  // after this; round 89): the browser's own restore came only after the page transition had shown the top (deep in
+  // the page, as at the TCC). Coming back (the browser's back, a reload) it returns to the spot this visit was left at
+  // (history.state, set on pagehide below; the browser's later restore lands on the same spot); through "Todos os
+  // projetos" with no history to go back to (ProjectPage), to the last spot the home was left at; opening at a
+  // section (/#projetos), to that section.
+  (() => {
+    try {
+      const p = location.pathname;
+      const nt = performance.getEntriesByType('navigation')[0]?.type;
+      const last = sessionStorage.getItem(`home-y:${p}`); // a reload carries the state from before its pagehide
+      let y = nt === 'back_forward' ? Number(history.state?.homeY ?? last) : nt === 'reload' ? Number(last) : 0;
+      if (sessionStorage.getItem('home-restore') === p) {
+        sessionStorage.removeItem('home-restore');
+        y = Number(last);
+      }
+      const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const go = () => (y > 0 ? scrollTo({ top: y, behavior: 'instant' }) : t?.scrollIntoView({ behavior: 'instant' }));
+      // now, and again right before the first paint (the scripts that run after this still grow the page above)
+      go();
+      addEventListener('pagereveal', go, { once: true });
+    } catch {}
+  })();
+</script>
+<span id="home-end" hidden></span>
 <script>
+  // the spot the home is left at, for the way back (above): this visit's own, and the last one (ProjectPage)
+  addEventListener('pagehide', () => {
+    const y = Math.round(scrollY);
+    try { history.replaceState({ ...history.state, homeY: y }, ''); } catch {}
+    try { sessionStorage.setItem(`home-y:${location.pathname}`, String(y)); } catch {}
+  });
   // light the nav item of the section in view; fade the sections in once (not when coming back from a project's page:
   // its cover shrinks into the projects, and they are already there)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const from = (window as { navigation?: { activation?: { from?: { url?: string } | null } } }).navigation?.activation?.from?.url;
+  const from = (window as { navigation?: { activation?: { from?: { url?: string } | null } } }).navigation?.activation?.from?.url
+    ?? document.referrer; // browsers with no Navigation API
   const fromPath = from ? new URL(from).pathname : '';
   const back = fromPath.startsWith('/projetos/') || fromPath.startsWith('/en/projects/');
   document.querySelectorAll<HTMLElement>('[data-home]').forEach((root) => {

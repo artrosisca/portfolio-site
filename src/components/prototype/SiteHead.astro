@@ -3,8 +3,8 @@
 // colour per scheme and the share card (og.png: name and role on the old site's dark, still true). noindex only where
 // a page asks for it.
 import { altPath, type Lang } from './i18n';
-interface Props { title: string; description: string; noindex?: boolean; lang?: Lang }
-const { title, description, noindex = false, lang = 'pt' } = Astro.props;
+interface Props { title: string; description: string; noindex?: boolean; lang?: Lang; home?: boolean }
+const { title, description, noindex = false, lang = 'pt', home = false } = Astro.props;
 const site = Astro.site ?? new URL('https://arthurrosisca.dev');
 const canonical = new URL(Astro.url.pathname, site).href;
 const alt = altPath(Astro.url.pathname);
@@ -43,6 +43,22 @@ const ogImage = new URL('/og.png', site).href;
     @view-transition { navigation: auto; }
   }
 </style>
+{home && (
+  <script is:inline>
+    // The home opening anywhere but its top (round 89): back to where it was left (the browser's back, a reload,
+    // "Todos os projetos" from a project's page) or at a section (/#projetos). The first paint, and with it the page
+    // transition, waits for the whole home (#home-end), where Home.astro puts the scroll in place, so the visitor
+    // never sees the top first.
+    try {
+      const nt = performance.getEntriesByType('navigation')[0]?.type;
+      if (location.hash || nt === 'back_forward' || nt === 'reload' || sessionStorage.getItem('home-restore') === location.pathname) {
+        const l = document.createElement('link');
+        l.rel = 'expect'; l.href = '#home-end'; l.setAttribute('blocking', 'render');
+        document.head.appendChild(l);
+      }
+    } catch {}
+  </script>
+)}
 <script is:inline>
   (() => {
     const p = new URLSearchParams(location.search);
