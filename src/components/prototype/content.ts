@@ -237,12 +237,12 @@ export const SMALL = [
 // pages, and the data projects as rows that open in place. The carousel lives inside the Soma card only.
 export const CARDS = {
   soma: {
-    href: '/projetos/soma',
+    href: '/projetos/soma/',
     eyebrow: 'No trabalho · Soma Tecnologia · 2026',
     line: 'O cliente atravessa a empresa sem ninguém redigitar nada: da negociação à implantação e ao repasse do franqueado.',
   },
   tcc: {
-    href: '/projetos/tcc',
+    href: '/projetos/tcc/',
     eyebrow: 'Na faculdade · TCC · UTFPR · 2026',
     line: 'Os ônibus de Curitiba desenhados pelo GPS que eu coletei, e o caminho do dado até uma viagem que o fiscal deve conferir.',
     video: { webm: '/projetos/tcc/onibus-loop.webm', mp4: '/projetos/tcc/onibus-loop.mp4', poster: '/projetos/tcc/onibus-loop.webp' },

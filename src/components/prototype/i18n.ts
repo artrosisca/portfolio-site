@@ -11,17 +11,17 @@ export const CV_PT = '/arthur_resume_pt-br.pdf';
 export const CV_EN = HAS_EN_CV ? '/arthur_resume_en.pdf' : CV_PT;
 
 export const ROUTES = {
-  pt: { home: '/', soma: '/projetos/soma', tcc: '/projetos/tcc' },
-  en: { home: '/en/', soma: '/en/projects/soma', tcc: '/en/projects/tcc' },
+  pt: { home: '/', soma: '/projetos/soma/', tcc: '/projetos/tcc/' },
+  en: { home: '/en/', soma: '/en/projects/soma/', tcc: '/en/projects/tcc/' },
 } as const;
 
 export const altPath = (pathname: string): { lang: Lang; href: string } => {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/en') return { lang: 'pt', href: '/' };
-  if (clean === '/en/projects/soma') return { lang: 'pt', href: '/projetos/soma' };
-  if (clean === '/en/projects/tcc') return { lang: 'pt', href: '/projetos/tcc' };
-  if (clean === '/projetos/soma') return { lang: 'en', href: '/en/projects/soma' };
-  if (clean === '/projetos/tcc') return { lang: 'en', href: '/en/projects/tcc' };
+  if (clean === '/en/projects/soma') return { lang: 'pt', href: '/projetos/soma/' };
+  if (clean === '/en/projects/tcc') return { lang: 'pt', href: '/projetos/tcc/' };
+  if (clean === '/projetos/soma') return { lang: 'en', href: '/en/projects/soma/' };
+  if (clean === '/projetos/tcc') return { lang: 'en', href: '/en/projects/tcc/' };
   return { lang: 'en', href: '/en/' };
 };
 

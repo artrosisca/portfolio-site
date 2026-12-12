@@ -59,7 +59,7 @@ const holds = { wide: win(LEAD), phone: win(0) };
       data-texts={JSON.stringify(steps.map((s) => s.v))}
       data-corners={JSON.stringify(steps.map((s) => [[0, s.corner], ...(s.moves ?? [])]))}
     >
-      <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-pline" style={page ? 'view-transition-name: project-soma' : undefined}>
+      <div class="soma-frame relative aspect-[16/10] cursor-zoom-in overflow-hidden bg-white ring-1 ring-pline" style={page ? 'view-transition-name: project-soma' : undefined}>
         <img data-soma-still src={F.poster} alt={SS.posterAlt} width="1280" height="800" loading={page ? 'eager' : 'lazy'} fetchpriority={page ? 'high' : undefined} decoding="async" class="absolute inset-0 size-full object-cover" />
         <video data-soma-video muted playsinline disablepictureinpicture preload="none" poster={F.poster} aria-hidden="true" tabindex="-1" class="soma-video absolute inset-0 size-full object-cover">
           <source data-src={F.webm} type="video/webm" />
@@ -119,7 +119,7 @@ const holds = { wide: win(LEAD), phone: win(0) };
   </Scrolly>
   {page && <span id="cover-ready" hidden></span>}
 
-  <dialog class="soma-dialog m-auto max-h-[92vh] w-[min(96vw,1280px)] rounded-xl bg-psurface p-0 ring-1 ring-pline backdrop:bg-black/60">
+  <dialog class="soma-dialog m-auto max-h-[92vh] w-[min(96vw,1280px)] bg-psurface p-0 ring-1 ring-pline backdrop:bg-black/60">
     <form method="dialog" class="flex items-center gap-3 border-b border-pline px-4 py-2 text-sm">
       <span class="soma-dialog-title font-medium"></span>
       <span class="text-pmuted">{SS.fictional}</span>
@@ -138,7 +138,7 @@ const holds = { wide: win(LEAD), phone: win(0) };
       <summary class="inline-flex min-h-10 cursor-pointer list-none items-center border border-pline px-5 text-sm font-medium hover:bg-pbg">
         <span class="group-open:hidden">{SS.showRepasse}</span><span class="hidden group-open:inline">{SS.hideRepasse}</span>
       </summary>
-      <figure class="mt-4 overflow-hidden rounded-xl ring-1 ring-pline">
+      <figure class="mt-4 overflow-hidden ring-1 ring-pline">
         <img src="/projetos/soma/story-repasse.webp" alt={SS.repasseAlt} width="1984" height="1504" loading="lazy" decoding="async" class="block h-auto w-full" />
         <figcaption class="border-t border-pline px-4 py-2.5 text-[13px] text-pmuted">{SS.repasseCap}</figcaption>
       </figure>
@@ -388,9 +388,9 @@ const holds = { wide: win(LEAD), phone: win(0) };
   /* the rail: one bar per step, filled by the scroll; the group of the current step is highlighted */
   .soma-grp-l { font-weight: 500; transition: color .2s ease; }
   .soma-grp[data-on] .soma-grp-l { color: var(--color-pfg); }
-  .soma-seg { display: inline-flex; flex: 1; align-items: center; height: 1.5rem; padding: 0 .15rem; cursor: pointer; border-radius: .25rem; }
+  .soma-seg { display: inline-flex; flex: 1; align-items: center; height: 1.5rem; padding: 0 .15rem; cursor: pointer; }
   .soma-seg:focus-visible { outline: 2px solid var(--color-plink); outline-offset: 1px; }
-  .soma-seg-bar { position: relative; display: block; width: 100%; min-width: .75rem; height: .3rem; overflow: hidden; border-radius: 999px; background: var(--color-pline); }
+  .soma-seg-bar { position: relative; display: block; width: 100%; min-width: .75rem; height: .3rem; overflow: hidden; background: var(--color-pline); }
   @media (min-width: 768px) { .soma-seg { flex: none; } .soma-seg-bar { width: 2rem; } }
   .soma-seg-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--color-plink); transform-origin: left; transform: scaleX(var(--f, 0)); }
   .soma-seg[aria-current] .soma-seg-bar { box-shadow: 0 0 0 1px var(--color-plink); }

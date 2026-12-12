@@ -1,0 +1,22 @@
+// Cloudflare Workers: the site, Astro's static build (dist/), served as the Worker's static assets at rosisca.com.
+// The Workers build connected to GitHub runs `npm run build`, then `npx wrangler deploy` (everything else is here).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "portfolio-site",
+  "compatibility_date": "2026-12-08",
+  // runs only for the videos: byte ranges, which Safari needs to play them (see the file)
+  "main": "./worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // the pages are folders (projetos/soma/index.html): /projetos/soma/ is served, /projetos/soma redirects to it
+    "html_handling": "auto-trailing-slash",
+    // any address with no file: dist/404.html, with the 404 status
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/*.mp4", "/*.webm"]
+  },
+  // the domain (its zone on this Cloudflare account): wrangler deploy attaches it to the Worker and makes the DNS record
+  "routes": [{ "pattern": "rosisca.com", "custom_domain": true }],
+  // keeps the *.workers.dev address (and the preview links of branch builds) up, as before the domain
+  "workers_dev": true
+}

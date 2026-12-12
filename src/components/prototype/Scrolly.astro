@@ -11,13 +11,16 @@
 //   `holds`, [from, to] in p) at least CARD vh of its own: the scroll is mapped to p through a per-step schedule
 //   (data-warp), so p slows down while a card is up, and only there. Wide and phone schedules differ (the stage's growth
 //   on wide screens, cards that only show on one of them).
-// - Navigation: the story's step nav (StepNav: "Etapa 3 de 8", previous / next) and the ← → keys while the story is
-//   on the reading line go to where a step begins (its landing: just past the start, step 1 after the stage grew).
+// - Navigation: the story's step nav (StepNav: "Etapa 3 de 8", previous / next) and the ← → keys go to where a step
+//   begins (its landing: just past the start, step 1 after the stage grew). The keys only while the reader is inside
+//   the story (its first step has reached the reading line, its last one hasn't left it), not from the page's top
+//   (round 91). The counter is silent for screen readers (it changes all the time while scrolling); going to a step
+//   (the nav, the keys, the rail) announces it once, in the nav's own live region.
 // - A soft stop for strong gestures (with the site's smooth scroll, SmoothScroll.astro, i.e. a mouse or touchpad on a
 //   wide screen): one wheel gesture goes at most to the next step's landing (or back to the current/previous one);
 //   the rest of that gesture's momentum is dropped. A new gesture (a pause, a stronger push, the other direction)
 //   moves on at once, so a slow, steady scroll only meets a short detent. The scrollbar, the keys and the nav are
-//   never held. `?freio=0` turns it off (Arthur's touchpad test, temporary).
+//   never held (approved on Arthur's touchpad, round 91).
 // Without JS the visual shows `initial`. Reduced motion: same steps, no transitions.
 // `flush` (round 88): the story sits straight on the page (its project page), so the phones' opaque strip under the
 // nav bleeds to the page's own padding (px-4) in the page's colour.
@@ -62,7 +65,7 @@ const warp = { wide: wide.map((s) => s.warp), phone: phone.map((s) => s.warp) };
   </div>
   <ol class="pointer-events-none relative z-10 col-start-1 row-start-1 pb-[50vh] pt-[calc(50vh_-_var(--stage-mtop,4rem))] md:pt-[calc(50vh_-_var(--stage-top,5rem))]">
     {steps.map((s, i) => (
-      <li data-scrolly-step={i + 1} class="h-[var(--hm)] md:h-[var(--h)]" style={`--h:${wide[i].vh}vh;--hm:${phone[i].vh}vh`}>
+      <li data-scrolly-step={i + 1} data-k={s.k} class="h-[var(--hm)] md:h-[var(--h)]" style={`--h:${wide[i].vh}vh;--hm:${phone[i].vh}vh`}>
         <div class="sr-only">
           {s.part && <p>{s.part}</p>}
           <span>{String(i + 1).padStart(2, '0')}</span>
@@ -95,7 +98,6 @@ const warp = { wide: wide.map((s) => s.warp), phone: phone.map((s) => s.warp) };
     }
     return 1;
   };
-  const brake = new URLSearchParams(location.search).get('freio') !== '0';
 
   document.querySelectorAll<HTMLElement>('[data-scrolly]').forEach((root) => {
     const steps = [...root.querySelectorAll<HTMLElement>('[data-scrolly-step]')];
@@ -109,6 +111,7 @@ const warp = { wide: wide.map((s) => s.warp), phone: phone.map((s) => s.warp) };
     const now = root.querySelector<HTMLElement>('[data-scrolly-now]');
     const prev = root.querySelector<HTMLButtonElement>('[data-scrolly-prev]');
     const next = root.querySelector<HTMLButtonElement>('[data-scrolly-next]');
+    const say = root.querySelector<HTMLElement>('[data-scrolly-say]');
     const measure = () => {
       queued = false;
       const m = mid(), W = warp();
@@ -123,8 +126,9 @@ const warp = { wide: wide.map((s) => s.warp), phone: phone.map((s) => s.warp) };
         root.dataset.step = String(step);
         steps.forEach((s, i) => s.toggleAttribute('data-active', i + 1 === step));
         if (now) now.textContent = String(step);
-        if (prev) prev.disabled = step <= 1;
-        if (next) next.disabled = step >= n;
+        // aria-disabled, not disabled: the button that took the reader to the end keeps the keyboard focus
+        prev?.setAttribute('aria-disabled', String(step <= 1));
+        next?.setAttribute('aria-disabled', String(step >= n));
       }
       if (p !== last) { last = p; root.dispatchEvent(new CustomEvent('scrolly', { detail: { p, step } })); }
     };
@@ -141,10 +145,18 @@ const warp = { wide: wide.map((s) => s.warp), phone: phone.map((s) => s.warp) };
       const lead = k === 1 ? Number(root.dataset.lead ?? 0) : 0;
       return scrollY + r.top - mid() + uAt(warp()[k - 1], at ?? lead + 0.02) * r.height;
     };
-    // go to a step: scroll (never jump the reader without asking) to its landing
+    // go to a step: scroll (never jump the reader without asking) to its landing, and say where (once: emptied first,
+    // so the same step said again is read again)
+    let said = 0;
     const go = (k: number, at?: number) => {
       if (k < 1 || k > n) return;
       const top = landing(k, at);
+      if (say) {
+        const text = `${say.dataset.tpl!.replace('{n}', String(k))}: ${steps[k - 1].dataset.k}`;
+        say.textContent = '';
+        clearTimeout(said);
+        said = window.setTimeout(() => { say.textContent = text; }, 80);
+      }
       // with the site's smooth scroll on (SmoothScroll.astro), it glides the same way as the anchors
       if (w.__lenis) { w.__lenis.scrollTo(top, { duration: 1.1, easing: (t: number) => (1 - Math.cos(Math.PI * t)) / 2 }); return; }
       const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -153,15 +165,14 @@ const warp = { wide: wide.map((s) => s.warp), phone: phone.map((s) => s.warp) };
     root.addEventListener('scrolly:go', ((e: CustomEvent<{ step: number; at?: number }>) => go(e.detail.step, e.detail.at)) as EventListener);
     prev?.addEventListener('click', () => go(step - 1));
     next?.addEventListener('click', () => go(step + 1));
-    // ← → while the story is on the reading line (not in a field, a dialog or with a modifier)
+    // ← → while the reader is inside the story (see the header; not in a field, a dialog or with a modifier)
     addEventListener('keydown', (e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       const t = e.target as Element | null;
       if (t?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], [role="tablist"], video, dialog[open]')) return;
       if (document.querySelector('dialog[open]')) return;
-      const r = root.getBoundingClientRect(), m = mid();
-      if (r.top > m || r.bottom < m) return;
+      if (!(last > 0 && last < n)) return;
       const k = e.key === 'ArrowLeft' ? step - 1 : step + 1;
       if (k < 1 || k > n) return;
       e.preventDefault();
@@ -169,7 +180,7 @@ const warp = { wide: wide.map((s) => s.warp), phone: phone.map((s) => s.warp) };
     });
 
     // the soft stop (see the header): one wheel gesture crosses at most one landing
-    if (brake) {
+    {
       let held = false, lt = -1e9, la = 0, ls = 0, steady = 0;
       const gate: Gate = (d) => {
         const e = d.event as WheelEvent;

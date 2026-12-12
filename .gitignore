@@ -8,3 +8,5 @@ dist/
 graphify-out/
 
 __pycache__/
+.wrangler/
+.dev.vars*

@@ -190,7 +190,7 @@ const holds = {
   <Scrolly steps={steps} initial={1} flush={page} holds={holds}>
     <figure data-tcc data-cfg={JSON.stringify(cfg)}>
       <div
-        class="tcc-frame relative aspect-square overflow-hidden rounded-xl ring-1 ring-pline md:aspect-[16/10]"
+        class="tcc-frame relative aspect-square overflow-hidden ring-1 ring-pline md:aspect-[16/10]"
         style={page ? 'view-transition-name: project-tcc' : undefined}
         role="img"
         aria-label={`${TS.mapAriaPrefix} (${dayText}), ${D.line.code} · ${D.hero.id}`}
@@ -272,7 +272,7 @@ const holds = {
 
   <section id="tcc-achado" class="mt-10 scroll-mt-24" aria-labelledby="tcc-achado-t">
     <p class="text-sm font-medium text-plink">{TS.achadoLabel}</p>
-    <div class="mt-3 overflow-hidden rounded-xl bg-pbg ring-1 ring-pline md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <div class="mt-3 overflow-hidden bg-pbg ring-1 ring-pline md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <figure class="tcc-mini flex flex-col justify-center">
         <svg viewBox={`0 0 ${MW} ${MH}`} class="block h-auto w-full" role="img" aria-label={`${TS.miniAriaPrefix} ${D.hero.id}`}>
           <path d={poly(D.route)} fill="none" style="stroke:var(--tcc-route)" stroke-width="2.5" stroke-linejoin="round" />
@@ -1021,9 +1021,9 @@ const holds = {
   .tcc-grp > span:last-child { display: flex; }
   .tcc-grp-l { font-weight: 500; white-space: nowrap; transition: color .2s ease; }
   .tcc-grp[data-on] .tcc-grp-l { color: var(--color-pfg); }
-  .tcc-seg { display: inline-flex; flex: 1; align-items: center; height: 1.5rem; padding: 0 .15rem; cursor: pointer; border-radius: .25rem; }
+  .tcc-seg { display: inline-flex; flex: 1; align-items: center; height: 1.5rem; padding: 0 .15rem; cursor: pointer; }
   .tcc-seg:focus-visible { outline: 2px solid var(--color-plink); outline-offset: 1px; }
-  .tcc-seg-bar { position: relative; display: block; width: 100%; min-width: .75rem; height: .3rem; overflow: hidden; border-radius: 999px; background: var(--color-pline); }
+  .tcc-seg-bar { position: relative; display: block; width: 100%; min-width: .75rem; height: .3rem; overflow: hidden; background: var(--color-pline); }
   @media (min-width: 768px) { .tcc-seg { flex: none; } .tcc-seg-bar { width: 2rem; } }
   .tcc-seg-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--color-plink); transform-origin: left; transform: scaleX(var(--f, 0)); }
   .tcc-seg[aria-current] .tcc-seg-bar { box-shadow: 0 0 0 1px var(--color-plink); }

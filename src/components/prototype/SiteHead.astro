@@ -5,7 +5,7 @@
 import { altPath, type Lang } from './i18n';
 interface Props { title: string; description: string; noindex?: boolean; lang?: Lang; home?: boolean }
 const { title, description, noindex = false, lang = 'pt', home = false } = Astro.props;
-const site = Astro.site ?? new URL('https://arthurrosisca.dev');
+const site = Astro.site ?? new URL('https://rosisca.com');
 const canonical = new URL(Astro.url.pathname, site).href;
 const alt = altPath(Astro.url.pathname);
 const altUrl = new URL(alt.href, site).href;
