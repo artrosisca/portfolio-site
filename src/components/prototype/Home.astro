@@ -9,60 +9,114 @@
 // - Experiência: a ruler of the career (CareerRuler) and one row per role, the company in display type, the first
 //   sentence as the headline and the rest under it, the stack on a mono line. No bullets.
 // - Projetos: the two protagonists big, the rest discreet (ProjectList).
-// - The mouse (wide screens with a mouse, no reduced motion): CursorFx, by default the window to the other theme.
-// /prototipo shows this same component as its variant G.
-import { PROFILE, ABOUT, STACK, LANGUAGES, JOBS, EDUCATION } from './content';
-import GHeader from './GHeader.astro';
+// - The mouse (wide screens with a mouse, no reduced motion): CursorFx, the window to the other theme.
+import { altPath, getCopy, type Lang } from './i18n';
+import FoldingNav from './FoldingNav.astro';
 import HeroCubes from './HeroCubes';
 import ProjectList from './ProjectList.astro';
 import SectionTitle from './SectionTitle.astro';
 import CareerRuler from './CareerRuler.astro';
 import CursorFx from './CursorFx';
-interface Props { vkey?: string }
-const { vkey = 'G' } = Astro.props;
+import SmoothScroll from './SmoothScroll.astro';
+interface Props { vkey?: string; lang?: Lang }
+const { vkey = 'G', lang = 'pt' } = Astro.props;
+const { sections, profile, about, stack, jobs, education, ui } = getCopy(lang);
+const alt = altPath(Astro.url.pathname);
 const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
 const wrap = 'mx-auto w-full max-w-[96rem] px-5 md:px-10 xl:px-14';
-const btn = 'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors';
+const btn = 'group inline-flex min-h-11 items-center gap-2.5 px-5 text-sm font-medium transition-colors';
 const h2 = 'font-pdisplay text-4xl font-bold tracking-[-0.035em] md:text-5xl lg:text-6xl';
 const grid = 'grid gap-y-5 lg:grid-cols-12 lg:gap-x-14';
 const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
-const SECTIONS = { sobre: ['01', 'Sobre'], experiencia: ['02', 'Experiência'], projetos: ['03', 'Projetos'], contato: ['04', 'Contato'] } as const;
-const rail = (id: keyof typeof SECTIONS) => SECTIONS[id];
 const CUBES = '(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
 const MOUSE = '(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
-const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
 ---
 <div data-home data-variant={vkey} data-a-root class="is-on relative min-h-screen bg-pbg font-pbody text-pfg" style={`--p-display:${A4.display};--p-body:${A4.body}`}>
-  <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">Pular para o conteúdo</a>
-  <GHeader wide />
+  <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">{ui.skip}</a>
+  <FoldingNav afterHero lang={lang} />
 
   <main id="conteudo">
-    <!-- hero: the first screen -->
+    <!-- hero: full screen, single-row top strip at every width >= 390px, prominent PT/EN C1 recruiter spec strip, sharp rectangular CTAs -->
     <section data-hero class="relative isolate overflow-hidden">
-      <div data-tw-cubes class="hero-field pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden="true">
-        <HeroCubes client:media={CUBES} />
+      <div data-tw-cubes="hero" class="hero-field pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden="true">
+        <HeroCubes client:media={CUBES} variant="hero" />
       </div>
-      <div class={`${wrap} flex min-h-[calc(100svh-4rem)] flex-col pb-8 pt-6 md:pb-10 md:pt-8`}>
-        <div class="flex items-center justify-between gap-4">
-          <p class="inline-flex items-center gap-2 rounded-full border border-pline bg-pbg px-3 py-1 text-xs text-pmuted">
-            <span class="size-1.5 rounded-full bg-emerald-500"></span>{PROFILE.location} · {PROFILE.availability}
-          </p>
-          <a href="#sobre" class={`${mono} hidden min-h-10 items-center gap-3 rounded-md bg-pbg px-2 hover:text-pfg md:inline-flex`}>Rolar <span aria-hidden="true" class="block h-px w-8 bg-current"></span></a>
+      <div class={`${wrap} flex min-h-[100svh] flex-col pb-8 pt-5 md:pb-10 md:pt-7`}>
+        <div class="flex flex-nowrap items-center justify-between gap-3 border-b border-pline/70 pb-4">
+          <a href="#conteudo" class="shrink-0 font-pdisplay text-[15px] font-semibold tracking-tight text-pfg">{profile.name}</a>
+          <div class="flex shrink-0 items-center gap-2 md:gap-3">
+            <a
+              href={alt.href}
+              hreflang={alt.lang === 'en' ? 'en' : 'pt-BR'}
+              class="group inline-flex min-h-10 items-center border border-pline bg-pbg px-1.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors hover:border-pfg"
+              aria-label={ui.langSwitchAria}
+            >
+              <span class:list={['px-1.5 py-0.5', lang === 'pt' ? 'bg-pfg font-semibold text-pbg' : 'text-pmuted group-hover:text-pfg']}>PT</span>
+              <span class:list={['px-1.5 py-0.5', lang === 'en' ? 'bg-pfg font-semibold text-pbg' : 'text-pmuted group-hover:text-pfg']}>EN</span>
+            </a>
+            <button
+              type="button"
+              data-theme-toggle
+              aria-label={ui.themeAria}
+              class="theme-btn inline-flex min-h-10 cursor-pointer items-center gap-2 border border-pline bg-pbg px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-pmuted transition-colors hover:border-pfg hover:text-pfg"
+            >
+              <span class="theme-mark" aria-hidden="true"></span>
+              <span class="theme-lbl-dark">{ui.themeDark}</span>
+              <span class="theme-lbl-light">{ui.themeLight}</span>
+            </button>
+            <a href={`#${sections.sobre.id}`} class={`${mono} hidden min-h-10 items-center gap-2.5 bg-pbg px-2 hover:text-pfg md:inline-flex`}>{ui.scroll} <span aria-hidden="true" class="block h-px w-6 bg-current"></span></a>
+          </div>
         </div>
-        <div class="mt-auto pt-16">
+
+        <!-- Discovery cue: mouse hint on fine-pointer >=768px; interactive Behind-the-Scenes toggle on touch / <768px -->
+        <div class="mt-3 flex items-center justify-between gap-4">
+          <p data-lens-reveal class="hint-mouse lens-swap lens-inline font-mono text-[11px] uppercase tracking-[0.14em] text-pmuted">
+            <span class="lens-base">{ui.hintBase}</span>
+            <span class="lens-alt whitespace-nowrap text-plink" aria-hidden="true">{ui.hintAlt}</span>
+          </p>
+          <button
+            type="button"
+            data-xray-toggle
+            aria-pressed="false"
+            class="hint-touch min-h-9 cursor-pointer items-center border border-pline bg-pbg px-2.5 font-mono text-[10.5px] uppercase tracking-[0.13em] text-pmuted transition-colors active:border-pfg active:text-pfg"
+          >
+            <span data-xray-off>{ui.touchXrayOff}</span>
+            <span data-xray-on class="hidden text-plink">{ui.touchXrayOn}</span>
+          </button>
+        </div>
+
+        <div class="mt-auto pt-12 md:pt-16">
           <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
             <h1 class="font-pdisplay text-[clamp(3.5rem,12.5vw,13.5rem)] font-bold leading-[0.86] tracking-[-0.05em]">Arthur<br />Rosisca<span class="text-paccent">.</span></h1>
-            <p class="font-pdisplay text-2xl font-semibold leading-tight text-plink md:text-3xl lg:mb-[0.35em] lg:text-right xl:text-4xl">Desenvolvedor<br class="hidden lg:block" /> Full-Stack &amp; Dados</p>
+            <p data-lens-reveal class="lens-swap font-pdisplay text-2xl font-semibold leading-[1.12] text-plink md:text-3xl lg:mb-[0.35em] lg:text-right xl:text-4xl">
+              <span class="lens-base block">{profile.roleLines[0]}<br class="hidden lg:block" /> {profile.roleLines[1]}</span>
+              <span class="lens-alt text-pfg lg:text-right" aria-hidden="true">
+                <span class="block">{profile.roleAltLines[0]}<br class="hidden lg:block" /> {profile.roleAltLines[1]}<span class="text-paccent">.</span></span>
+              </span>
+            </p>
           </div>
+
           <div class="mt-8 grid gap-6 border-t border-pline pt-6 md:grid-cols-12 md:items-end md:gap-8">
             <div class="md:col-span-7 lg:col-span-6">
-              <p class="text-lg leading-relaxed md:text-xl">{PROFILE.lede}</p>
-              <p class="mt-2 max-w-[60ch] leading-relaxed text-pmuted">{PROFILE.now}</p>
+              <p class="text-lg leading-relaxed md:text-xl">{profile.lede}</p>
+              <div class="mt-3.5 flex flex-col gap-1 text-[15px] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-1.5">
+                <span class="font-medium text-pfg">
+                  {profile.languagesShort} <span class="font-mono font-semibold text-plink">{profile.languagesLevel}</span>
+                </span>
+                <span class="hidden text-pline lg:inline" aria-hidden="true">/</span>
+                <span data-lens-reveal class="lens-swap lens-inline text-pmuted">
+                  <span class="lens-base">{profile.locationShort} · {profile.availability}</span>
+                  <span class="lens-alt whitespace-nowrap font-mono text-xs text-plink" aria-hidden="true">{ui.coordsAlt}</span>
+                </span>
+              </div>
             </div>
-            <div class="flex flex-wrap gap-3 md:col-span-5 md:justify-end lg:col-span-6">
-              <a href={`mailto:${PROFILE.email}`} class={`${btn} bg-paccent text-[#1a0d08] hover:brightness-110`}>Entrar em contato</a>
-              <a href={PROFILE.cv} class={`${btn} border border-pline bg-pbg hover:bg-psurface`}>Currículo PDF</a>
-              <a href={PROFILE.github} class={`${btn} border border-pline bg-pbg hover:bg-psurface`}>GitHub</a>
+            <div class="flex flex-wrap gap-2.5 md:col-span-5 md:justify-end lg:col-span-6">
+              <a href={`mailto:${profile.email}`} class={`${btn} bg-[var(--p-cta-bg)] text-[var(--p-cta-fg)] hover:bg-[var(--p-cta-hover)]`}>
+                {ui.ctaContact}<span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
+              </a>
+              <a href={profile.cv} class={`${btn} border border-pline bg-pbg text-pfg hover:border-pfg hover:bg-pfg hover:text-pbg`}>
+                {profile.cvLabel}<span aria-hidden="true" class="font-mono text-xs">↓</span>
+              </a>
             </div>
           </div>
         </div>
@@ -70,52 +124,70 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
     </section>
 
     <!-- 01 sobre -->
-    <section data-reveal id="sobre" class={`${wrap} scroll-mt-16`}>
+    <section data-reveal id={sections.sobre.id} class={`${wrap} scroll-mt-20`}>
       <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
-        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('sobre')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('sobre')[1]}</p>
-        <div class="lg:col-span-9"><SectionTitle class={h2} text="Quem eu sou" tech /></div>
+        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{sections.sobre.num}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{sections.sobre.label}</p>
+        <div class="lg:col-span-9"><SectionTitle class={h2} text={sections.sobre.heading} tech /></div>
+        <aside data-lens-reveal class="lens-only xray-reveal mt-6 hidden self-start border-l-2 border-paccent pl-4 pr-2 font-mono text-[11px] leading-relaxed text-pmuted lg:col-span-3 lg:block" aria-hidden="true">
+          <p class="uppercase tracking-[0.16em] text-plink">{ui.rails.sobre.k}</p>
+          <p class="mt-2 text-pfg">{ui.rails.sobre.a}</p>
+          <p class="mt-1">{ui.rails.sobre.b}</p>
+        </aside>
         <div class="mt-6 grid gap-12 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-16 lg:col-span-9 lg:col-start-4">
-          <div class="space-y-5 text-lg leading-relaxed text-pmuted md:text-xl">{ABOUT.map((p, i) => <p class:list={{ 'text-pfg': i === 0 }}>{p}</p>)}</div>
+          <div class="space-y-5 text-lg leading-relaxed text-pmuted md:text-xl">{about.map((p, i) => <p class:list={{ 'text-pfg': i === 0 }}>{p}</p>)}</div>
           <div>
-            {STACK.map((s) => (
-              <div class="border-t border-pline py-4 first:border-t-0 first:pt-1">
-                <p class={mono}>{s.group}</p>
-                <p class="mt-1.5 text-[15px]">{s.items.join(' · ')}</p>
+            {stack.map((s) => (
+              <div data-lens-reveal class="lens-swap border-t border-pline py-4 first:border-t-0">
+                <div class="lens-base">
+                  <p class={mono}>{s.group}</p>
+                  <p class="mt-1.5 text-[15px]">{s.items.join(' · ')}</p>
+                </div>
+                <div class="lens-alt" aria-hidden="true">
+                  <span class="block font-mono text-[10.5px] uppercase tracking-[0.16em] text-plink">{s.group} · {ui.stackInProd}</span>
+                  <span class="mt-1.5 block text-[14px] leading-snug text-pfg">{s.prod}</span>
+                </div>
               </div>
             ))}
-            <p class="border-t border-pline pt-4 text-sm text-pmuted">{LANGUAGES}</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- 02 experiência -->
-    <section data-reveal id="experiencia" class={`${wrap} scroll-mt-16`}>
+    <section data-reveal id={sections.experiencia.id} class={`${wrap} scroll-mt-20`}>
       <div data-career class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
-        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('experiencia')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('experiencia')[1]}</p>
-        <div class="lg:col-span-9"><SectionTitle class={h2} text="Onde trabalhei" tech /></div>
+        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{sections.experiencia.num}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{sections.experiencia.label}</p>
+        <div class="lg:col-span-9"><SectionTitle class={h2} text={sections.experiencia.heading} tech /></div>
+        <aside data-lens-reveal class="lens-only xray-reveal mt-10 hidden self-start border-l-2 border-paccent pl-4 pr-2 font-mono text-[11px] leading-relaxed text-pmuted lg:col-span-3 lg:block" aria-hidden="true">
+          <p class="uppercase tracking-[0.16em] text-plink">{ui.rails.experiencia.k}</p>
+          <p class="mt-2 text-pfg">{ui.rails.experiencia.a}</p>
+          <p class="mt-1">{ui.rails.experiencia.b}</p>
+        </aside>
         <div class="mt-10 lg:col-span-9 lg:col-start-4">
-          <CareerRuler />
+          <CareerRuler lang={lang} />
           <ol class="mt-6">
             {jobs.map((j) => (
               <li data-job={j.short} class="job relative grid gap-5 border-t border-pline py-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12">
                 <div>
-                  <p class={`${mono} flex items-center gap-2`}>{j.now && <span class="size-1.5 rounded-full bg-paccent" aria-hidden="true"></span>}{j.when}</p>
+                  <p class={`${mono} flex items-center gap-2`}>{j.now && <span class="size-1.5 bg-paccent" aria-hidden="true"></span>}{j.when}</p>
                   <h3 class="mt-3 font-pdisplay text-3xl font-bold tracking-[-0.035em] md:text-[2.5rem] md:leading-[1.05]">{j.company}</h3>
                   <p class="mt-2 text-pmuted">{j.role}</p>
+                  <div data-lens-reveal class="lens-only xray-reveal mt-5 hidden border-l-2 border-paccent pl-3 font-mono text-[11px] leading-relaxed text-pmuted md:block" aria-hidden="true">
+                    <p class="uppercase tracking-[0.14em] text-plink">{ui.flowLabel}</p>
+                    <p class="mt-0.5 text-pfg">{j.flow}</p>
+                  </div>
                 </div>
                 <div>
                   <p class="font-pdisplay text-xl font-medium leading-snug md:text-2xl">{j.lead}</p>
                   <p class="mt-3 max-w-[62ch] leading-relaxed text-pmuted">{j.rest}</p>
-                  <p class="mt-5 font-mono text-[12.5px] text-pmuted"><span class="sr-only">Stack: </span>{j.stack.join('  /  ')}</p>
                 </div>
               </li>
             ))}
           </ol>
           <div class="grid gap-5 border-t border-pline pt-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12">
-            <h3 class={mono}>Formação</h3>
+            <h3 class={mono}>{ui.educationLabel}</h3>
             <ul class="grid gap-6 sm:grid-cols-2">
-              {EDUCATION.map((e) => (
+              {education.map((e) => (
                 <li data-job={e.short}>
                   <p class="font-medium">{e.title}</p>
                   <p class="mt-1 text-[15px] text-pmuted">{e.where} · {e.when}</p>
@@ -128,45 +200,126 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
     </section>
 
     <!-- 03 projetos -->
-    <section data-reveal id="projetos" class={`${wrap} scroll-mt-16`}>
+    <section data-reveal id={sections.projetos.id} class={`${wrap} scroll-mt-20`}>
       <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
-        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('projetos')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('projetos')[1]}</p>
-        <div class="lg:col-span-9"><SectionTitle class={h2} text="O que construí" tech /></div>
-        <div class="lg:col-span-12"><ProjectList /></div>
+        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{sections.projetos.num}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{sections.projetos.label}</p>
+        <div class="lg:col-span-9"><SectionTitle class={h2} text={sections.projetos.heading} tech /></div>
+        <div class="lg:col-span-12"><ProjectList lang={lang} /></div>
       </div>
     </section>
 
-    <!-- 04 contato -->
-    <section data-reveal id="contato" class={`${wrap} scroll-mt-16`}>
+    <!-- 04 contato: bold Swiss architectural directory rows -->
+    <section data-reveal id={sections.contato.id} class={`${wrap} scroll-mt-20`}>
       <div class={`${grid} border-t border-pline pb-24 pt-10 md:pb-32 md:pt-14`}>
-        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{rail('contato')[0]}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{rail('contato')[1]}</p>
-        <div class="lg:col-span-9"><SectionTitle class={h2} text="Vamos conversar" tech /></div>
+        <p class={`${mono} lg:col-span-3 lg:self-center`}><span class="text-plink">{sections.contato.num}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{sections.contato.label}</p>
+        <div class="lg:col-span-9"><SectionTitle class={h2} text={sections.contato.heading} tech /></div>
+        <aside data-lens-reveal class="lens-only xray-reveal mt-4 hidden self-start border-l-2 border-paccent pl-4 pr-2 font-mono text-[11px] leading-relaxed text-pmuted lg:col-span-3 lg:block" aria-hidden="true">
+          <p class="uppercase tracking-[0.16em] text-plink">{ui.rails.contato.k}</p>
+          <p class="mt-2 text-pfg">{ui.rails.contato.a}</p>
+          <p class="mt-1">{ui.rails.contato.b}</p>
+        </aside>
         <div class="mt-4 lg:col-span-9 lg:col-start-4">
-          <p class="max-w-xl text-lg text-pmuted md:text-xl">Estou procurando uma vaga full-stack, remota ou híbrida. O jeito mais rápido de falar comigo é por e-mail.</p>
-          <a href={`mailto:${PROFILE.email}`} class="mt-8 inline-block font-pdisplay text-[clamp(1.4rem,6.2vw,3rem)] font-semibold tracking-[-0.03em] text-plink underline-offset-[0.15em] [overflow-wrap:anywhere] hover:underline">{PROFILE.email}</a>
-          <div class="mt-8 flex flex-wrap gap-3">
-            <a href={PROFILE.linkedin} class={`${btn} border border-pline hover:bg-psurface`}>LinkedIn</a>
-            <a href={PROFILE.github} class={`${btn} border border-pline hover:bg-psurface`}>GitHub</a>
-            <a href={PROFILE.cv} class={`${btn} border border-pline hover:bg-psurface`}>Currículo PDF</a>
-          </div>
+          <p class="max-w-xl text-lg text-pmuted md:text-xl">{ui.contactLead}</p>
+          <a href={`mailto:${profile.email}`} class="mt-8 inline-block font-pdisplay text-[clamp(1.4rem,6.2vw,3rem)] font-semibold tracking-[-0.03em] text-plink underline-offset-[0.15em] [overflow-wrap:anywhere] hover:underline">{profile.email}</a>
+
+          <ul class="mt-10 border-b border-pline">
+            {ui.contactLinks.map((c) => (
+              <li class="contact-row relative border-t border-pline">
+                <a href={c.href} class="group flex min-h-16 items-center justify-between gap-4 py-4 transition-colors">
+                  <span class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-6 md:gap-8">
+                    <span class="flex items-baseline gap-4 md:gap-8">
+                      <span class="font-mono text-xs tracking-[0.14em] text-plink">{c.num}</span>
+                      <span class="font-pdisplay text-xl font-semibold tracking-[-0.025em] text-pfg transition-transform duration-300 group-hover:translate-x-1.5 group-hover:text-plink md:text-2xl">{c.name}</span>
+                    </span>
+                    <span class="pl-8 font-mono text-sm text-pmuted sm:hidden">{c.handle}</span>
+                  </span>
+                  <span class="flex items-center gap-5 md:gap-8">
+                    <span class="hidden font-mono text-sm text-pmuted transition-colors group-hover:text-pfg sm:inline">{c.handle}</span>
+                    <span class="font-mono text-lg text-pmuted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-plink" aria-hidden="true">{c.arrow}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
   </main>
   <CursorFx client:media={MOUSE} />
-  <footer class="border-t border-pline">
-    <div class={`${wrap} flex flex-wrap items-center justify-between gap-3 py-8 text-[13px] text-pmuted`}>
-      <span>{PROFILE.name} · {PROFILE.location}</span>
-      <a href="#conteudo" class="inline-flex min-h-10 items-center hover:text-pfg">Voltar ao topo <span aria-hidden="true">&nbsp;↑</span></a>
+  <SmoothScroll />
+
+  <!-- closing breather: open editorial typography directly over clickable cubes (no card box), bookending the hero -->
+  <footer data-closing class="relative isolate overflow-hidden border-t border-pline">
+    <div data-tw-cubes="closing" class="closing-field pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden="true">
+      <HeroCubes client:visible variant="closing" />
+    </div>
+    <div class="closing-mobile-bg pointer-events-none absolute inset-0 -z-10 md:hidden" aria-hidden="true"></div>
+    <div class={`${wrap} flex min-h-[26rem] flex-col justify-between pb-24 pt-10 md:min-h-[36rem] md:py-14`}>
+      <div class="flex items-center justify-between gap-4">
+        <p class={mono}><span class="text-plink">{ui.closing.end}</span><span aria-hidden="true" class="mx-3 inline-block h-px w-8 bg-pline align-middle"></span>{ui.closing.endTag}</p>
+        <p class={`${mono} hidden md:block`}>{ui.closing.clickCubes}</p>
+      </div>
+      <div class="my-auto flex justify-center py-10 text-center md:py-14">
+        <div data-lens-reveal class="lens-swap w-full max-w-2xl px-8 py-6">
+          <div class="lens-base">
+            <p class={mono}>{ui.closing.kicker}</p>
+            <p class="mt-3 font-pdisplay text-[clamp(2rem,4.6vw,3.5rem)] font-bold leading-[1.04] tracking-[-0.04em]">{ui.closing.title}<span class="text-paccent">.</span></p>
+            <p class="mt-3 text-sm text-pmuted md:text-base">{ui.closing.sub}</p>
+          </div>
+          <div class="lens-alt px-8 py-6 text-center" aria-hidden="true">
+            <span class="block font-mono text-[11px] uppercase tracking-[0.18em] text-plink">{ui.closing.altKicker}</span>
+            <span class="mt-3 block font-pdisplay text-[clamp(2rem,4.6vw,3.5rem)] font-bold leading-[1.04] tracking-[-0.04em]">{ui.closing.altTitle}<span class="text-paccent">.</span></span>
+            <span class="mt-3 block font-mono text-xs text-pmuted">{ui.closing.altSub}</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-pline/80 pt-6 text-[13px] text-pmuted">
+        <span>{profile.name}</span>
+        <a href="#conteudo" class="inline-flex min-h-10 items-center font-mono text-[11px] uppercase tracking-[0.14em] text-pfg hover:text-plink">{ui.closing.top} <span aria-hidden="true">&nbsp;↑</span></a>
+      </div>
     </div>
   </footer>
 </div>
+<script is:inline>
+  // The home puts its own scroll in place before the first paint (SiteHead holds the paint until #home-end, right
+  // after this; round 89): the browser's own restore came only after the page transition had shown the top (deep in
+  // the page, as at the TCC). Coming back (the browser's back, a reload) it returns to the spot this visit was left at
+  // (history.state, set on pagehide below; the browser's later restore lands on the same spot); through "Todos os
+  // projetos" with no history to go back to (ProjectPage), to the last spot the home was left at; opening at a
+  // section (/#projetos), to that section.
+  (() => {
+    try {
+      const p = location.pathname;
+      const nt = performance.getEntriesByType('navigation')[0]?.type;
+      const last = sessionStorage.getItem(`home-y:${p}`); // a reload carries the state from before its pagehide
+      let y = nt === 'back_forward' ? Number(history.state?.homeY ?? last) : nt === 'reload' ? Number(last) : 0;
+      if (sessionStorage.getItem('home-restore') === p) {
+        sessionStorage.removeItem('home-restore');
+        y = Number(last);
+      }
+      const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const go = () => (y > 0 ? scrollTo({ top: y, behavior: 'instant' }) : t?.scrollIntoView({ behavior: 'instant' }));
+      // now, and again right before the first paint (the scripts that run after this still grow the page above)
+      go();
+      addEventListener('pagereveal', go, { once: true });
+    } catch {}
+  })();
+</script>
+<span id="home-end" hidden></span>
 <script>
+  // the spot the home is left at, for the way back (above): this visit's own, and the last one (ProjectPage)
+  addEventListener('pagehide', () => {
+    const y = Math.round(scrollY);
+    try { history.replaceState({ ...history.state, homeY: y }, ''); } catch {}
+    try { sessionStorage.setItem(`home-y:${location.pathname}`, String(y)); } catch {}
+  });
   // light the nav item of the section in view; fade the sections in once (not when coming back from a project's page:
   // its cover shrinks into the projects, and they are already there)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const from = (window as { navigation?: { activation?: { from?: { url?: string } | null } } }).navigation?.activation?.from?.url;
-  const back = !!from && new URL(from).pathname.startsWith('/projetos/');
+  const from = (window as { navigation?: { activation?: { from?: { url?: string } | null } } }).navigation?.activation?.from?.url
+    ?? document.referrer; // browsers with no Navigation API
+  const fromPath = from ? new URL(from).pathname : '';
+  const back = fromPath.startsWith('/projetos/') || fromPath.startsWith('/en/projects/');
   document.querySelectorAll<HTMLElement>('[data-home]').forEach((root) => {
     const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-a-nav]')];
     const nav = new IntersectionObserver((es) => es.forEach((e) => {
@@ -189,16 +342,40 @@ const jobs = JOBS.map((j) => ({ ...j, now: j.to === null }));
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 48%, rgb(0 0 0 / 0.28) 88%, rgb(0 0 0 / 0.2) 100%);
     mask-image: linear-gradient(to bottom, #000 0%, #000 48%, rgb(0 0 0 / 0.28) 88%, rgb(0 0 0 / 0.2) 100%);
   }
-  /* Experiência: a persimmon line runs along the top of the row under the mouse, and its bar on the ruler stays lit */
-  .job::before {
-    content: ""; position: absolute; left: 0; top: -1px; height: 1px; width: 100%; background: var(--p-accent);
-    transform: scaleX(0); transform-origin: left; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.1, 1);
+  /* the closing cubes: emerge softly from Contato and dip slightly behind the open farewell typography for crisp legibility */
+  .closing-field {
+    -webkit-mask-image:
+      radial-gradient(ellipse 46% 34% at 50% 50%, rgb(0 0 0 / 0.24) 0%, #000 100%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0%, #000 28%, #000 78%, rgb(0 0 0 / 0.42) 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      radial-gradient(ellipse 46% 34% at 50% 50%, rgb(0 0 0 / 0.24) 0%, #000 100%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0%, #000 28%, #000 78%, rgb(0 0 0 / 0.42) 100%);
+    mask-composite: intersect;
   }
-  .job:hover::before { transform: scaleX(1); }
+  /* mobile closing breather: crisp architectural tile pattern with warm persimmon accent gradient (no dull grey grid) */
+  .closing-mobile-bg {
+    background-image:
+      radial-gradient(ellipse 80% 55% at 50% 44%, color-mix(in srgb, var(--p-accent) 18%, transparent) 0%, transparent 72%),
+      linear-gradient(to right, color-mix(in srgb, var(--p-fg) 11%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--p-fg) 11%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0%, #000 24%, #000 84%, rgb(0 0 0 / 0.5) 100%);
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0%, #000 24%, #000 84%, rgb(0 0 0 / 0.5) 100%);
+  }
+  /* Experiência & Contato: a persimmon line runs along the top of the row under the mouse */
+  .job::before,
+  .contact-row::before {
+    content: ""; position: absolute; left: 0; top: -1px; height: 1px; width: 100%; background: var(--p-accent);
+    transform: scaleX(0); transform-origin: left; transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  .job:hover::before,
+  .contact-row:hover::before,
+  .contact-row:focus-within::before { transform: scaleX(1); }
   [data-career]:has([data-job]:hover) :global([data-bar]) { opacity: 0.25; }
   [data-career]:has([data-job="Soma"]:hover) :global([data-bar="Soma"]),
   [data-career]:has([data-job="Onikode"]:hover) :global([data-bar="Onikode"]),
   [data-career]:has([data-job="UTFPR"]:hover) :global([data-bar="UTFPR"]),
   [data-career]:has([data-job="DataCamp"]:hover) :global([data-bar="DataCamp"]) { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { .job::before { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .job::before, .contact-row::before { transition: none; } }
 </style>

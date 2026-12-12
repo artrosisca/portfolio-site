@@ -3,7 +3,7 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://arthurrosisca.dev',
+  site: 'https://rosisca.com',
   integrations: [react()],
   devToolbar: { enabled: false },
   vite: { plugins: [tailwindcss()] },

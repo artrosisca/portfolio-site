@@ -1,0 +1,91 @@
+---
+// The cover of a protagonist project on the home (round 88, 2026-12-11, Arthur: the covers were raw prints, and the
+// page opened with that print as a second intro before the story). The cover is now the story's first frame, set on a
+// tinted plate with the story's own marks around it:
+// - the window: exactly what the project's page shows first in its story stage (Soma: the recording's frame 0, the
+//   sales pipeline; TCC: the buses' loop). It carries the page transition's shared name project-<slug>, and on the
+//   page the stage's frame has the same name, so the click carries this frame into the story (no separate cover).
+// - above it, where the story starts (Soma: step 01; TCC: the clock and the day) and what the data is;
+// - under it, the story's rail (its groups and steps). The first step's bar fills on hover or keyboard focus.
+// The whole plate opens the page through one link under the pause button (aria-hidden: the "Ver a história" button
+// next to it is the accessible link).
+// Round 89 (2026-12-11, Arthur):
+// - both windows move: the Soma's is a loop of its first moment (a deal dragged to Fechamento, the system asking only
+//   for the payment method), with the TCC's charm; LoopBox plays one of them at a time;
+// - the caption says what the picture is and what the data is (no "01 / 06", no clock that reads like an event);
+// - the cursor window's notes (data-lens-reveal="card") sit on the picture, inset from its edges, in a layer with the
+//   window's own geometry, so the window frames each one edge to edge.
+import { getCopy, type Lang } from './i18n';
+import LoopBox from './LoopBox.astro';
+interface Props { slug: 'soma' | 'tcc'; href?: string; lang?: Lang; eager?: boolean }
+const { slug, href, lang = 'pt', eager = false } = Astro.props;
+const { somaStory: SS, tccStory: TS, somaNotes, tccNote, plates } = getCopy(lang);
+const cap = plates[slug];
+const rail = slug === 'soma'
+  ? { groups: SS.groups, end: SS.repasseLabel }
+  : { groups: TS.groups, end: TS.railEnd };
+const mono = 'font-mono text-[10px] uppercase tracking-[0.14em] md:text-[11px]';
+---
+<div data-plate={slug} class="plate relative aspect-[3/2] overflow-hidden border border-pline bg-[var(--p-plate)]">
+  <p class={`${mono} pointer-events-none absolute inset-x-4 top-3 z-[2] flex items-baseline justify-between gap-3 text-pmuted md:inset-x-5 md:top-4`} aria-hidden="true">
+    <span class="truncate"><span class="text-plink">{cap.k}</span> · {cap.v}</span>
+    <span class="hidden shrink-0 sm:inline">{cap.data}</span>
+  </p>
+
+  <!-- over the plate's link but transparent to the pointer, so a click on the picture opens the page -->
+  <div class="plate-win pointer-events-none absolute left-[10%] top-[13%] z-[2] w-[80%]">
+    <LoopBox kind={slug} name={`project-${slug}`} class="aspect-[16/10] ring-1 ring-pline" lang={lang} eager={eager} />
+  </div>
+
+  <ol class={`${mono} pointer-events-none absolute inset-x-4 bottom-3 z-[2] flex items-center gap-3 text-pmuted md:inset-x-5 md:bottom-4 md:gap-4`} aria-hidden="true">
+    {rail.groups.map((g, gi) => (
+      <li class="flex min-w-0 items-center gap-1.5">
+        <span class="hidden truncate sm:inline">{g.label}</span>
+        <span class="flex gap-1">
+          {g.steps.map((_, si) => (
+            <span class="plate-seg relative block h-[3px] w-3 overflow-hidden bg-pline md:w-5">
+              {gi === 0 && si === 0 && <span class="plate-fill absolute inset-0 origin-left bg-paccent"></span>}
+            </span>
+          ))}
+        </span>
+      </li>
+    ))}
+    <li class="hidden shrink-0 items-center gap-1.5 sm:flex">{rail.end}<span class="size-[7px] rounded-full border border-current"></span></li>
+  </ol>
+
+  <!-- the loop's pause button (LoopBox/loopBox.ts): under the picture, in the plate's bottom row (round 90, Arthur: over
+       the picture it covered a corner of it); shown once the loop has played -->
+  <button type="button" data-loop-pause aria-pressed="false" hidden aria-label={cap.pause[0]}
+    data-pause-label={cap.pause[0]} data-play-label={cap.pause[1]} data-pause-text={plates.pauseText[0]} data-play-text={plates.pauseText[1]}
+    class={`${mono} absolute bottom-1.5 right-3 z-[3] inline-flex min-h-8 items-center gap-1.5 px-1 text-pmuted hover:text-pfg md:bottom-2.5 md:right-4`}>
+    <svg data-icon="pause" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
+    <svg data-icon="play" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" hidden><path fill="currentColor" d="M5 3l8 5-8 5z" /></svg>
+    <span data-label aria-hidden="true">{plates.pauseText[0]}</span>
+  </button>
+
+  <!-- the cursor window's notes, on the picture: a layer with the window's geometry (never inside the window itself,
+       which flies to the project's page) -->
+  <div class="pointer-events-none absolute left-[10%] top-[13%] z-[3] hidden aspect-[16/10] w-[80%] md:block" aria-hidden="true">
+    {(slug === 'soma' ? somaNotes : [{ ...tccNote, pos: 'left-3 top-3' }]).map((note) => (
+      <div data-lens-reveal="card" class:list={['lens-only absolute w-[min(232px,46%)] border border-pline border-l-2 border-l-paccent bg-pbg/96 px-3.5 py-2.5', note.pos]}>
+        <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-plink">{note.k}</p>
+        <p class="mt-1 text-xs leading-snug text-pfg">{note.v}</p>
+      </div>
+    ))}
+  </div>
+
+  {href && <a href={href} tabindex="-1" aria-hidden="true" class="absolute inset-0 z-[1]"></a>}
+</div>
+<style is:global>
+  /* the plate: a little darker than the page on the light theme, a little lighter on the dark one */
+  .plate .plate-win > * { transition: translate .5s cubic-bezier(.2, .7, .1, 1), box-shadow .5s ease; }
+  .plate .plate-fill { transform: scaleX(.35); transition: transform .7s cubic-bezier(.2, .7, .1, 1); }
+  .plate:hover .plate-win > *,
+  [data-feature]:has(:focus-visible) .plate .plate-win > * { translate: 0 -4px; box-shadow: 0 14px 30px -18px rgb(0 0 0 / .35); }
+  .plate:hover .plate-fill,
+  [data-feature]:has(:focus-visible) .plate .plate-fill { transform: scaleX(1); }
+  @media (prefers-reduced-motion: reduce) {
+    .plate .plate-win > *, .plate .plate-fill { transition: none; }
+    .plate:hover .plate-win > *, [data-feature]:has(:focus-visible) .plate .plate-win > * { translate: none; }
+  }
+</style>

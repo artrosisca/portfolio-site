@@ -1,23 +1,41 @@
-# Arthur Rosisca | Portfolio
+# Arthur Rosisca | Portfólio
 
-Bem-vindo ao repositório do meu portfólio pessoal! 
+Meu portfólio: quem eu sou, onde trabalhei e dois projetos contados por scroll (a plataforma da Soma e o TCC sobre
+os ônibus de Curitiba). Em português em `/` e em inglês em `/en/`.
 
-Este projeto foi construído para ir além de um currículo tradicional. Ele une o desenvolvimento web moderno com experiências imersivas em 3D, servindo como uma vitrine viva para as minhas habilidades como **Desenvolvedor de Software e Especialista em Dados**.
+## Stack
 
-🔗 **Acesse o projeto online:** https://arthur-rosisca.vercel.app/
+- [Astro](https://astro.build/) 6, site estático
+- [Tailwind CSS](https://tailwindcss.com/) v4
+- Ilhas em [React](https://react.dev/) 19 (cubos do hero, janela do cursor, títulos) e WebGL direto no mapa do TCC
+- [Lenis](https://lenis.darkroom.engineering/) para o scroll suave e View Transitions nativas entre as páginas
 
-- **Experiência 3D Interativa:** Seção Hero imersiva renderizada no navegador utilizando Three.js e React Three Fiber.
-- **Terminal UI:** Uma interface que simula um terminal real para navegação, refletindo meu background técnico.
-- **Internacionalização (i18n):** Suporte nativo para Português e Inglês, permitindo alcance global.
-- **Animações Fluidas:** Transições de tela e componentes animados para uma UX moderna.
-- **Design Responsivo:** Totalmente otimizado para mobile, tablets e desktops.
+## Rodar
 
-## Tech Stack
+```sh
+npm install
+npm run dev      # desenvolvimento
+npm run build    # gera dist/
+npm run preview  # serve dist/ (as transições entre páginas só aparecem no build)
+```
 
-O projeto foi desenvolvido com as tecnologias mais recentes do ecossistema JavaScript:
+## No ar
 
-- **Core:** [React 19](https://react.dev/) + [Vite](https://vitejs.dev/)
-- **Estilização:** [Tailwind CSS v4](https://tailwindcss.com/)
-- **Animações & UI:** [Framer Motion](https://www.framer.com/motion/)
-- **Renderização 3D:** [Three.js](https://threejs.org/) + [@react-three/fiber](https://docs.pmnd.rs/react-three-fiber/) + [@react-three/drei](https://github.com/pmndrs/drei)
-- **Utilitários:** `lucide-react` (ícones), `react-scroll` (navegação suave), `clsx` e `tailwind-merge`.
+[rosisca.com](https://rosisca.com), num Worker da Cloudflare com assets estáticos (`wrangler.jsonc`), ligado a este
+repositório: o build da Cloudflare roda `npm run build` e depois `npx wrangler deploy`. O Worker em `worker/index.ts`
+só atende os vídeos (respostas por faixa de bytes, que o Safari exige); o resto sai direto de `dist/`, e endereço
+que não existe recebe a `404.html` com status 404. Para testar localmente do mesmo jeito:
+
+```sh
+npm run build && npx wrangler dev
+```
+
+## Onde está cada coisa
+
+- `src/pages/`: as páginas (home, projetos, versão em inglês, 404)
+- `src/components/prototype/`: os componentes do site; o texto fica em `content.ts` (PT) e `i18n.ts` (EN)
+- `public/`: currículos, imagens e vídeos dos projetos (nenhum arquivo pode passar de 25 MiB, o limite da Cloudflare)
+- `worker/index.ts`: o Worker dos vídeos
+- `scripts/prep-tcc-trilhas.py`: gera os dados do mapa do TCC (`public/projetos/tcc/trilhas.bin` e `tcc-trilhas.json`)
+
+O site antigo (a sala em 3D com a intro) está na tag `v1-site-antigo`.

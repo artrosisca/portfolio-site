@@ -1,9 +1,7 @@
-/* PROTOTYPE → site (G is the home since 2026-12-10): neutral tokens for the site and /prototipo. Light/dark follow the
-   system; /prototipo's switcher can force one. */
+/* The site's tokens and shared styles (the folder keeps its prototype name; G is the home since 2026-12-10). Light/dark
+   follow the system; the theme button (or ?theme=light|dark) can force one. */
 @import "../../styles/global.css";
 @import "@fontsource-variable/geist";
-@import "@fontsource-variable/space-grotesk";
-@import "@fontsource-variable/sora";
 
 @theme inline {
   --color-pbg: var(--p-bg);
@@ -25,11 +23,16 @@
   --p-fg: #18181b;
   --p-muted: #57575f;
   --p-line: #e4e4e7;
-  --p-accent: #ff5c34; /* persimmon fill: dark text on it */
+  --p-accent: #ff5c34; /* persimmon accent for marks, dots & borders */
+  /* the main button (round 88, Arthur): the site's one orange with near-black text, in both themes. #1a0d08 on
+     #ff5c34 is 6.2:1; the hover goes lighter (7.2:1), never darker */
+  --p-cta-bg: #ff5c34;
+  --p-cta-hover: #ff7650;
+  --p-cta-fg: #1a0d08;
+  --p-plate: #f0efeb;  /* the projects' covers (ProjectPlate): a little darker than the page */
   --p-link: #c03a14;   /* persimmon dark enough for text on white */
-  --p-cube-edge: #c4c4ca; /* the hero's cubes (G): edges a step darker than the lines (lighter since they fill the hero) */
-  --p-cube-face: #f2f2f0; /* faces ~3% under the background, so the field reads as a surface */
-  --p-crosshair: #c03a14a8; /* the home's Crosshair (G): persimmon, a thin line that still shows (2026-12-10: was 45%) */
+  --p-cube-edge: #aeaeb8; /* sculpted architectural edges on light paper */
+  --p-cube-face: #eeedea; /* faces subtly recessed below background so tiles catch light */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -38,10 +41,13 @@
     --p-fg: #f4f4f5;
     --p-muted: #a1a1aa;
     --p-line: #27272b;
+    --p-cta-bg: #ff5c34;
+    --p-cta-hover: #ff7650;
+    --p-cta-fg: #1a0d08;
+    --p-plate: #141417;
     --p-link: #ff7f5e;
-    --p-cube-edge: #3d3d45;
-    --p-cube-face: #141417;
-    --p-crosshair: #ff7f5e94;
+    --p-cube-edge: #464650;
+    --p-cube-face: #151519;
   }
 }
 :root[data-theme="dark"], .tw-dark {
@@ -50,16 +56,98 @@
   --p-fg: #f4f4f5;
   --p-muted: #a1a1aa;
   --p-line: #27272b;
+  --p-cta-bg: #ff5c34;
+  --p-cta-hover: #ff7650;
+  --p-cta-fg: #1a0d08;
+  --p-plate: #141417;
   --p-link: #ff7f5e;
-  --p-cube-edge: #3d3d45;
-  --p-cube-face: #141417;
-  --p-crosshair: #ff7f5e94;
+  --p-cube-edge: #464650;
+  --p-cube-face: #151519;
 }
+
+/* text selected with the mouse (round 88): the site's orange with near-black text, the same in both themes */
+::selection { background: #ff5c34; color: #1a0d08; }
+
+/* Dry architectural theme control: half-filled square mark echoing ThemeLens (pure CSS, flips in .tw-dark / .tw-light) */
+.theme-btn .theme-mark {
+  position: relative; display: inline-block; width: 12px; height: 12px; flex: none;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(135deg, currentColor 50%, transparent 50%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.theme-btn .theme-lbl-light { display: none; }
+.theme-btn .theme-lbl-dark { display: inline; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-btn .theme-mark { transform: rotate(180deg); }
+  :root:not([data-theme="light"]) .theme-btn .theme-lbl-dark { display: none; }
+  :root:not([data-theme="light"]) .theme-btn .theme-lbl-light { display: inline; }
+}
+:root[data-theme="dark"] .theme-btn .theme-mark,
+.tw-dark .theme-btn .theme-mark { transform: rotate(180deg) !important; }
+:root[data-theme="dark"] .theme-btn .theme-lbl-dark,
+.tw-dark .theme-btn .theme-lbl-dark { display: none !important; }
+:root[data-theme="dark"] .theme-btn .theme-lbl-light,
+.tw-dark .theme-btn .theme-lbl-light { display: inline !important; }
+.tw-light .theme-btn .theme-mark { transform: rotate(0deg) !important; }
+.tw-light .theme-btn .theme-lbl-dark { display: inline !important; }
+.tw-light .theme-btn .theme-lbl-light { display: none !important; }
+
+/* Square-portal theme transition (themeWipe.ts): the ThemeLens square itself expands out of the clicked button
+   to unveil Dark, and folds back into the button to reveal Light. Strictly scoped to html.theme-portal. */
+html.theme-portal * { view-transition-name: none !important; }
+html.theme-portal *, html.theme-portal *::before, html.theme-portal *::after { transition: none !important; }
+html.theme-portal [data-portal-frame] { view-transition-name: theme-portal !important; }
+html.theme-portal .tw-lens { opacity: 0 !important; }
+
+.theme-portal-frame {
+  position: fixed; z-index: 9999; pointer-events: none; background: transparent;
+}
+
+@keyframes portal-expand {
+  from { clip-path: inset(var(--portal-inset)); }
+  to   { clip-path: inset(0px 0px 0px 0px); }
+}
+@keyframes portal-fold {
+  from { clip-path: inset(0px 0px 0px 0px); }
+  to   { clip-path: inset(var(--portal-inset)); }
+}
+
+html.theme-portal[data-portal-mode="expand"]::view-transition-old(root) { animation: none; z-index: 1; }
+html.theme-portal[data-portal-mode="expand"]::view-transition-new(root) {
+  animation: portal-expand 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  mix-blend-mode: normal; z-index: 2;
+}
+html.theme-portal[data-portal-mode="fold"]::view-transition-new(root) { animation: none; z-index: 1; }
+html.theme-portal[data-portal-mode="fold"]::view-transition-old(root) {
+  animation: portal-fold 0.44s cubic-bezier(0.4, 0, 0.2, 1) both;
+  mix-blend-mode: normal; z-index: 2;
+}
+/* Bold vector-crisp persimmon brackets (44px × 3px) + hairline perimeter painted on the compositor group */
+html.theme-portal::view-transition-group(theme-portal) {
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p-accent) 72%, transparent);
+  background:
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 0 / 44px 3px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 0 / 3px 44px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 0 / 44px 3px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 0 / 3px 44px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 100% / 44px 3px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 0 100% / 3px 44px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 100% / 44px 3px no-repeat,
+    linear-gradient(var(--p-accent), var(--p-accent)) 100% 100% / 3px 44px no-repeat;
+}
+html.theme-portal[data-portal-mode="fold"]::view-transition-group(theme-portal) {
+  animation-duration: 0.44s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+html.theme-portal::view-transition-old(theme-portal),
+html.theme-portal::view-transition-new(theme-portal) { animation: none; opacity: 0; }
 
 html { background: var(--p-bg); color: var(--p-fg); scrollbar-width: auto; }
 html::-webkit-scrollbar { display: initial; }
 body { font-family: var(--font-sans); }
-[data-variant]:not(.is-on) { display: none; }
 
 section.pending { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.1,1); }
 section.pending.shown { opacity: 1; transform: none; }
@@ -68,33 +156,56 @@ section.pending.shown { opacity: 1; transform: none; }
    words stay in the page). In forced colours the canvas goes and the h2 is the title again. */
 [data-tech-title][data-tech-on] > h2 { color: transparent; }
 
-/* the page transition between the home's project list and a project's page (ProjectList → ProjectCover): the
-   browser's own cross-document view transition, shared names project-<slug> (Astro transition:name). With reduced
-   motion it is off: the page just changes. Also inlined in SiteHead.astro so Chromium always sees @view-transition
-   at pagereveal before external stylesheets flush into StyleEngine. */
+/* the page transition between the home's project list and a project's page (round 88: ProjectPlate → the story's
+   stage): the browser's own cross-document view transition. Shared names: project-<slug> (the cover's frame becomes
+   the story's first frame) and project-<slug>-name (the big name becomes the page's title). With reduced motion it is
+   off: the page just changes. Also inlined in SiteHead.astro so Chromium always sees @view-transition at pagereveal
+   before external stylesheets flush into StyleEngine. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 }
 ::view-transition-group(project-soma),
-::view-transition-group(project-tcc) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.2, 0.75, 0.15, 1); }
+::view-transition-group(project-tcc),
+::view-transition-group(project-soma-name),
+::view-transition-group(project-tcc-name) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.2, 0.75, 0.15, 1); }
 ::view-transition-old(project-soma), ::view-transition-new(project-soma),
 ::view-transition-old(project-tcc), ::view-transition-new(project-tcc) { width: 100%; height: 100%; object-fit: cover; }
 ::view-transition-old(project-soma), ::view-transition-new(project-soma) { object-position: left top; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
+/* round 89 (Arthur: "O que construí" showed over "Soma." for an instant): the page being left goes at once and only
+   the shared frame and name travel; the new page fades in under them a beat later (so the flying name never crosses
+   its text, on the phone it rises past the subtitle); the menu (FoldingNav, its own names) stays put instead of
+   blinking. The theme portal sets its own. */
+::view-transition-old(root) { animation: none; opacity: 0; }
+::view-transition-new(root) { animation-duration: 0.3s; animation-delay: 0.15s; }
+/* the other project's cover and name (on the home, not on the page) leave with the page and come back with it */
+::view-transition-old(project-soma):only-child, ::view-transition-old(project-tcc):only-child,
+::view-transition-old(project-soma-name):only-child, ::view-transition-old(project-tcc-name):only-child { animation: none; opacity: 0; }
+::view-transition-new(project-soma):only-child, ::view-transition-new(project-tcc):only-child,
+::view-transition-new(project-soma-name):only-child, ::view-transition-new(project-tcc-name):only-child { animation-duration: 0.3s; animation-delay: 0.15s; }
+::view-transition-group(site-nav), ::view-transition-group(site-nav-mob) { animation-duration: 0.3s; }
 
-/* the cursor's window to the other theme (ThemeLens): a small fixed box that only takes its own area to paint, the
-   copy of the page inside it, and the corner brackets (persimmon around a link or a button) */
+/* the cursor's window to the other theme (ThemeLens): an architectural X-ray loupe showing the opposite theme,
+   persimmon-tinted cube edges, a faint blueprint grid on whitespace, and hidden .lens-only / .lens-swap layers */
 .tw-lens {
   position: fixed; left: 0; top: 0; z-index: 45; width: 0; height: 0; overflow: hidden; pointer-events: none;
   contain: strict; opacity: 0; transition: opacity 0.18s ease; background: var(--p-bg); color: var(--p-fg);
-  box-shadow: 0 14px 36px -14px rgb(0 0 0 / 0.5);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-fg) 14%, transparent), 0 18px 40px -18px rgb(0 0 0 / 0.42);
+}
+.tw-lens.tw-dark {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-accent) 26%, var(--p-line)), 0 18px 42px -18px rgb(0 0 0 / 0.36);
 }
 .tw-lens.is-on { opacity: 1; }
 .tw-lens.is-snap { transition: none; }
-.tw-copy { position: absolute; left: 0; top: 0; }
+.tw-copy {
+  position: absolute; left: 0; top: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--p-fg) 14%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.tw-dark [data-lens-copy] { --p-cube-edge: #a64a32; --p-cube-face: #16151a; }
+.tw-light [data-lens-copy] { --p-cube-edge: #c85c3d; --p-cube-face: #f1efea; }
 .tw-copy .sticky { position: relative !important; top: auto !important; }
 .tw-corner {
-  position: absolute; z-index: 1; width: 12px; height: 12px; border: 0 solid color-mix(in srgb, var(--p-fg) 60%, transparent);
+  position: absolute; z-index: 2; width: 12px; height: 12px; border: 0 solid color-mix(in srgb, var(--p-accent) 68%, var(--p-fg));
   transition: border-color 0.2s ease;
 }
 .tw-corner.tl { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
@@ -103,17 +214,38 @@ section.pending.shown { opacity: 1; transform: none; }
 .tw-corner.br { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
 .tw-lens.is-hot .tw-corner { border-color: var(--p-accent); }
 
-/* ?cursor=smooth (CursorFx): the system cursor hides, except over text fields, where the arrow steps aside instead */
-html.smooth-cursor, html.smooth-cursor * { cursor: none !important; }
-html.smooth-cursor :is(input, textarea, select, [contenteditable]:not([contenteditable="false"])) { cursor: auto !important; }
-.sc-layer { transition: opacity 0.15s ease; }
-html.sc-field .sc-layer { opacity: 0; }
-.sc-arrow { display: block; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.2)); transition: transform 0.2s ease; transform-origin: 50% 50%; }
-html.sc-hot .sc-arrow { transform: scale(1.3); }
+/* Continuous secret layer revealed inside ThemeLens AND via touch/narrow-screen Behind-the-Scenes mode (html[data-xray="1"]) */
+.lens-only { opacity: 0; pointer-events: none; user-select: none; }
+[data-lens-copy] .lens-only { opacity: 1; }
+.lens-swap { position: relative; }
+.lens-swap > .lens-alt {
+  position: absolute; inset: 0; display: grid; align-content: center;
+  opacity: 0; pointer-events: none; user-select: none;
+}
+.lens-swap.lens-inline > .lens-alt { display: flex; flex-direction: row; align-items: center; gap: inherit; padding: inherit; }
+[data-lens-copy] .lens-swap > .lens-base,
+html[data-xray="1"] .lens-swap > .lens-base { opacity: 0; }
+[data-lens-copy] .lens-swap > .lens-alt,
+html[data-xray="1"] .lens-swap > .lens-alt { opacity: 1; }
 
-/* ?menu=staggered: the phones' staggered menu on a wide screen too, to try it (SiteHead sets data-menu) */
-html[data-menu="staggered"] [data-nav-wide] { display: none !important; }
-html[data-menu="staggered"] [data-nav-staggered] { display: block !important; }
+/* Touch / narrow-screen Behind-the-Scenes mode (0px height when OFF; cleanly revealed inline when html[data-xray="1"]) */
+.xray-only { display: none; }
+html[data-xray="1"] [data-home] {
+  background-image: radial-gradient(color-mix(in srgb, var(--p-fg) 13%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+html[data-xray="1"] .xray-only { display: block; }
+html[data-xray="1"] .lens-only.xray-reveal { display: block !important; opacity: 1 !important; }
+html[data-xray="1"] .career-sub.lens-only { opacity: 1 !important; }
+
+/* Show mouse discovery hint only on screens that actually run ThemeLens; show touch toggle everywhere else */
+.hint-mouse { display: none; }
+.hint-touch { display: inline-flex; }
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .hint-mouse { display: inline-flex; }
+  .hint-touch { display: none; }
+}
+
 @media (forced-colors: active) {
   [data-tech-title] .tech-title { display: none !important; }
   [data-tech-title][data-tech-on] > h2 { color: CanvasText; }

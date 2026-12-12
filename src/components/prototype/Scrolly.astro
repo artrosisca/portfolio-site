@@ -1,75 +1,134 @@
 ---
-// PROTOTYPE: scrollytelling shell (the Pudding pattern). A sticky visual and short text steps that scroll
-// normally; the code never takes over the scroll. It writes the active step to data-step (CSS reacts to it)
-// and publishes a continuous progress p in [0, steps] as the `scrolly` event on the root, so a visual can
-// scrub with the reader in both directions (step n runs while p goes from n-1 to n).
-// Layouts: `columns` (text column beside the visual; phones: the visual on top and the step cards scrolling
-// beneath it) or `stage` (the visual takes the whole width at every size, the steps become invisible scroll
-// room under it — still read by screen readers — and the visual shows the step's text itself). The stage reads
-// --stage-top / --stage-hfull (wide) and --stage-mtop (phones: where the visual sticks) from the visual's own
-// script; its reading line is mid-screen at every size.
+// The projects' scroll stories (the Pudding pattern): a sticky stage (the visual takes the whole width at every size and
+// shows the step's text itself) over invisible scroll room, one block per step (its text stays in the page for screen
+// readers). The code never takes over the scroll. It writes the active step to data-step and publishes a continuous
+// progress p in [0, steps] as the `scrolly` event on the root, so the visual scrubs with the reader in both directions
+// (step n runs while p goes from n-1 to n). The stage reads --stage-top / --stage-hfull (wide) and --stage-mtop (phones:
+// where the visual sticks) from the visual's own script; the reading line is mid-screen.
+// Round 90 (2026-12-11, Arthur: a friend on a touchpad skipped several steps in one swipe and the cards over the
+// video/map flashed by; "dar pra assistir com calma, sem precisar ter mão leve", and easy to go back):
+// - Room: every step gets BASE vh of scroll per unit of p (was 80/70vh), and every card over the visual (the story's
+//   `holds`, [from, to] in p) at least CARD vh of its own: the scroll is mapped to p through a per-step schedule
+//   (data-warp), so p slows down while a card is up, and only there. Wide and phone schedules differ (the stage's growth
+//   on wide screens, cards that only show on one of them).
+// - Navigation: the story's step nav (StepNav: "Etapa 3 de 8", previous / next) and the ← → keys go to where a step
+//   begins (its landing: just past the start, step 1 after the stage grew). The keys only while the reader is inside
+//   the story (its first step has reached the reading line, its last one hasn't left it), not from the page's top
+//   (round 91). The counter is silent for screen readers (it changes all the time while scrolling); going to a step
+//   (the nav, the keys, the rail) announces it once, in the nav's own live region.
+// - A soft stop for strong gestures (with the site's smooth scroll, SmoothScroll.astro, i.e. a mouse or touchpad on a
+//   wide screen): one wheel gesture goes at most to the next step's landing (or back to the current/previous one);
+//   the rest of that gesture's momentum is dropped. A new gesture (a pause, a stronger push, the other direction)
+//   moves on at once, so a slow, steady scroll only meets a short detent. The scrollbar, the keys and the nav are
+//   never held (approved on Arthur's touchpad, round 91).
 // Without JS the visual shows `initial`. Reduced motion: same steps, no transitions.
+// `flush` (round 88): the story sits straight on the page (its project page), so the phones' opaque strip under the
+// nav bleeds to the page's own padding (px-4) in the page's colour.
 interface Step { k: string; v?: string; part?: string; tags?: string[] }
-const { steps, initial = 1, layout = 'columns' } = Astro.props as { steps: Step[]; initial?: number; layout?: 'columns' | 'stage' };
-const stage = layout === 'stage';
+type Win = [number, number];
+interface Props { steps: Step[]; initial?: number; flush?: boolean; holds?: { wide: Win[]; phone: Win[] } }
+const { steps, initial = 1, flush = false, holds = { wide: [], phone: [] } } = Astro.props;
+
+const BASE = { wide: 100, phone: 90 }; // vh of scroll per unit of p
+const CARD = { wide: 50, phone: 50 }; // the least vh a card over the visual stays up
+// the schedule: each step's height (vh) and its warp, [u, p] points (u = share of the step's block crossed, p = progress
+// inside the step), piecewise linear
+const plan = (wins: Win[], base: number, card: number) => {
+  const n = steps.length;
+  const ws = wins.map(([a, b]) => [Math.max(0, a), Math.min(n, b)]).filter(([a, b]) => b > a);
+  const xs = [...new Set([...Array(n + 1).keys(), ...ws.flat()])].sort((a, b) => a - b);
+  const per = steps.map(() => ({ vh: 0, pts: [[0, 0]] }));
+  for (let i = 0; i < xs.length - 1; i++) {
+    const x = xs[i], y = xs[i + 1];
+    if (y - x < 1e-6) continue;
+    let d = base;
+    for (const [a, b] of ws) if (a <= x + 1e-6 && b >= y - 1e-6) d = Math.max(d, card / (b - a));
+    const s = Math.min(n - 1, Math.floor(x + 1e-6));
+    per[s].vh += (y - x) * d;
+    per[s].pts.push([per[s].vh, y - s]);
+  }
+  const r = (v: number, k = 1e4) => Math.round(v * k) / k;
+  return per.map(({ vh, pts }) => ({ vh: r(vh, 100), warp: pts.map(([v, p]) => [r(v / vh), r(p)]) }));
+};
+const wide = plan(holds.wide, BASE.wide, CARD.wide);
+const phone = plan(holds.phone, BASE.phone, CARD.phone);
+const warp = { wide: wide.map((s) => s.warp), phone: phone.map((s) => s.warp) };
 ---
-<div data-scrolly data-layout={layout} data-step={initial} class:list={['relative mt-8', stage ? 'grid grid-cols-1' : 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8']}>
-  <!-- on phones the visual sits on top (opaque strip under the nav) and the steps slide beneath it, so the text
-       never covers the drawing while it moves; the step animates while its card crosses the free area below.
-       The stage keeps the visual and the step's text together in the sticky block instead -->
+<div data-scrolly data-step={initial} data-warp={JSON.stringify(warp)} class="relative mt-8 grid grid-cols-1">
+  <!-- the stage keeps the visual and the step's text together in the sticky block -->
   <div data-scrolly-visual class:list={[
-    'sticky z-20 -mx-6 self-start bg-psurface px-6 pb-3 pt-2 md:z-0 md:mx-0 md:bg-transparent md:p-0',
-    stage ? 'col-start-1 row-start-1 top-[var(--stage-mtop,4rem)] md:top-[var(--stage-top,5rem)] md:flex md:min-h-[var(--stage-hfull,auto)] md:flex-col md:justify-center' : 'top-16 md:order-2 md:top-[max(5rem,calc(50vh-15rem))]',
+    'sticky z-20 col-start-1 row-start-1 self-start pb-3 pt-2 md:z-0 md:mx-0 md:bg-transparent md:p-0',
+    'top-[var(--stage-mtop,4rem)] md:top-[var(--stage-top,5rem)] md:flex md:min-h-[var(--stage-hfull,auto)] md:flex-col md:justify-center',
+    flush ? '-mx-4 bg-pbg px-4' : '-mx-6 bg-psurface px-6',
   ]}>
     <slot />
   </div>
-  <ol class:list={['pointer-events-none relative z-10', stage ? 'col-start-1 row-start-1 pb-[50vh] pt-[calc(50vh_-_var(--stage-mtop,4rem))] md:pt-[calc(50vh_-_var(--stage-top,5rem))]' : 'md:order-1']}>
+  <ol class="pointer-events-none relative z-10 col-start-1 row-start-1 pb-[50vh] pt-[calc(50vh_-_var(--stage-mtop,4rem))] md:pt-[calc(50vh_-_var(--stage-top,5rem))]">
     {steps.map((s, i) => (
-      <li data-scrolly-step={i + 1} class:list={[
-        stage ? 'min-h-[70vh] md:min-h-[80vh] md:first:min-h-[105vh]' : 'flex min-h-[62vh] items-center py-10 first:pt-[30vh] last:min-h-[55vh] md:min-h-[70vh] md:first:pt-0 md:last:min-h-[60vh]',
-      ]}>
-        <div class:list={stage ? 'sr-only' : 'pointer-events-auto w-full rounded-xl bg-pbg/95 p-5 ring-1 ring-pline backdrop-blur transition-opacity duration-500 md:bg-transparent md:p-0 md:ring-0 md:backdrop-blur-0'}>
-          {s.part && <p class="mb-3 text-[13px] font-semibold uppercase tracking-wider text-plink">{s.part}</p>}
-          <span class="font-mono text-xs text-plink">{String(i + 1).padStart(2, '0')}</span>
-          <p class="mt-1 font-pdisplay text-xl font-semibold">{s.k}</p>
-          {s.v && <p class="mt-2 text-[17px] leading-relaxed text-pmuted">{s.v}</p>}
-          {s.tags && (
-            <ul class="mt-3 flex flex-wrap gap-1.5">
-              {s.tags.map((t) => <li class="rounded-full px-2 py-0.5 font-mono text-[12px] text-pmuted ring-1 ring-pline">{t}</li>)}
-            </ul>
-          )}
+      <li data-scrolly-step={i + 1} data-k={s.k} class="h-[var(--hm)] md:h-[var(--h)]" style={`--h:${wide[i].vh}vh;--hm:${phone[i].vh}vh`}>
+        <div class="sr-only">
+          {s.part && <p>{s.part}</p>}
+          <span>{String(i + 1).padStart(2, '0')}</span>
+          <p>{s.k}</p>
+          {s.v && <p>{s.v}</p>}
+          {s.tags && <ul>{s.tags.map((t) => <li>{t}</li>)}</ul>}
         </div>
       </li>
     ))}
   </ol>
 </div>
 <script>
+  type Warp = number[][];
+  type Lenis = { targetScroll: number; scrollTo: (y: number, o: object) => void };
+  type Gate = (d: { deltaY: number; event: Event }) => boolean;
+  const w = window as Window & { __lenis?: Lenis | null; __lenisGates?: Set<Gate> };
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  // along a warp: u -> p, and back
+  const pAt = (W: Warp, u: number) => {
+    for (let i = 1; i < W.length; i++) {
+      const [u0, p0] = W[i - 1], [u1, p1] = W[i];
+      if (u <= u1) return u1 > u0 ? p0 + ((u - u0) / (u1 - u0)) * (p1 - p0) : p1;
+    }
+    return 1;
+  };
+  const uAt = (W: Warp, p: number) => {
+    for (let i = 1; i < W.length; i++) {
+      const [u0, p0] = W[i - 1], [u1, p1] = W[i];
+      if (p <= p1) return p1 > p0 ? u0 + ((p - p0) / (p1 - p0)) * (u1 - u0) : u0;
+    }
+    return 1;
+  };
+
   document.querySelectorAll<HTMLElement>('[data-scrolly]').forEach((root) => {
     const steps = [...root.querySelectorAll<HTMLElement>('[data-scrolly-step]')];
-    let last = -1, lastStep = 0, queued = false;
-    // p = how much of each step's block has crossed the middle of the screen, summed
-    const visual = root.querySelector<HTMLElement>('[data-scrolly-visual]')!;
+    const n = steps.length;
+    const warps: { wide: Warp[]; phone: Warp[] } = JSON.parse(root.dataset.warp!);
     const wide = matchMedia('(min-width: 768px)');
-    // the reading line: mid-screen beside/under the visual (wide, and the stage at every size), the middle of the
-    // free area under the visual (phones, columns)
-    const mid = () => {
-      if (wide.matches || root.dataset.layout === 'stage') return innerHeight / 2;
-      const vb = Math.max(0, visual.getBoundingClientRect().bottom);
-      return vb + (innerHeight - vb) / 2;
-    };
+    const warp = () => (wide.matches ? warps.wide : warps.phone);
+    const mid = () => innerHeight / 2;
+    let last = -1, lastStep = 0, queued = false, step = 1;
+
+    const now = root.querySelector<HTMLElement>('[data-scrolly-now]');
+    const prev = root.querySelector<HTMLButtonElement>('[data-scrolly-prev]');
+    const next = root.querySelector<HTMLButtonElement>('[data-scrolly-next]');
+    const say = root.querySelector<HTMLElement>('[data-scrolly-say]');
     const measure = () => {
       queued = false;
-      const m = mid();
+      const m = mid(), W = warp();
       let p = 0;
-      for (const s of steps) {
+      steps.forEach((s, i) => {
         const r = s.getBoundingClientRect();
-        p += Math.min(1, Math.max(0, (m - r.top) / r.height));
-      }
-      const step = Math.min(steps.length, Math.floor(p) + 1);
+        p += pAt(W[i], clamp((m - r.top) / r.height));
+      });
+      step = Math.min(n, Math.floor(p) + 1);
       if (step !== lastStep) {
         lastStep = step;
         root.dataset.step = String(step);
         steps.forEach((s, i) => s.toggleAttribute('data-active', i + 1 === step));
+        if (now) now.textContent = String(step);
+        // aria-disabled, not disabled: the button that took the reader to the end keeps the keyboard focus
+        prev?.setAttribute('aria-disabled', String(step <= 1));
+        next?.setAttribute('aria-disabled', String(step >= n));
       }
       if (p !== last) { last = p; root.dispatchEvent(new CustomEvent('scrolly', { detail: { p, step } })); }
     };
@@ -78,22 +137,78 @@ const stage = layout === 'stage';
     addEventListener('resize', queue);
     // visuals that load late ask for the current progress again
     root.addEventListener('scrolly:ask', () => { last = -1; queue(); });
-    // a visual can ask to go to a step: scroll (never jump the reader without asking) to where it begins
-    // (`at` = how far into the step, 0..1)
-    root.addEventListener('scrolly:go', ((e: CustomEvent<{ step: number; at?: number }>) => {
-      const s = steps[e.detail.step - 1];
-      if (!s) return;
-      const r = s.getBoundingClientRect();
-      const into = e.detail.at != null ? e.detail.at * r.height : Math.min(24, r.height * 0.04);
+
+    // where a step begins (its landing): `at` of the way into it in p (default: just past its start; step 1 once the
+    // stage has grown, data-lead from the visual), as a scroll position
+    const landing = (k: number, at?: number) => {
+      const s = steps[k - 1], r = s.getBoundingClientRect();
+      const lead = k === 1 ? Number(root.dataset.lead ?? 0) : 0;
+      return scrollY + r.top - mid() + uAt(warp()[k - 1], at ?? lead + 0.02) * r.height;
+    };
+    // go to a step: scroll (never jump the reader without asking) to its landing, and say where (once: emptied first,
+    // so the same step said again is read again)
+    let said = 0;
+    const go = (k: number, at?: number) => {
+      if (k < 1 || k > n) return;
+      const top = landing(k, at);
+      if (say) {
+        const text = `${say.dataset.tpl!.replace('{n}', String(k))}: ${steps[k - 1].dataset.k}`;
+        say.textContent = '';
+        clearTimeout(said);
+        said = window.setTimeout(() => { say.textContent = text; }, 80);
+      }
+      // with the site's smooth scroll on (SmoothScroll.astro), it glides the same way as the anchors
+      if (w.__lenis) { w.__lenis.scrollTo(top, { duration: 1.1, easing: (t: number) => (1 - Math.cos(Math.PI * t)) / 2 }); return; }
       const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scrollTo({ top: scrollY + r.top - mid() + into, behavior: smooth ? 'smooth' : 'auto' });
-    }) as EventListener);
+      scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    };
+    root.addEventListener('scrolly:go', ((e: CustomEvent<{ step: number; at?: number }>) => go(e.detail.step, e.detail.at)) as EventListener);
+    prev?.addEventListener('click', () => go(step - 1));
+    next?.addEventListener('click', () => go(step + 1));
+    // ← → while the reader is inside the story (see the header; not in a field, a dialog or with a modifier)
+    addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const t = e.target as Element | null;
+      if (t?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], [role="tablist"], video, dialog[open]')) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (!(last > 0 && last < n)) return;
+      const k = e.key === 'ArrowLeft' ? step - 1 : step + 1;
+      if (k < 1 || k > n) return;
+      e.preventDefault();
+      go(k);
+    });
+
+    // the soft stop (see the header): one wheel gesture crosses at most one landing
+    {
+      let held = false, lt = -1e9, la = 0, ls = 0, steady = 0;
+      const gate: Gate = (d) => {
+        const e = d.event as WheelEvent;
+        const lenis = w.__lenis;
+        if (e.type !== 'wheel' || e.ctrlKey || !lenis || !d.deltaY) return true;
+        const s = Math.sign(d.deltaY), a = Math.abs(d.deltaY), t = e.timeStamp;
+        // what a held gesture drops is its momentum, whose steps only shrink; the hand is back (and moves the page at
+        // once) after a pause, the other way, with a stronger push, or when the steps stop shrinking (a steady drag,
+        // a wheel's notches: two in a row, a short detent)
+        steady = a >= la ? steady + 1 : 0;
+        const fresh = t - lt > 140 || s !== ls || a > la * 1.25 + 4 || steady >= 2;
+        lt = t; la = a; ls = s;
+        if (held && !fresh) { if (e.cancelable) e.preventDefault(); return false; }
+        held = false;
+        const from = lenis.targetScroll, to = from + d.deltaY;
+        const ys = steps.map((_, i) => landing(i + 1));
+        const stop = s > 0 ? ys.find((y) => y > from + 1 && y < to) : ys.findLast((y) => y < from - 1 && y > to);
+        if (stop === undefined) return true;
+        held = true;
+        d.deltaY = stop - from;
+        return true;
+      };
+      (w.__lenisGates ??= new Set()).add(gate);
+    }
     measure();
   });
 </script>
 <style is:global>
-  [data-scrolly] [data-scrolly-step] > div { opacity: .35; }
-  [data-scrolly] [data-scrolly-step][data-active] > div { opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
     [data-scrolly] *, [data-scrolly] *::before { transition: none !important; }
   }

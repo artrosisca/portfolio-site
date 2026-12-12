@@ -5,7 +5,7 @@ interface Chapter { at: number; label: string }
 const { src, poster, label, chapters } = Astro.props as { src: string; poster: string; label: string; chapters: Chapter[] };
 ---
 <div data-chapters>
-  <div class="overflow-hidden rounded-xl bg-pbg ring-1 ring-pline">
+  <div class="overflow-hidden bg-pbg ring-1 ring-pline">
     <video data-cv class="aspect-[16/10] w-full" src={src} poster={poster} muted loop playsinline preload="metadata" aria-label={label}></video>
   </div>
   <ol class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">

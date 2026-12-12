@@ -3,6 +3,9 @@
 // React Bits' Faulty Terminal glows behind a terminal window in the persimmon accent; it loads when the browser is
 // idle and already holds still with reduced motion (no glitch, no flicker, no clock). The window says what
 // happened in the old site's voice and leads back home. Always dark: the old site's palette.
+// Round 91 (live on Cloudflare): every address with no file gets this page with the 404 status (wrangler.jsonc,
+// not_found_handling), so under /en/ it switches itself to English (the data-en texts) and leads to /en/. The links
+// and assets are absolute, so it works at any depth.
 import '@/styles/global.css';
 import FaultyTerminal from '@/components/prototype/FaultyTerminal';
 import { PROFILE } from '@/components/prototype/content';
@@ -30,18 +33,27 @@ import { PROFILE } from '@/components/prototype/content';
         </p>
         <div class="space-y-1.5 p-5 font-mono text-[13px] leading-relaxed md:p-7 md:text-sm">
           <p><span class="text-accent">$</span> cd <span data-path>/esta-pagina</span></p>
-          <p class="text-bone/60">bash: cd: <span data-path>/esta-pagina</span>: Arquivo ou diretório inexistente</p>
+          <p class="text-bone/60">bash: cd: <span data-path>/esta-pagina</span>: <span data-en="No such file or directory">Arquivo ou diretório inexistente</span></p>
           <p class="pt-2"><span class="text-accent">$</span> echo $?</p>
           <h1 id="t404" class="font-pdisplay text-6xl font-bold tracking-tight text-bone md:text-7xl">404</h1>
-          <p class="text-bone/70">Esta página não existe, ou mudou de lugar.</p>
+          <p class="text-bone/70" data-en="This page doesn't exist, or it has moved.">Esta página não existe, ou mudou de lugar.</p>
           <p class="pt-3"><span class="text-accent">$</span> cd ~<span class="caret" aria-hidden="true"></span></p>
           <div class="flex flex-wrap gap-3 pt-4">
-            <a href="/" class="inline-flex min-h-10 items-center rounded-full bg-accent px-5 font-sans text-sm font-medium text-[#1a0d08] hover:brightness-110">Voltar para o início</a>
-            <a href={`mailto:${PROFILE.email}`} class="inline-flex min-h-10 items-center rounded-full px-5 font-sans text-sm font-medium ring-1 ring-bone/20 hover:bg-bone/5">Avisar sobre o link quebrado</a>
+            <a href="/" data-en-href="/en/" data-en="Back to the start" class="inline-flex min-h-10 items-center rounded-full bg-accent px-5 font-sans text-sm font-medium text-[#1a0d08] hover:brightness-110">Voltar para o início</a>
+            <a href={`mailto:${PROFILE.email}`} data-en="Report the broken link" class="inline-flex min-h-10 items-center rounded-full px-5 font-sans text-sm font-medium ring-1 ring-bone/20 hover:bg-bone/5">Avisar sobre o link quebrado</a>
           </div>
         </div>
       </section>
     </main>
+    <script is:inline>
+      // the English side of the site (/en/...): its 404 in English, back to its own start
+      if (/^\/en(\/|$)/.test(location.pathname)) {
+        document.documentElement.lang = 'en';
+        document.title = 'Page not found · Arthur Rosisca';
+        document.querySelectorAll('[data-en]').forEach((el) => { el.textContent = el.dataset.en; });
+        document.querySelectorAll('[data-en-href]').forEach((a) => { a.href = a.dataset.enHref; });
+      }
+    </script>
     <script>
       // the path the visitor tried (shortened), in the shell's error line
       let path = location.pathname;

@@ -1,51 +1,63 @@
 ---
 // PROTOTYPE (G): the home's projects. Round 15 (2026-12-10, Arthur: "Soma e TCC são os protagonistas, o resto pode ser
 // mais discreto"): two levels, from PROJECTS in content.ts (featured or not); a new project is one more entry there.
-// - The protagonists: one wide row each, picture and text side by side (alternating sides on wide screens, picture
-//   first on phones). Soma's picture carries the Dither/Halftone veil (SomaCoverFx, ?fx=), TCC's is the bus loop
-//   (BusLoop). Clicking the picture or the button opens the project's page, and the picture grows into the page's
-//   cover (view transition, shared name project-<slug>; the cover is ProjectCover.astro); back runs it the other
-//   way. Every picture is rendered once, at every width, so there is never a second element with the same name.
+// - The protagonists: one wide row each, cover and text side by side (alternating sides on wide screens, cover first
+//   on phones). The cover (ProjectPlate, round 88) is the story's first frame on a plate with the story's marks.
+//   Clicking it or the button opens the project's page: the frame flies into the story's stage and the big name into
+//   the page's title (view transition, shared names project-<slug> and project-<slug>-name; back runs it the other
+//   way). Every cover is rendered once, at every width, so there is never a second element with the same name.
 // - The others: a quiet list of text under them (name, what it is, one line, the code link), no pictures.
-// - data-lens-off: the cursor's window (ThemeLens) steps aside over the pictures, which answer the mouse themselves.
 // Replaces round 14's list of big names with one preview that followed the mouse.
-import { PROJECTS } from './content';
-import SomaCoverFx from './SomaCoverFx';
-import BusLoop from './BusLoop.astro';
-const featured = PROJECTS.filter((p) => p.featured);
-const others = PROJECTS.filter((p) => !p.featured);
+import { getCopy, type Lang } from './i18n';
+import ProjectPlate from './ProjectPlate.astro';
+interface Props { lang?: Lang }
+const { lang = 'pt' } = Astro.props;
+const { projects, somaNotes, tccNote, ui } = getCopy(lang);
+const featured = projects.filter((p) => p.featured);
+const others = projects.filter((p) => !p.featured);
 const nn = (n: number) => String(n).padStart(2, '0');
-const btn = 'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors';
-const media = 'relative block aspect-[3/2] overflow-hidden rounded-2xl ring-1 ring-pline';
-const FX = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+// the title after the big name, without repeating it ("Soma." then "Soma: vendas, ..." -> "Vendas, ...")
+const subtitle = (name: string, title: string) => (title.startsWith(`${name}: `) ? title.charAt(name.length + 2).toUpperCase() + title.slice(name.length + 3) : title);
+const btn = 'group inline-flex min-h-11 items-center gap-2.5 px-5 text-sm font-medium transition-colors';
 const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
 ---
 <div data-plist class="mt-12 md:mt-16">
-  <ol class="space-y-20 md:space-y-28" aria-label="Projetos em destaque">
+  <ol class="space-y-20 md:space-y-28" aria-label={ui.featuredAria}>
     {featured.map((p, i) => (
       <li data-feature={p.slug} class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-14">
         <div class:list={['lg:col-span-7', { 'lg:order-2': i % 2 === 1 }]}>
-          {p.preview.kind === 'loop' ? (
-            <BusLoop name={`project-${p.slug}`} class={`${media} rounded-2xl`} href={p.href ?? undefined} />
-          ) : p.preview.kind === 'fx' || p.preview.kind === 'image' ? (
-            <a href={p.href ?? undefined} tabindex="-1" aria-hidden="true" data-lens-off class:list={[media, 'bg-pbg']}>
-              <img src={p.preview.src} alt="" width="1400" height="933" decoding="async" loading={i === 0 ? 'eager' : 'lazy'}
-                class="absolute inset-0 size-full rounded-2xl object-cover object-left-top"
-                transition:name={`project-${p.slug}`} transition:animate="initial" />
-              {p.preview.kind === 'fx' && <SomaCoverFx client:media={FX} src={p.preview.src} />}
-            </a>
-          ) : null}
+          <ProjectPlate slug={p.slug as 'soma' | 'tcc'} href={p.href ?? undefined} lang={lang} eager={i === 0} />
+          {p.slug === 'tcc' && (
+            <div class="xray-only mt-3 border-l-2 border-paccent pl-3 font-mono text-[11px] leading-snug text-pmuted md:hidden" aria-hidden="true">
+              <p class="uppercase tracking-[0.14em] text-plink">{tccNote.k}</p>
+              <p class="mt-0.5 text-pfg">{tccNote.v}</p>
+            </div>
+          )}
+          {p.slug === 'soma' && (
+            <ul class="xray-only mt-3 space-y-2.5 border-t border-pline pt-3 md:hidden" aria-hidden="true">
+              {somaNotes.map((note) => (
+                <li class="border-l-2 border-paccent pl-3 font-mono text-[11px] leading-snug">
+                  <span class="uppercase tracking-[0.14em] text-plink">{note.k}</span>
+                  <span class="mt-0.5 block text-pfg">{note.v}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div class:list={['lg:col-span-5', { 'lg:order-1': i % 2 === 1 }]}>
           <p class={mono}><span class="text-plink">{nn(i + 1)}</span><span aria-hidden="true"> — </span><span class="sr-only">: </span>{p.meta}</p>
-          <h3 class="mt-4 font-pdisplay text-5xl font-bold leading-[0.95] tracking-[-0.045em] md:text-6xl">{p.name}<span class="text-paccent" aria-hidden="true">.</span></h3>
-          <p class="mt-5 font-pdisplay text-xl font-semibold leading-snug md:text-2xl">{p.title}</p>
+          <h3 class="mt-4 w-fit font-pdisplay text-5xl font-bold leading-[0.95] tracking-[-0.045em] md:text-6xl" transition:name={`project-${p.slug}-name`} transition:animate="initial">{p.name}<span class="text-paccent" aria-hidden="true">.</span></h3>
+          <p class="mt-5 font-pdisplay text-xl font-semibold leading-snug md:text-2xl">{subtitle(p.name, p.title)}</p>
           <p class="mt-3 max-w-[46ch] leading-relaxed text-pmuted">{p.line}</p>
-          {p.tags && <p class="mt-5 font-mono text-[12.5px] text-pmuted"><span class="sr-only">Stack: </span>{p.tags.join('  /  ')}</p>}
           <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-            {p.page && <a href={p.href} class={`${btn} bg-pfg text-pbg hover:opacity-85`}>{p.cta}<span class="sr-only"> do {p.name}</span> <span aria-hidden="true">→</span></a>}
-            {p.repo && <a href={p.repo} class="inline-flex min-h-11 items-center text-sm font-medium text-plink hover:underline">Ver código<span class="sr-only"> do {p.name}</span></a>}
-            {p.slug === 'soma' && <span class="text-[13px] text-pmuted">Dados fictícios · código privado da empresa</span>}
+            {p.page && (
+              <a href={p.href} data-project-cta class={`${btn} bg-pfg text-pbg hover:bg-paccent hover:text-[#1a0d08]`}>
+                {p.cta}<span class="sr-only"> — {p.name}</span>
+                <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
+              </a>
+            )}
+            {p.repo && <a href={p.repo} class="inline-flex min-h-11 items-center text-sm font-medium text-plink hover:underline">{ui.viewCode}<span class="sr-only"> — {p.name}</span></a>}
+            {p.privateNote && <span class="text-[13px] text-pmuted">{p.privateNote}</span>}
           </div>
         </div>
       </li>
@@ -55,16 +67,23 @@ const mono = 'font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted';
 
   {others.length > 0 && (
     <div class="mt-24 grid gap-y-6 md:mt-32 lg:grid-cols-12 lg:gap-x-14">
-      <h3 class={`${mono} lg:col-span-3 lg:pt-6`}>Outros projetos</h3>
+      <h3 class={`${mono} lg:col-span-3 lg:pt-6`}>{ui.otherProjects}</h3>
       <ul class="grid gap-x-10 gap-y-10 md:grid-cols-3 lg:col-span-9">
         {others.map((p) => (
           <li class="border-t border-pline pt-5">
-            <p class={mono}>{p.meta}</p>
+            {p.method ? (
+              <div data-lens-reveal class="lens-swap">
+                <p class={`lens-base ${mono}`}>{p.meta}</p>
+                <p class="lens-alt font-mono text-[10.5px] leading-snug text-plink" aria-hidden="true">{p.method}</p>
+              </div>
+            ) : (
+              <p class={mono}>{p.meta}</p>
+            )}
             <h4 class="mt-3 font-pdisplay text-lg font-semibold">{p.name}</h4>
             <p class="mt-1 text-[15px] leading-snug">{p.title}</p>
             <p class="mt-2 text-sm leading-relaxed text-pmuted">{p.line}</p>
             {p.repo
-              ? <a href={p.repo} class="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-plink hover:underline">Ver código<span class="sr-only"> de {p.name}</span><span aria-hidden="true">&nbsp;↗</span></a>
+              ? <a href={p.repo} class="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-plink hover:underline">{ui.viewCode}<span class="sr-only"> — {p.name}</span><span aria-hidden="true">&nbsp;↗</span></a>
               : p.note && <p class="mt-3 text-[13px] text-pmuted">{p.note}</p>}
           </li>
         ))}

@@ -2,41 +2,88 @@
 // PROTOTYPE (G, 2026-12-09): the page around a project's full story (/projetos/soma, /projetos/tcc). Same header as
 // the home (its links go back to the home's sections), a way back to the projects, the story, the other project, and
 // the footer. Since 2026-12-10 the home is / (it was /prototipo) and these pages are indexable like it.
+// Round 88 (2026-12-11, Arthur: the cover and then the story read as two intros of the same project): no cover. The
+// page opens with the card's own words (number and meta, the big name, the title, the lede) and the story's stage
+// right under them; the card's frame flies into the stage and its name into this h1 (shared names project-<slug> and
+// project-<slug>-name). The stage's frame is the marker the first paint waits for (#cover-ready, in the story).
+// Round 89 (2026-12-11, Arthur): the end of the page is a pair, back on the left and the next project on the right,
+// in the same shape; both ways back say "Todos os projetos". And back means back to where the visitor was on the
+// home: through the history when the home is behind this page in the tab (the browser restores the exact spot),
+// otherwise to the home with the spot it was left at (Home.astro saves it, SiteHead/Home restore it before the
+// first paint); with neither, to the projects.
 import './prototype.css';
-import GHeader from './GHeader.astro';
+import FoldingNav from './FoldingNav.astro';
 import SiteHead from './SiteHead.astro';
-import { PROFILE } from './content';
-interface Props { title: string; description: string; next: { href: string; label: string } }
-const { title, description, next } = Astro.props;
+import SmoothScroll from './SmoothScroll.astro';
+import { getCopy, type Lang } from './i18n';
+interface Props { slug: 'soma' | 'tcc'; title: string; description: string; next: { href: string; label: string }; lang?: Lang }
+const { slug, title, description, next, lang = 'pt' } = Astro.props;
+const { profile, routes, sections, ui, projects, somaStory, tccStory } = getCopy(lang);
+const featured = projects.filter((x) => x.featured);
+const p = featured.find((x) => x.slug === slug)!;
+const num = String(featured.indexOf(p) + 1).padStart(2, '0');
+const story = slug === 'soma' ? somaStory : tccStory;
+// the title after the big name, without repeating it (as on the home's card)
+const sub = p.title.startsWith(`${p.name}: `) ? p.title.charAt(p.name.length + 2).toUpperCase() + p.title.slice(p.name.length + 3) : p.title;
 const A4 = { display: '"Bricolage Grotesque Variable"', body: '"Geist Variable"' };
-const HOME = '/';
+const HOME = routes.home;
+const projectsHash = `${HOME}#${sections.projetos.id}`;
 ---
 <!doctype html>
-<html lang="pt-BR">
+<html lang={ui.htmlLang}>
   <head>
-    <SiteHead title={`${title} · ${PROFILE.name}`} description={description} />
+    <SiteHead lang={lang} title={`${title} · ${profile.name}`} description={description} />
     <!-- the page transition needs the cover in the first paint -->
     <link rel="expect" href="#cover-ready" blocking="render" />
   </head>
   <body class="antialiased">
     <div data-a-root class="relative min-h-screen bg-pbg font-pbody text-pfg" style={`--p-display:${A4.display};--p-body:${A4.body}`}>
-      <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">Pular para o conteúdo</a>
-      <GHeader base={HOME} />
-      <main id="conteudo" class="mx-auto max-w-5xl px-4 pb-20 pt-6 md:px-6 md:pt-10">
-        <a href={`${HOME}#projetos`} class="-ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 text-sm text-pmuted hover:text-pfg"><span aria-hidden="true">←</span> Todos os projetos</a>
-        <slot name="cover" />
-        <div class="mt-6 md:mt-8"><slot /></div>
-        <nav aria-label="Outro projeto" class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-pline pt-8">
-          <a href={`${HOME}#projetos`} class="inline-flex min-h-10 items-center text-sm text-pmuted hover:text-pfg">Voltar para a página inicial</a>
-          <a href={next.href} class="group inline-flex min-h-10 flex-col items-end">
-            <span class="text-[13px] text-pmuted">Próximo projeto</span>
-            <span class="font-pdisplay text-lg font-semibold group-hover:text-plink">{next.label} <span aria-hidden="true">→</span></span>
+      <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-pfg focus:px-4 focus:py-2 focus:text-pbg">{ui.skip}</a>
+      <FoldingNav base={HOME} lang={lang} />
+      <main id="conteudo" class="mx-auto max-w-5xl px-4 pb-24 pt-6 md:px-6 md:pt-20">
+        <a href={projectsHash} data-back-home class="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm text-pmuted hover:text-pfg"><span aria-hidden="true">←</span> {ui.projectPage.allProjects}</a>
+        <header class="mt-6 md:mt-10">
+          <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-pmuted"><span class="text-plink">{num}</span><span aria-hidden="true"> — </span><span class="sr-only">: </span>{p.meta}</p>
+          <h1 class="mt-4 w-fit font-pdisplay text-5xl font-bold leading-[0.95] tracking-[-0.045em] md:text-6xl" transition:name={`project-${slug}-name`} transition:animate="initial">{p.name}<span class="text-paccent" aria-hidden="true">.</span></h1>
+          <p class="mt-5 max-w-3xl font-pdisplay text-xl font-semibold leading-snug md:text-2xl">{sub}</p>
+          <p class="mt-3 max-w-2xl text-lg leading-relaxed text-pmuted">{story.lede}</p>
+          <p class="mt-4 font-mono text-[12px] text-pmuted">{story.role}</p>
+        </header>
+        <slot />
+        <nav aria-label={ui.projectPage.navLabel} class="mt-12 grid grid-cols-2 gap-4 border-t border-pline pt-8">
+          <a href={projectsHash} data-back-home class="group inline-flex min-h-10 flex-col items-start justify-self-start">
+            <span class="text-[13px] text-pmuted">{ui.projectPage.back}</span>
+            <span class="font-pdisplay text-lg font-semibold group-hover:text-plink"><span aria-hidden="true">← </span>{ui.projectPage.allProjects}</span>
+          </a>
+          <a href={next.href} class="group inline-flex min-h-10 flex-col items-end justify-self-end text-right">
+            <span class="text-[13px] text-pmuted">{ui.projectPage.nextProject}</span>
+            <span class="font-pdisplay text-lg font-semibold group-hover:text-plink">{next.label}<span aria-hidden="true"> →</span></span>
           </a>
         </nav>
       </main>
-      <footer class="border-t border-pline py-8 text-center text-[13px] text-pmuted">
-        {PROFILE.name} · {PROFILE.location} · <a href={`mailto:${PROFILE.email}`} class="hover:text-pfg">{PROFILE.email}</a>
+      <footer class="border-t border-pline pb-24 pt-8 text-center text-[13px] text-pmuted md:py-8">
+        {profile.name} · <a href={`mailto:${profile.email}`} class="hover:text-pfg">{profile.email}</a>
       </footer>
     </div>
+    <SmoothScroll />
+    <script>
+      // back to the home where the visitor left it (see the header comment)
+      type Entry = { key: string; url: string | null; index: number };
+      type Nav = { entries(): Entry[]; currentEntry: Entry | null; traverseTo(key: string): unknown };
+      document.querySelectorAll<HTMLAnchorElement>('a[data-back-home]').forEach((a) => a.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const home = new URL(a.href).pathname;
+        const nav = (window as Window & { navigation?: Nav }).navigation;
+        const here = nav?.currentEntry?.index ?? -1;
+        const entry = here > 0 ? nav!.entries().slice(0, here).reverse().find((x) => x.url && new URL(x.url).pathname === home) : undefined;
+        if (entry) { e.preventDefault(); nav!.traverseTo(entry.key); return; }
+        try {
+          if (sessionStorage.getItem(`home-y:${home}`) === null) return;
+          sessionStorage.setItem('home-restore', home);
+        } catch { return; }
+        e.preventDefault();
+        location.assign(home);
+      }));
+    </script>
   </body>
 </html>

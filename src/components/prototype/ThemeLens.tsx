@@ -3,7 +3,7 @@
 // the other theme, with that theme's real colours (not an inversion): a copy of the page in the other theme's tokens
 // (.tw-light / .tw-dark in prototype.css), lined up with the page and kept in step with the scroll and with the
 // page's own changes (sections fading in, the lit nav link). Over a link or a button it closes around it, with
-// persimmon corner brackets (the Crosshair's way of showing what is clickable).
+// persimmon corner brackets, to show what is clickable.
 // - Light: the copy is made once, when the page is idle, as static DOM (no scripts, islands, canvases or videos; the
 //   bus loop's still in the other theme), inert and aria-hidden. The window is a small box, so only its own area is
 //   painted, and its loop sleeps whenever nothing moves.
@@ -11,6 +11,10 @@
 //   mouse; it only draws while the window is over the hero (its own visibility check).
 // - It steps aside ([data-lens-off]) over what already answers the mouse (the Tech Text titles, the Soma veil, the bus
 //   loop), while the buses play (nothing moves with the buses), and from a key press until the mouse moves again.
+// - Round 89 (2026-12-11, Arthur: the window and the covers' notes should read as one thing, scrolling too): a note
+//   that is a card (data-lens-reveal="card") is framed edge to edge, with no margin of the picture around it; and
+//   while the window holds on something, it moves with it when the page scrolls (only its own approach springs), so
+//   it never trails behind the card it frames, with the smooth scroll or without.
 // - The system cursor is never hidden and nothing here takes pointer events. CursorFx loads this only on wide
 //   screens with a mouse, without reduced motion and without forced colours.
 import { useEffect, useRef, useState } from 'react';
@@ -18,11 +22,15 @@ import { createPortal } from 'react-dom';
 import HeroCubes from './HeroCubes';
 
 const STIFFNESS = 400, DAMPING = 45, MASS = 1; // Magic UI Smooth Cursor's spring
-const SIZE = 132; // the free window (px)
+const SIZE = 156; // free square window (px)
+const WIDE_W = 280, WIDE_H = 186; // wider viewfinder over [data-lens-wide] (TCC map)
 const PAD = 6; // around a link or a button
-const MAX_W = 760, MAX_H = 180; // bigger targets (a whole picture) keep the free window
+const REVEAL_PAD_X = 22, REVEAL_PAD_Y = 18; // balanced breathing room on all 4 sides of [data-lens-reveal] blocks
+const CARD_PAD = 0; // a card (data-lens-reveal="card") is framed by its own edges
+const PROX = 12; // extra proximity margin so approaching a hidden block smoothly expands to frame it in full
+const MAX_W = 1120, MAX_H = 260; // bigger targets (a whole picture) keep the free window
 const TARGETS = 'a[href], button, summary, [role="button"], label';
-const SKIP = 'script, style, noscript, template, link, iframe, canvas, video, audio, astro-island, source';
+const SKIP = 'script, style, noscript, template, link, iframe, canvas, video, audio, astro-island, source, [data-fnav]';
 
 type Theme = 'light' | 'dark';
 type Spring = { x: number; v: number; to: number };
@@ -46,7 +54,7 @@ const lightFile = (u: string) => u.replace(/-dark\.(\w+)$/, '.$1');
 export default function ThemeLens() {
   const boxRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const [slot, setSlot] = useState<Element | null>(null);
+  const [slots, setSlots] = useState<{ el: Element; variant: 'hero' | 'closing' }[]>([]);
   const [other, setOther] = useState<Theme>(() => (isDark() ? 'light' : 'dark'));
   const [leaving, setLeaving] = useState(false);
 
@@ -59,9 +67,11 @@ export default function ThemeLens() {
     let copy: HTMLElement | null = null;
     let pairs = new Map<Element, Element>();
     let stickies: { real: Element; twin: HTMLElement; offset: number }[] = [];
+    let reveals: HTMLElement[] = [];
     const X = spring(), Y = spring(), W = spring(), H = spring();
-    let px = 0, py = 0, inside = false, keyboard = false, off = false, pressed = false;
+    let px = 0, py = 0, inside = false, keyboard = false, off = false, pressed = false, wide = false;
     let locked: Element | null = null;
+    let held: { el: Element; x: number; y: number } | null = null; // where the held target was on the last frame
     let shown = false, hiddenAt = 0, raf = 0, last = 0, scrolled = false;
 
     // ---- the copy of the page --------------------------------------------------------------------------------
@@ -69,10 +79,10 @@ export default function ThemeLens() {
     const paint = (t: Theme) => {
       box.classList.toggle('tw-light', t === 'light');
       box.classList.toggle('tw-dark', t === 'dark');
-      copy?.querySelectorAll<HTMLImageElement>('img[data-bus-still]').forEach((img) => {
+      copy?.querySelectorAll<HTMLImageElement>('[data-loop][data-themed] img[data-loop-still]').forEach((img) => {
         img.src = t === 'dark' ? darkFile(img.getAttribute('src')!) : lightFile(img.getAttribute('src')!);
       });
-      copy?.querySelectorAll<HTMLElement>('[data-bus-loop]').forEach((el) => el.style.setProperty('--bus-bg', t === 'dark' ? '#0b0e14' : '#f2f0eb'));
+      copy?.querySelectorAll<HTMLElement>('[data-loop][data-themed]').forEach((el) => el.style.setProperty('--loop-bg', t === 'dark' ? '#0b0e14' : '#f2f0eb'));
     };
     const measure = () => {
       if (!copy) return;
@@ -101,11 +111,19 @@ export default function ThemeLens() {
       copy = document.adoptNode(twin);
       inner.replaceChildren(copy);
       stickies = sticky.filter((s) => s.twin?.isConnected).map((s) => ({ ...s, offset: 0 }));
+      reveals = [...root.querySelectorAll<HTMLElement>('[data-lens-reveal]')];
       paint(theme());
       measure();
       wake();
-      // the copy's cubes (a WebGL context) in a later idle moment, so the two costs never add up in one task
-      later(() => { if (alive && copy) setSlot(copy.querySelector('[data-tw-cubes]')); });
+      // the copy's cubes (hero + closing) in a later idle moment, so the two costs never add up in one task
+      later(() => {
+        if (!alive || !copy) return;
+        const found = [...copy.querySelectorAll<HTMLElement>('[data-tw-cubes]')].map((el) => ({
+          el,
+          variant: (el.dataset.twCubes === 'closing' ? 'closing' : 'hero') as 'hero' | 'closing',
+        }));
+        setSlots(found);
+      });
     };
     const idle = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     const ids: number[] = [];
@@ -127,22 +145,46 @@ export default function ThemeLens() {
     ro.observe(root);
 
     // ---- where the window goes -------------------------------------------------------------------------------
-    const busy = () => !!document.querySelector('[data-bus-loop][data-playing]:not([data-lens-copy] *)');
+    // Continuous spatial discovery: anything inside the square shows immediately, and whenever the free square
+    // overlaps or approaches a [data-lens-reveal] block, it smoothly expands to frame the entire block unclipped.
+    const findReveal = (): HTMLElement | null => {
+      const half = SIZE / 2 + PROX;
+      const l = px - half, r = px + half, t = py - half, b = py + half;
+      let best: HTMLElement | null = null;
+      let bestDist = Infinity;
+      for (const el of reveals) {
+        const rc = el.getBoundingClientRect();
+        if (rc.width <= 0 || rc.height <= 0 || rc.width > MAX_W || rc.height > MAX_H) continue;
+        if (rc.right < l || rc.left > r || rc.bottom < t || rc.top > b) continue;
+        const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+        const d = Math.hypot(px - cx, py - cy);
+        if (d < bestDist) { bestDist = d; best = el; }
+      }
+      return best;
+    };
     const aim = (t: Element | null) => {
-      off = !t || !!t.closest('[data-lens-off]') || busy();
+      off = !t || !!t.closest('[data-lens-off]');
+      if (off) { locked = null; wide = false; return; }
       const hit = t?.closest(TARGETS) ?? null;
       const r = hit?.getBoundingClientRect();
-      locked = hit && r && r.width > 0 && r.width <= MAX_W && r.height <= MAX_H ? hit : null;
+      const targetLock = hit && r && r.width > 0 && r.width <= MAX_W && r.height <= MAX_H ? hit : null;
+      locked = targetLock ?? findReveal();
+      wide = !locked && !!t?.closest('[data-lens-wide]');
     };
     const goal = () => {
       const squeeze = pressed ? 6 : 0;
       if (locked) {
         const r = locked.getBoundingClientRect();
-        X.to = r.left - PAD + squeeze / 2; Y.to = r.top - PAD + squeeze / 2;
-        W.to = r.width + PAD * 2 - squeeze; H.to = r.height + PAD * 2 - squeeze;
+        const rev = locked.getAttribute('data-lens-reveal');
+        const pxPad = rev === 'card' ? CARD_PAD : rev !== null ? REVEAL_PAD_X : PAD;
+        const pyPad = rev === 'card' ? CARD_PAD : rev !== null ? REVEAL_PAD_Y : PAD;
+        X.to = r.left - pxPad + squeeze / 2; Y.to = r.top - pyPad + squeeze / 2;
+        W.to = r.width + pxPad * 2 - squeeze; H.to = r.height + pyPad * 2 - squeeze;
       } else {
-        X.to = px - SIZE / 2 + squeeze / 2; Y.to = py - SIZE / 2 + squeeze / 2;
-        W.to = H.to = SIZE - squeeze;
+        const w = (wide ? WIDE_W : SIZE) - squeeze;
+        const h = (wide ? WIDE_H : SIZE) - squeeze;
+        X.to = px - w / 2; Y.to = py - h / 2;
+        W.to = w; H.to = h;
       }
     };
 
@@ -157,6 +199,13 @@ export default function ThemeLens() {
       if (want && !shown && now - hiddenAt > 120) { goal(); [X, Y, W, H].forEach(snap); }
       if (want !== shown) { shown = want; if (!want) hiddenAt = now; box.classList.toggle('is-on', want); }
       box.classList.toggle('is-hot', !!locked);
+      // held on the same target as on the last frame: the window moves with it (scroll, layout), rigidly; the spring
+      // only carries the approach
+      if (locked) {
+        const lr = locked.getBoundingClientRect();
+        if (held && held.el === locked) { X.x += lr.left - held.x; Y.x += lr.top - held.y; }
+        held = { el: locked, x: lr.left, y: lr.top };
+      } else held = null;
       goal();
       [X, Y, W, H].forEach((s) => advance(s, dt));
       // reads, then writes
@@ -183,6 +232,9 @@ export default function ThemeLens() {
     const onUp = () => { pressed = false; wake(); };
     const onKey = (e: KeyboardEvent) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { keyboard = true; wake(); } };
     const onScroll = () => { scrolled = true; wake(); };
+    // the smooth scroll moves the page inside its own frame callback, which can come after this window's: follow it
+    // right there, so the window and the page are painted with the same scroll
+    const onSmooth = () => { scrolled = true; if (raf) { cancelAnimationFrame(raf); raf = 0; } frame(performance.now()); };
     const onTheme = () => { const t = theme(); setOther(t); paint(t); };
     // leaving for a project's page: the copy's cubes (a WebGL canvas) go on the click, as the Soma veil does (a canvas
     // drawn moments before the page transition's snapshot can make Chrome skip it), and come back if no page change
@@ -192,7 +244,7 @@ export default function ThemeLens() {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-      if (a && a.target !== '_blank' && a.origin === location.origin && a.pathname.startsWith('/projetos/')) leave();
+      if (a && a.target !== '_blank' && a.origin === location.origin && (a.pathname.startsWith('/projetos/') || a.pathname.startsWith('/en/projects/'))) leave();
     };
     const onSwap = () => { leave(); box.classList.add('is-snap'); box.classList.remove('is-on'); shown = false; inside = false; };
     const onShow = (e: PageTransitionEvent) => { box.classList.remove('is-snap'); if (e.persisted) { clearTimeout(timer); setLeaving(false); } };
@@ -205,6 +257,7 @@ export default function ThemeLens() {
     addEventListener('pointerup', onUp, { passive: true });
     addEventListener('keydown', onKey);
     addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('smoothscroll', onSmooth);
     addEventListener('blur', onLeave);
     addEventListener('pageswap', onSwap);
     addEventListener('pageshow', onShow);
@@ -222,6 +275,7 @@ export default function ThemeLens() {
       removeEventListener('pointerup', onUp);
       removeEventListener('keydown', onKey);
       removeEventListener('scroll', onScroll);
+      removeEventListener('smoothscroll', onSmooth);
       removeEventListener('blur', onLeave);
       removeEventListener('pageswap', onSwap);
       removeEventListener('pageshow', onShow);
@@ -229,7 +283,7 @@ export default function ThemeLens() {
       clearTimeout(timer);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       inner.replaceChildren();
-      setSlot(null);
+      setSlots([]);
     };
   }, []);
 
@@ -239,7 +293,7 @@ export default function ThemeLens() {
     <div ref={boxRef} className="tw-lens" aria-hidden="true" inert hidden={leaving}>
       <div ref={innerRef} />
       <span className="tw-corner tl" /><span className="tw-corner tr" /><span className="tw-corner bl" /><span className="tw-corner br" />
-      {slot && !leaving && createPortal(<HeroCubes key={other} />, slot)}
+      {!leaving && slots.map((s) => createPortal(<HeroCubes key={`${s.variant}-${other}`} variant={s.variant} />, s.el))}
     </div>,
     document.body,
   );

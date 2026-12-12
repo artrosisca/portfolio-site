@@ -1,0 +1,37 @@
+---
+// The moving cover of a protagonist project on the home (ProjectPlate): a still, a short recording that loops and a
+// pause button. Round 89 (2026-12-11, Arthur: the Soma cover should have the TCC's charm): one component for both.
+// - tcc: the buses' trails over the city (light and dark recordings, the still follows the theme before any script
+//   runs). data-lens-wide: the cursor's window opens wider over the map.
+// - soma: the sales pipeline, a deal dragged to Fechamento (SOMA.cover). The app is light in both themes.
+// Playback: loopBox.ts (one loop moves at a time, never with reduced motion). `name` is the page transition's shared
+// name: the box flies into the project page's story stage. Its pause button is the plate's (ProjectPlate, round 90:
+// under the picture, not over a corner of it).
+import { CARDS, SOMA } from './content';
+import { getCopy, type Lang } from './i18n';
+interface Props { kind: 'soma' | 'tcc'; name: string; class?: string; eager?: boolean; lang?: Lang }
+const { kind, name, class: cls = '', eager = false, lang = 'pt' } = Astro.props;
+const { plates, tccMapAlt } = getCopy(lang);
+const themed = kind === 'tcc';
+const V = kind === 'tcc' ? CARDS.tcc.video : SOMA.cover;
+const alt = kind === 'tcc' ? tccMapAlt : plates.soma.alt;
+const dark = (u: string) => u.replace(/\.(\w+)$/, '-dark.$1');
+---
+<div data-loop={kind} data-themed={themed ? '' : undefined} data-lens-wide={themed ? '' : undefined}
+  class:list={['relative overflow-hidden', themed ? 'bg-[var(--loop-bg)]' : 'bg-white', cls]} transition:name={name} transition:animate="initial">
+  <picture>
+    {themed && <source data-loop-source media="(prefers-color-scheme: dark)" srcset={dark(V.poster)} />}
+    <img data-loop-still src={V.poster} alt={alt} width={kind === 'tcc' ? 1200 : 1280} height="800" loading={eager ? 'eager' : 'lazy'} decoding="async" class="absolute inset-0 h-full w-full object-cover" />
+  </picture>
+  <video data-loop-video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500"
+    data-light-webm={V.webm} data-light-mp4={V.mp4} data-dark-webm={themed ? dark(V.webm) : undefined} data-dark-mp4={themed ? dark(V.mp4) : undefined}></video>
+</div>
+<script>
+  import { initLoops } from './loopBox';
+  initLoops();
+</script>
+<style is:global>
+  [data-loop] { --loop-bg: #f2f0eb; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) [data-loop] { --loop-bg: #0b0e14; } }
+  :root[data-theme="dark"] [data-loop] { --loop-bg: #0b0e14; }
+</style>

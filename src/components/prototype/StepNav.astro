@@ -1,0 +1,25 @@
+---
+// The scroll stories' step nav (round 90, Arthur: know which step and of how many, and go to the previous / next one,
+// from the keyboard too): "‹ Etapa 3 de 8 ›", in the story's caption row. Scrolly.astro keeps the number
+// ([data-scrolly-now]) and the buttons ([data-scrolly-prev] / [data-scrolly-next]) up to date and handles them; ← and →
+// do the same while the reader is inside the story. Round 91: the counter is not a live region (it changes all the time
+// while scrolling, noise for a screen reader); [data-scrolly-say] says the step once when the reader goes to one, and
+// the ends are aria-disabled (a disabled button would drop the keyboard focus).
+import { getCopy, type Lang } from './i18n';
+interface Props { total: number; lang?: Lang }
+const { total, lang = 'pt' } = Astro.props;
+const t = getCopy(lang).ui.stepNav;
+const btn = 'grid size-8 place-items-center border border-pline text-pfg hover:bg-psurface aria-disabled:cursor-default aria-disabled:text-pline aria-disabled:hover:bg-transparent';
+---
+<div class="step-nav flex shrink-0 items-center gap-2" role="group" aria-label={t.label}>
+  <button type="button" data-scrolly-prev class={btn} aria-label={t.prev} title={`${t.prev} (←)`} aria-keyshortcuts="ArrowLeft" aria-disabled="true">
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+  </button>
+  <span class="min-w-[7.5rem] text-center font-mono text-[11px] uppercase tracking-[0.1em] text-pmuted tabular-nums">
+    {t.step} <span data-scrolly-now class="text-pfg">1</span> {t.of} {total}
+  </span>
+  <button type="button" data-scrolly-next class={btn} aria-label={t.next} title={`${t.next} (→)`} aria-keyshortcuts="ArrowRight" aria-disabled="false">
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+  </button>
+  <span data-scrolly-say data-tpl={`${t.step} {n} ${t.of} ${total}`} class="sr-only" aria-live="polite" aria-atomic="true"></span>
+</div>

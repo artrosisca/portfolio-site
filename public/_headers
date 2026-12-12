@@ -1,0 +1,7 @@
+# Cloudflare static assets: response headers (read by Cloudflare, not served). Astro's bundles carry a content hash in
+# their names, so a browser may keep them for good; everything else revalidates (Cloudflare's default).
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
