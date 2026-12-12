@@ -1,10 +1,12 @@
-// Cloudflare Workers: the site, Astro's static build (dist/), served as the Worker's static assets at rosisca.com.
-// The Workers build connected to GitHub runs `npm run build`, then `npx wrangler deploy` (everything else is here).
+// Cloudflare Workers: the site, Astro's static build (dist/), served as the Worker's static assets at
+// arthur.rosisca.com. The Workers build connected to GitHub runs `npm run build`, then `npx wrangler deploy`
+// (everything else is here).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "portfolio-site",
   "compatibility_date": "2026-12-08",
-  // runs only for the videos: byte ranges, which Safari needs to play them (see the file)
+  // every request passes here first: rosisca.com and www go to arthur.rosisca.com (301), and the videos get byte
+  // ranges, which Safari needs to play them (see the file)
   "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
@@ -13,10 +15,15 @@
     "html_handling": "auto-trailing-slash",
     // any address with no file: dist/404.html, with the 404 status
     "not_found_handling": "404-page",
-    "run_worker_first": ["/*.mp4", "/*.webm"]
+    "run_worker_first": true
   },
-  // the domain (its zone on this Cloudflare account): wrangler deploy attaches it to the Worker and makes the DNS record
-  "routes": [{ "pattern": "rosisca.com", "custom_domain": true }],
-  // keeps the *.workers.dev address (and the preview links of branch builds) up, as before the domain
+  // the hostnames (zone rosisca.com on this Cloudflare account): wrangler deploy attaches each to the Worker and makes
+  // its DNS record. The site's address is arthur.rosisca.com (astro.config.mjs); the other two only redirect there.
+  "routes": [
+    { "pattern": "arthur.rosisca.com", "custom_domain": true },
+    { "pattern": "rosisca.com", "custom_domain": true },
+    { "pattern": "www.rosisca.com", "custom_domain": true }
+  ],
+  // keeps the *.workers.dev address and the preview links of branch builds (served with noindex)
   "workers_dev": true
 }

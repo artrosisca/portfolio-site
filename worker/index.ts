@@ -1,8 +1,16 @@
 // The site is static: Astro builds it into dist/, and Cloudflare serves that folder as the Worker's static assets
-// (wrangler.jsonc). This script only runs for the videos (assets.run_worker_first). Static assets answer a Range
-// request with the whole file (200, no Accept-Ranges), and Safari, iPhones included, won't play a <video> without
-// 206 Partial Content. So it fetches the file from the assets and answers the asked byte range. Every other request
-// (the pages, images, PDFs, the 404) goes straight to the assets and never reaches it.
+// (wrangler.jsonc). Every request passes here first (assets.run_worker_first), for two things:
+// - The address (2026-12-11): the site lives at arthur.rosisca.com. rosisca.com and www.rosisca.com answer with a
+//   permanent redirect (301) to the same path and query there, so the content exists at one address only; plain http
+//   on the official host goes to https. Other hosts (the *.workers.dev address, the preview links of branch builds,
+//   wrangler dev) serve the site with X-Robots-Tag: noindex.
+// - The videos: static assets answer a Range request with the whole file (200, no Accept-Ranges), and Safari, iPhones
+//   included, won't play a <video> without 206 Partial Content. So for .mp4/.webm it answers the asked byte range.
+// Everything else is the assets' own answer (html_handling, the 404 page, public/_headers), untouched.
+
+const HOME = 'arthur.rosisca.com';
+const MOVED = new Set(['rosisca.com', 'www.rosisca.com']);
+const MEDIA = /\.(mp4|webm)$/i;
 
 interface Env { ASSETS: { fetch(req: Request): Promise<Response> } }
 declare const FixedLengthStream: { new (length: number): TransformStream<Uint8Array, Uint8Array> } | undefined;
@@ -34,39 +42,52 @@ const slice = (body: ReadableStream<Uint8Array>, a: number, b: number) => {
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const range = req.headers.get('Range');
-    const ask = new Headers(req.headers);
-    ask.delete('Range');
-    const res = await env.ASSETS.fetch(new Request(req, { headers: ask }));
-    if (res.status !== 200) return res; // 304, 404, a redirect: as the assets gave it
-    const h = new Headers(res.headers);
-    h.set('Accept-Ranges', 'bytes');
-    const ifRange = req.headers.get('If-Range');
-    // a range only for GET (HEAD and the rest get the whole answer, now saying ranges are accepted)
-    if (!range || req.method !== 'GET' || (ifRange && ifRange !== res.headers.get('ETag'))) {
-      return new Response(res.body, { status: 200, headers: h });
+    const url = new URL(req.url);
+    if (MOVED.has(url.hostname) || (url.hostname === HOME && url.protocol === 'http:')) {
+      return Response.redirect(`https://${HOME}${url.pathname}${url.search}`, 301);
     }
-
-    let size = Number(res.headers.get('Content-Length'));
-    let whole: ArrayBuffer | null = null;
-    if (!(size > 0)) { whole = await res.arrayBuffer(); size = whole.byteLength; }
-    const r = parse(range, size);
-    if (!r) {
-      h.set('Content-Range', `bytes */${size}`);
-      h.delete('Content-Length');
-      return new Response(null, { status: 416, headers: h });
-    }
-    const [a, b] = r, length = b - a + 1;
-    h.set('Content-Range', `bytes ${a}-${b}/${size}`);
-    h.set('Content-Length', String(length));
-    if (whole) return new Response(whole.slice(a, b + 1), { status: 206, headers: h });
-    const part = slice(res.body!, a, b);
-    // a fixed-length body keeps the Content-Length (a plain stream would go out chunked)
-    if (typeof FixedLengthStream !== 'undefined') {
-      const fixed = new FixedLengthStream(length);
-      part.pipeTo(fixed.writable).catch(() => {});
-      return new Response(fixed.readable, { status: 206, headers: h });
-    }
-    return new Response(part, { status: 206, headers: h });
+    const res = MEDIA.test(url.pathname) ? await media(req, env) : await env.ASSETS.fetch(req);
+    if (url.hostname === HOME) return res;
+    const out = new Response(res.body, res);
+    out.headers.set('X-Robots-Tag', 'noindex');
+    return out;
   },
 };
+
+// a video: the whole file, or the byte range asked for
+async function media(req: Request, env: Env): Promise<Response> {
+  const range = req.headers.get('Range');
+  const ask = new Headers(req.headers);
+  ask.delete('Range');
+  const res = await env.ASSETS.fetch(new Request(req, { headers: ask }));
+  if (res.status !== 200) return res; // 304, 404, a redirect: as the assets gave it
+  const h = new Headers(res.headers);
+  h.set('Accept-Ranges', 'bytes');
+  const ifRange = req.headers.get('If-Range');
+  // a range only for GET (HEAD and the rest get the whole answer, now saying ranges are accepted)
+  if (!range || req.method !== 'GET' || (ifRange && ifRange !== res.headers.get('ETag'))) {
+    return new Response(res.body, { status: 200, headers: h });
+  }
+
+  let size = Number(res.headers.get('Content-Length'));
+  let whole: ArrayBuffer | null = null;
+  if (!(size > 0)) { whole = await res.arrayBuffer(); size = whole.byteLength; }
+  const r = parse(range, size);
+  if (!r) {
+    h.set('Content-Range', `bytes */${size}`);
+    h.delete('Content-Length');
+    return new Response(null, { status: 416, headers: h });
+  }
+  const [a, b] = r, length = b - a + 1;
+  h.set('Content-Range', `bytes ${a}-${b}/${size}`);
+  h.set('Content-Length', String(length));
+  if (whole) return new Response(whole.slice(a, b + 1), { status: 206, headers: h });
+  const part = slice(res.body!, a, b);
+  // a fixed-length body keeps the Content-Length (a plain stream would go out chunked)
+  if (typeof FixedLengthStream !== 'undefined') {
+    const fixed = new FixedLengthStream(length);
+    part.pipeTo(fixed.writable).catch(() => {});
+    return new Response(fixed.readable, { status: 206, headers: h });
+  }
+  return new Response(part, { status: 206, headers: h });
+}

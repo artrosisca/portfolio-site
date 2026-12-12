@@ -1,5 +1,6 @@
-// The sitemap for search engines (round 91, the site going live at rosisca.com): the six pages, each with its other
-// language as an alternate (the same pairs the pages' own <link rel="alternate"> give). The 404 stays out.
+// The sitemap for search engines (round 91, the site going live; its address comes from astro.config.mjs): the six
+// pages, each with its other language as an alternate (the same pairs the pages' own <link rel="alternate"> give).
+// The 404 stays out.
 import type { APIRoute } from 'astro';
 import { ROUTES } from '@/components/prototype/i18n';
 
